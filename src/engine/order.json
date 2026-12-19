@@ -5,6 +5,10 @@
   "rules.js",
   "contest.js",
   "final.js",
+  "ending.js",
   "career.js",
-  "engine.js"
+  "engine.js",
+  "save.js",
+  "sim.js",
+  "presets.js"
 ]

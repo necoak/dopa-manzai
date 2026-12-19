@@ -812,7 +812,7 @@ test('王者の年（Q-07）：方針を選び、7月に「王者は大会に出
   assert.equal(plain(E.view(r.state)).yearEnd.reachLabel, '王者の年（大会に出ない）');
 });
 
-test('年末（仮）→ continue で次の年。year・yearStart を作り直し、能力の delta は年のはじめから。10年目の年末は next で終わり（仮）', () => {
+test('年末 → continue で次の年。year・yearStart を作り直し、能力の delta は年のはじめから。1〜9年目は解散する（2回押し）も出せる。10年目の年末は next でその後の人生へ（T-415）', () => {
   let s = startYear(Dopa, { seed: 40 });
   for (let y = 1; y <= 10; y += 1) {
     const r = playYear(Dopa, s, { key: ['theater', 'writing', 'tv'][y % 3] });
@@ -823,7 +823,7 @@ test('年末（仮）→ continue で次の年。year・yearStart を作り直�
     assert.equal(v.yearEnd.last, y === 10);
     assert.equal(plain(s.history).length, y);
     if (y < 10) {
-      assert.deepEqual(v.actions.map((a) => [a.type, a.label, a.primary]), [['continue', '次の年へ', true]]);
+      assert.deepEqual(v.actions.map((a) => [a.type, a.label, a.primary, !!a.confirm]), [['disband', '解散する', false, true], ['continue', '次の年へ', true, false]]);
       const c = act(Dopa, s, { type: 'continue' });
       s = c.state;
       assert.deepEqual(plain(c.events).map((e) => e.type), ['yearStarted']);

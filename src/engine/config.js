@@ -13,7 +13,7 @@
 // 「（仮）」「仮・T-412」と書いたものは、企画書に数がなく T-412 で dev-engine が置いた値（T-416 で測って動かす）。
 // T-413 で大会の舞台とライバル、T-414 で決勝・最終決戦（決勝の点の式・ネタ・前評判・最終決戦の票）を足した。
 // 「仮・T-414」と書いたものは、企画書に数がなく T-414 で dev-engine が置いた値（T-416 で測って動かす）。
-// エンディング・称号・保存（T-415）の表は、そのタスクで足す。
+// T-415 でエンディング・称号・保存の形の版を足した（「仮・T-415」は T-416 で測って動かす）。
 //
 // モジュールではなく普通のスクリプト。globalThis.Dopa に登録する（docs/dev-plan.md 8節）。
 
@@ -28,11 +28,16 @@
   const tournament = '笑い納め杯'; // 企画書13節「権利」：架空の大会名
   const years = 10; // 企画書1節：最長10年。10年目の大会のあとで必ず終わる
 
-  // 保存（企画書12節。中身は T-415 で埋める）
+  // 保存（企画書12節。docs/api.md 8節。T-415）
   const storage = {
     key: 'dopamanzai.v2',
     legacyKey: 'dopamanzai.v1', // 0.1 の名鑑。読むだけで消さない（docs/api.md 8節）
     maxRecords: 30, // 名鑑に残す数
+    // T-415：形の版
+    format: 2, // 保存の文字列（dopamanzai.v2）の中の format。違えば読めない（broken）
+    runFormat: 1, // 続きから（run）の形の版。エンジンの state の版（engine.STATE_VERSION）とあわせて見て、違えば resume は null
+    legacyFormat: 1, // 0.1 の保存（dopamanzai.v1）の format
+    legacyMax: 30, // 0.1 から引き継ぐ名鑑の数（0.1 の名鑑も30組まで）
   };
 
   // =========================================================================
@@ -787,6 +792,257 @@
     graduateNames: 2, // 卒業の行に名前を出す組の数（ほかは「ほか◯組」）
   };
 
+  // =========================================================================
+  // エンディング（企画書10節「エンディングの決め方」。Q-15・D-U5。T-415）。決め方：
+  //   1. 終わったときの状態（終わり方・能力・ゲージ・実績）で、cond に当てはまるものだけを候補にする
+  //   2. 候補ごとに 重み ＝ base × 倍率の積（boosts。実績の倍率・能力の倍率）
+  //   3. 流れ 'ending' で重みに応じて1つ抽選（確定演出はない。同じ状態でも、シードが違えば別のものになりうる）
+  // 企画書10節の表の15種（並びは表のまま）＋ T-415 で足した5種（added: true。PO が企画書に写す）。
+  // cond の項目（全部を満たすと候補）：
+  //   reasons：終わり方（full 10年の満了／disband 解散／retire 事件で引退）のどれか。won：優勝した。notWon：優勝していない
+  //   finalsMin：決勝に出た年の数。popularityMin・chaosMin：終わったときの人気・破天荒。ability：{ key, min } その能力が min 以上
+  //   anyAbility：{ keys, min } どれか1つが min 以上。policyYears：{ key, min } その方針を選んだ年の数。deepMin：準決勝より先（準決勝・敗者復活戦・決勝）に進んだ年の数
+  // boosts（倍率。1 ＋ coef × x、または条件に当てはまれば mult 倍）。x はどれも 0〜1：
+  //   ability（能力/100）、popularity（人気/100）、popularityLow（1 − 人気/100）、chaos（破天荒/100）、
+  //   winEarly（優勝した年が早いほど。(years − 優勝の年 + 1) / years。優勝していなければ0）、finals（決勝の年の数 / endingRules.finalsCap。1で頭打ち）、
+  //   deep（準決勝より先の年の数 / endingRules.deepCap）、bond（その審査員との縁/100）、bondSum（12人の縁の合計 / endingRules.bondSumCap）、
+  //   policyYears（その方針の年の数 / years）、modest（実績が少ないほど。1 − 最高の到達の段 / 段の数）、
+  //   won・look・trait・style（当てはまれば mult 倍）
+  // lines はその後の人生の文（3〜4行。{name} コンビ名、{years} 終わった年、{winYear} 優勝の年、{finals} 決勝の回数を差し込む）。
+  // hint は図鑑の「？」のときに出す、候補になる条件の短い文。重みと base は仮・T-415（T-416 の I12 で測って動かす）。
+  // 文に実在の番組名・サービス名・事務所名・大会名を入れない（企画書13節）
+  // =========================================================================
+  const endingRules = {
+    finalsCap: 5,
+    deepCap: 5,
+    bondSumCap: 300,
+    // 最高の到達の段（modest と結果の「最高の到達」）。下から順。ここにない到達（自粛・王者の年・引退）は段に数えない
+    reachOrder: ['r1', 'r2', 'r3', 'qf', 'sf', 'revival', 'final', 'third', 'runnerUp', 'won'],
+    deepReaches: ['sf', 'revival', 'final', 'third', 'runnerUp', 'won'], // 準決勝より先に進んだ年（deepMin・deep）
+  };
+  const NOT_RETIRE = ['full', 'disband'];
+  const endings = [
+    {
+      key: 'hall_of_fame',
+      title: '漫才の殿堂入り',
+      base: 14,
+      cond: { won: true, reasons: NOT_RETIRE },
+      boosts: [{ by: 'winEarly', coef: 2 }, { by: 'finals', coef: 1 }],
+      hint: '優勝して、10年を終えるか解散する',
+      lines: ['{winYear}年目の笑い納め杯で、{name}は頂点に立った。', 'そのあとも劇場に立ち続け、若手が「目標の人」に挙げるコンビになった。', '漫才の歴史を語るとき、{name}の名前は必ず出てくる。'],
+    },
+    {
+      key: 'mc',
+      title: '冠番組の司会者',
+      base: 6,
+      cond: { popularityMin: 60, reasons: NOT_RETIRE },
+      boosts: [{ by: 'ability', key: 'adlib', coef: 2 }, { by: 'popularity', coef: 2 }, { by: 'won', mult: 1.5 }],
+      hint: '人気60以上で終える',
+      lines: ['人気に火がついた{name}に、二人の名前が付いた番組が始まった。', 'ゲストの話を拾って笑いに変える腕は、{years}年の舞台で磨いたものだ。', '深夜から始まった番組は、いつのまにか看板番組になった。'],
+    },
+    {
+      key: 'supporting',
+      title: 'ひな壇の名脇役',
+      base: 6,
+      cond: { popularityMin: 40, reasons: NOT_RETIRE },
+      boosts: [{ by: 'ability', key: 'adlib', coef: 2 }, { by: 'finals', coef: 1 }],
+      hint: '人気40以上で終える',
+      lines: ['大勢が並ぶバラエティの後ろの列で、{name}はいつも一言で場をさらう。', '主役にはならなかったが、どの番組からも声がかかる。', '「困ったら{name}を呼べ」が、作り手たちの合言葉になった。'],
+    },
+    {
+      key: 'theater_star',
+      title: '劇場の看板',
+      base: 8,
+      cond: { policyYears: { key: 'theater', min: 3 }, reasons: NOT_RETIRE },
+      boosts: [{ by: 'ability', key: 'structure', coef: 1 }, { by: 'ability', key: 'tsukkomi', coef: 1 }, { by: 'bond', judge: 'tomoshibi', coef: 2 }],
+      hint: '「劇場で叩き上げ」を3年以上選んで終える',
+      lines: ['{name}は、叩き上げた劇場の看板になった。', '毎晩の出番はいつも満員で、遠くから見に来る客も多い。', '劇場の支配人は「あの二人がいる限り、ここは大丈夫」と笑う。'],
+    },
+    {
+      key: 'actor',
+      title: '俳優に転身',
+      base: 5,
+      cond: { ability: { key: 'acting', min: 60 } },
+      boosts: [{ by: 'ability', key: 'acting', coef: 2 }, { by: 'look', key: 'flashy', mult: 1.5 }],
+      hint: '演技 B以上で終える',
+      lines: ['ネタの中で見せた芝居が、映画の監督の目に留まった。', '{name}の二人は、いまやドラマの脇を固める俳優だ。', 'たまに舞台で漫才をやると、昔からのファンが泣いて喜ぶ。'],
+    },
+    {
+      key: 'writer',
+      title: '売れっ子の放送作家',
+      base: 5,
+      cond: { ability: { key: 'structure', min: 60 } },
+      boosts: [{ by: 'ability', key: 'structure', coef: 2 }, { by: 'ability', key: 'boke', coef: 1 }, { by: 'bond', judge: 'fudesaka', coef: 2 }],
+      hint: '構成 B以上で終える',
+      lines: ['ネタの設計図を描く力は、舞台の外でも求められた。', '{name}の二人は、いくつもの番組の台本を書く放送作家になった。', '終わりの字幕に名前が流れるたび、劇場の仲間が拍手を送る。'],
+    },
+    {
+      key: 'solo',
+      title: 'ピン芸人で再起',
+      base: 8,
+      cond: { reasons: ['disband'] },
+      boosts: [{ by: 'ability', key: 'boke', coef: 1.5 }, { by: 'ability', key: 'presence', coef: 1.5 }],
+      hint: '解散する',
+      lines: ['{name}を解散したあと、一人はピン芸人として舞台に戻った。', '一人で取る笑いも、一人で浴びるすべりも、全部自分のものだ。', '数年後、一人芸の大会の決勝で、その名前がまた呼ばれた。'],
+    },
+    {
+      key: 'judge_side',
+      title: '審査員の側へ',
+      base: 10,
+      cond: { finalsMin: 3, reasons: ['full'] },
+      boosts: [{ by: 'bondSum', coef: 2 }, { by: 'won', mult: 2 }],
+      hint: '決勝に3回以上出て、10年を終える',
+      lines: ['決勝の常連だった{name}に、ある年、審査員の席の声がかかった。', '自分たちが立った舞台を、今度は向こう側から見る。', '若手の一本に付ける一点の重さを、誰よりも知っている。'],
+    },
+    {
+      key: 'underground',
+      title: '地下の伝説',
+      base: 6,
+      cond: { chaosMin: 70 },
+      boosts: [{ by: 'chaos', coef: 2 }, { by: 'policyYears', key: 'underground', coef: 3 }],
+      hint: '破天荒70以上で終える',
+      lines: ['{name}は、最後まで尖ることをやめなかった。', '小さなライブハウスの客は、今も「あの夜の{name}」の話をする。', 'テレビには映らないが、芸人たちのあいだでは伝説だ。'],
+    },
+    {
+      key: 'net_hit',
+      title: 'ネットで大当たり',
+      base: 4,
+      cond: { chaosMin: 50 },
+      boosts: [{ by: 'popularity', coef: 2 }, { by: 'trait', key: 'night_post', mult: 2 }],
+      hint: '破天荒50以上で終える',
+      lines: ['夜中に上げた短い動画が、ひと晩で何百万回も見られた。', '{name}の名前は、劇場を知らない若い人にまで届いた。', '「まだ漫才もやってます」が、今の二人の決まり文句だ。'],
+    },
+    {
+      key: 'hometown',
+      title: '故郷で営業の人気者',
+      base: 5,
+      cond: { reasons: ['full', 'disband'] },
+      boosts: [{ by: 'popularityLow', coef: 1.5 }, { by: 'look', key: 'striking', mult: 1.5 }],
+      hint: '10年を終えるか、解散する',
+      lines: ['{name}は、二人が育った町に帰った。', 'お祭りと商店街の催しには、必ず二人が呼ばれる。', '子どもたちは、テレビの芸人より{name}のネタをまねする。'],
+    },
+    {
+      key: 'best_friends',
+      title: '相方とは今も親友',
+      base: 6,
+      cond: { reasons: ['disband'] },
+      boosts: [{ by: 'bondSum', coef: 1.5 }, { by: 'trait', key: 'beloved', mult: 2 }],
+      hint: '解散する',
+      lines: ['{name}は解散したが、二人の付き合いは変わらない。', '月に一度は同じ店で飲み、昔のネタの話で朝まで笑う。', '「いつかまたやろうな」は、まだ実現していない。'],
+    },
+    {
+      key: 'office',
+      title: '静かに引退、会社員へ',
+      base: 5,
+      cond: { reasons: ['disband', 'full'] },
+      boosts: [{ by: 'modest', coef: 3 }],
+      hint: '解散するか、10年を終える',
+      lines: ['{name}の二人は、静かに舞台を降りた。', '背広で働く毎日でも、宴会の司会だけは誰にも負けない。', '年末になると、テレビの前で笑い納め杯を見ている。'],
+    },
+    {
+      key: 'backstage',
+      title: '謹慎のあと、裏方で再出発',
+      base: 10,
+      cond: { reasons: ['retire'] },
+      boosts: [{ by: 'ability', key: 'structure', coef: 2 }],
+      hint: '事件で引退する',
+      lines: ['騒ぎのあと、{name}は表舞台から消えた。', '数年がたち、劇場の構成作家の中に、一人の名前が戻ってきた。', '自分たちがなくしたものを、後輩にはなくさせないと決めている。'],
+    },
+    {
+      key: 'streamer',
+      title: '謹慎のあと、動画配信で復活',
+      base: 10,
+      cond: { reasons: ['retire'] },
+      boosts: [{ by: 'popularity', coef: 2 }, { by: 'chaos', coef: 1 }],
+      hint: '事件で引退する',
+      lines: ['騒ぎのあと、{name}はテレビから姿を消した。', '一年後、二人は自分たちで動画の配信を始めた。', '「反省してます」から始まる配信を、毎回たくさんの人が見ている。'],
+    },
+    // ---- T-415 で足した5種（Q-15。PO が企画書10節に写す） ----
+    {
+      key: 'champion_exit',
+      title: '王者のまま解散',
+      base: 10,
+      added: true,
+      cond: { won: true, reasons: ['disband'] },
+      boosts: [{ by: 'winEarly', coef: 1 }],
+      hint: '優勝して、解散する',
+      lines: ['{winYear}年目に笑い納め杯を制した{name}は、{years}年目の暮れに解散を選んだ。', '「いちばん上で終わりたかった」とだけ、二人は話した。', '最後の舞台で選んだのは、優勝したときのネタだった。'],
+    },
+    {
+      key: 'reunion',
+      title: '十年後の再結成',
+      base: 6,
+      added: true,
+      cond: { popularityMin: 25, reasons: ['disband', 'retire'] },
+      boosts: [{ by: 'bondSum', coef: 1 }, { by: 'popularity', coef: 1 }, { by: 'finals', coef: 2 }],
+      hint: '人気25以上で、解散するか引退する',
+      lines: ['{name}が舞台を降りて、十年がたった。', 'ある日の一本の電話で、二人はまた同じ舞台の袖に立っていた。', '再結成のライブの券は、売り出してから数分でなくなった。'],
+    },
+    {
+      key: 'teacher',
+      title: 'お笑いの学校の先生',
+      base: 4,
+      added: true,
+      cond: { anyAbility: { keys: ['structure', 'tsukkomi'], min: 50 }, reasons: ['full', 'disband'] },
+      boosts: [{ by: 'ability', key: 'structure', coef: 1 }, { by: 'ability', key: 'tsukkomi', coef: 1 }, { by: 'finals', coef: 1 }],
+      hint: '構成かツッコミ C以上で、10年を終えるか解散する',
+      lines: ['{name}の二人は、お笑いの学校で教えることになった。', 'ツッコミの間、ネタの組み立て方。{years}年で覚えたことを全部話す。', '教え子の名前を笑い納め杯の決勝で見るのが、今の楽しみだ。'],
+    },
+    {
+      key: 'troupe',
+      title: '劇団を旗揚げ',
+      base: 5,
+      added: true,
+      cond: { ability: { key: 'acting', min: 50 }, chaosMin: 40, reasons: ['full', 'disband'] },
+      boosts: [{ by: 'ability', key: 'acting', coef: 1.5 }, { by: 'style', keys: ['konto', 'kaien'], mult: 1.5 }],
+      hint: '演技 C以上・破天荒40以上で、10年を終えるか解散する',
+      lines: ['{name}の二人は、漫才の中の芝居をもっと広げたくなった。', '小さな劇団を旗揚げし、自分たちで書いた芝居を打っている。', '客席の笑い声は、漫才のころと同じ大きさだ。'],
+    },
+    {
+      key: 'almost',
+      title: 'あと一歩の名人',
+      base: 8,
+      added: true,
+      cond: { notWon: true, deepMin: 2, reasons: ['full'] },
+      boosts: [{ by: 'deep', coef: 2 }],
+      hint: '優勝せずに、準決勝より先へ2回以上進んで10年を終える',
+      lines: ['{name}は、とうとう優勝には届かなかった。', 'それでも準決勝の常連として、何度も客席をわかせた。', '「優勝しなかった中で、いちばん面白かった」と言う人は多い。'],
+    },
+  ];
+
+  // 称号（企画書10節「結果の画面」・Q-14。T-415）。上から見て、cond に当てはまった最初の1つ。
+  // cond の項目：won、winYearMin・winYearMax（優勝の年）、bestIn（最高の到達がこのどれか。優勝していないとき）、reasons（終わり方）、
+  // finalsMin（決勝の年の数）、clean（事件が1回もない）、yearMax（終わった年がこれ以下）。{} はいつも当てはまる（最後の1つ）。
+  // 名前は既存のゲームの能力名・実在の大会の呼び名と重ねない（企画書13節。qa が権利を見る）
+  const titles = [
+    { key: 'miracle', label: '最後の年の奇跡', note: '10年目に優勝', cond: { won: true, winYearMin: 10 } },
+    { key: 'lightning', label: '電光石火の王者', note: '4年目までに優勝', cond: { won: true, winYearMax: 4 } },
+    { key: 'champion', label: '笑い納めの王者', note: '優勝', cond: { won: true } },
+    { key: 'one_vote', label: 'あと一票の人', note: '最高の到達が準優勝', cond: { bestIn: ['runnerUp'] } },
+    { key: 'scandal', label: '破天荒の果て', note: '事件で引退', cond: { reasons: ['retire'] } },
+    { key: 'resident', label: '決勝の住人', note: '決勝に3回以上', cond: { finalsMin: 3 } },
+    { key: 'finalist', label: '決勝の舞台を踏んだ', note: '決勝に1回以上', cond: { finalsMin: 1 } },
+    { key: 'clean', label: '品行方正の十年', note: '事件なしで10年を終える', cond: { reasons: ['full'], clean: true } },
+    { key: 'early_split', label: '早すぎた解散', note: '3年目までに解散', cond: { reasons: ['disband'], yearMax: 3 } },
+    { key: 'wall', label: '準決勝の壁', note: '最高の到達が準決勝・敗者復活戦', cond: { bestIn: ['sf', 'revival'] } },
+    { key: 'challenger', label: '準々決勝の挑戦者', note: '最高の到達が準々決勝', cond: { bestIn: ['qf'] } },
+    { key: 'traveler', label: '予選の旅人', note: 'そのほか', cond: {} },
+  ];
+
+  // 芸風の解放（企画書2節の unlock。T-415）：final 決勝に1回出る／win 優勝する／clean10 事件なしで10年を終える（満了だけ）。
+  // 解放は保存の profile.unlocked に残り、次のプレイの create({ unlocked }) で結成ガチャに入る
+
+  // 自動プレイの遊び方「かしこい」の目安（企画書15節。Dopa.sim.choose・見本。仮・T-415。T-416 で動かしてよい）
+  const simPlay = {
+    smart: {
+      chaosHigh: 60, // これ以上なら破天荒の下がる方針（calm）だけから選ぶ（「破天荒を60前後に保つ」）
+      chaosLow: 40, // これ以上なら「地下ライブで尖る」を選ばない。これ未満のときだけ飲み歩く
+      calm: ['writing', 'tv'], // 破天荒の下がる方針
+      drinkBondBelow: 60, // 好みの分かった審査員と飲み歩くのは、縁がこれ未満のとき
+      drinkFromYear: 3, // 飲み歩くのはこの年から
+    },
+  };
+
   // 確率の見せ方（D-006 (1)：1%未満は小数2桁、1%以上は小数1桁。末尾の0は付けない）
   const percent = {
     scale: 100, // 確率 → ％
@@ -818,7 +1074,8 @@
       incident: '続ける',
       retire: 'その後の人生へ',
       continue: '次の年へ',
-      last: 'その後の人生へ', // 10年目の年末（T-415 で作り直す）
+      last: 'その後の人生へ', // 10年目の年末
+      disband: '解散する', // 1〜9年目の年末（2回押し。T-415）
       ending: '結果へ',
       finish: '閉じる',
       // T-413：大会の舞台
@@ -979,7 +1236,62 @@
     },
     endReasons: {
       full: '10年の満了',
+      disband: '解散',
       retire: '事件で引退',
+    },
+    // ---- T-415：年末の知らせ・エンディング・結果・保存（企画書5節・10節・12節） ----
+    yearEndNote: {
+      champion: '王者は次の年から大会に出ない。続けた年は年表だけが流れる',
+      last: '10年目の年末。ここで終わり、その後の人生へ',
+      choose: '続けるか、解散するか。解散すると、いまの状態でその後の人生へ',
+    },
+    ending: {
+      title: 'その後の人生',
+      years: '{n}年',
+      endedAt: { full: '10年を走りきった', disband: '{n}年目で解散', retire: '{n}年目に事件で引退' },
+    },
+    result: {
+      title: '結果',
+      won: '{n}年目で優勝',
+      best: '最高の到達：{label}',
+      none: '大会の記録なし',
+      finals: '決勝 {n}回',
+      finalsNone: '決勝なし',
+      titleLabel: '称号',
+      unlocked: '芸風「{label}」を解放した',
+      newEnding: '新しいエンディング「{title}」',
+      newTrait: '新しい持ち味「{label}」',
+      // コピーの文面（URL・ハッシュタグなし。企画書10節・13節）。行ごとに {…} を埋めて改行でつなぐ
+      copy: ['{game} ver {version}「{tournament}」', '{name}（{style}・{mode}）', '{achievement}／{finals}／{reason}', '称号：{title}', 'その後：{ending}'],
+    },
+    book: {
+      records: '名鑑',
+      endings: 'エンディングの図鑑',
+      traits: '持ち味の図鑑',
+      history: 'これまでの年表',
+      legacy: '0.1 の大会',
+      legacyNote: '0.1（1大会）の記録。0.2 の記録とは合算しない',
+      unknown: '？',
+      played: '{n}組',
+      wins: '優勝 {n}回',
+      fastest: '最速の優勝 {n}年目',
+      fastestNone: '最速の優勝 なし',
+    },
+    run: {
+      label: '{name}・{year}年目',
+      phase: {
+        year: '年のはじめ',
+        timeline: '年表',
+        fork: '分かれ道',
+        incident: '事件',
+        stage: '大会',
+        lineup: '決勝の顔ぶれ',
+        final: '決勝',
+        vote: '最終決戦',
+        yearEnd: '年末',
+        ending: 'その後の人生',
+        result: '結果',
+      },
     },
   };
 
@@ -1034,6 +1346,10 @@
     forks,
     incidents,
     percent,
+    endingRules,
+    endings,
+    titles,
+    simPlay,
     text,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -54,6 +54,11 @@ const storage = {
 key: 'dopamanzai.v2',
 legacyKey: 'dopamanzai.v1',
 maxRecords: 30,
+
+format: 2,
+runFormat: 1,
+legacyFormat: 1,
+legacyMax: 30,
 };
 
 
@@ -809,6 +814,257 @@ graduateNames: 2,
 };
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const endingRules = {
+finalsCap: 5,
+deepCap: 5,
+bondSumCap: 300,
+
+reachOrder: ['r1', 'r2', 'r3', 'qf', 'sf', 'revival', 'final', 'third', 'runnerUp', 'won'],
+deepReaches: ['sf', 'revival', 'final', 'third', 'runnerUp', 'won'],
+};
+const NOT_RETIRE = ['full', 'disband'];
+const endings = [
+{
+key: 'hall_of_fame',
+title: '漫才の殿堂入り',
+base: 14,
+cond: { won: true, reasons: NOT_RETIRE },
+boosts: [{ by: 'winEarly', coef: 2 }, { by: 'finals', coef: 1 }],
+hint: '優勝して、10年を終えるか解散する',
+lines: ['{winYear}年目の笑い納め杯で、{name}は頂点に立った。', 'そのあとも劇場に立ち続け、若手が「目標の人」に挙げるコンビになった。', '漫才の歴史を語るとき、{name}の名前は必ず出てくる。'],
+},
+{
+key: 'mc',
+title: '冠番組の司会者',
+base: 6,
+cond: { popularityMin: 60, reasons: NOT_RETIRE },
+boosts: [{ by: 'ability', key: 'adlib', coef: 2 }, { by: 'popularity', coef: 2 }, { by: 'won', mult: 1.5 }],
+hint: '人気60以上で終える',
+lines: ['人気に火がついた{name}に、二人の名前が付いた番組が始まった。', 'ゲストの話を拾って笑いに変える腕は、{years}年の舞台で磨いたものだ。', '深夜から始まった番組は、いつのまにか看板番組になった。'],
+},
+{
+key: 'supporting',
+title: 'ひな壇の名脇役',
+base: 6,
+cond: { popularityMin: 40, reasons: NOT_RETIRE },
+boosts: [{ by: 'ability', key: 'adlib', coef: 2 }, { by: 'finals', coef: 1 }],
+hint: '人気40以上で終える',
+lines: ['大勢が並ぶバラエティの後ろの列で、{name}はいつも一言で場をさらう。', '主役にはならなかったが、どの番組からも声がかかる。', '「困ったら{name}を呼べ」が、作り手たちの合言葉になった。'],
+},
+{
+key: 'theater_star',
+title: '劇場の看板',
+base: 8,
+cond: { policyYears: { key: 'theater', min: 3 }, reasons: NOT_RETIRE },
+boosts: [{ by: 'ability', key: 'structure', coef: 1 }, { by: 'ability', key: 'tsukkomi', coef: 1 }, { by: 'bond', judge: 'tomoshibi', coef: 2 }],
+hint: '「劇場で叩き上げ」を3年以上選んで終える',
+lines: ['{name}は、叩き上げた劇場の看板になった。', '毎晩の出番はいつも満員で、遠くから見に来る客も多い。', '劇場の支配人は「あの二人がいる限り、ここは大丈夫」と笑う。'],
+},
+{
+key: 'actor',
+title: '俳優に転身',
+base: 5,
+cond: { ability: { key: 'acting', min: 60 } },
+boosts: [{ by: 'ability', key: 'acting', coef: 2 }, { by: 'look', key: 'flashy', mult: 1.5 }],
+hint: '演技 B以上で終える',
+lines: ['ネタの中で見せた芝居が、映画の監督の目に留まった。', '{name}の二人は、いまやドラマの脇を固める俳優だ。', 'たまに舞台で漫才をやると、昔からのファンが泣いて喜ぶ。'],
+},
+{
+key: 'writer',
+title: '売れっ子の放送作家',
+base: 5,
+cond: { ability: { key: 'structure', min: 60 } },
+boosts: [{ by: 'ability', key: 'structure', coef: 2 }, { by: 'ability', key: 'boke', coef: 1 }, { by: 'bond', judge: 'fudesaka', coef: 2 }],
+hint: '構成 B以上で終える',
+lines: ['ネタの設計図を描く力は、舞台の外でも求められた。', '{name}の二人は、いくつもの番組の台本を書く放送作家になった。', '終わりの字幕に名前が流れるたび、劇場の仲間が拍手を送る。'],
+},
+{
+key: 'solo',
+title: 'ピン芸人で再起',
+base: 8,
+cond: { reasons: ['disband'] },
+boosts: [{ by: 'ability', key: 'boke', coef: 1.5 }, { by: 'ability', key: 'presence', coef: 1.5 }],
+hint: '解散する',
+lines: ['{name}を解散したあと、一人はピン芸人として舞台に戻った。', '一人で取る笑いも、一人で浴びるすべりも、全部自分のものだ。', '数年後、一人芸の大会の決勝で、その名前がまた呼ばれた。'],
+},
+{
+key: 'judge_side',
+title: '審査員の側へ',
+base: 10,
+cond: { finalsMin: 3, reasons: ['full'] },
+boosts: [{ by: 'bondSum', coef: 2 }, { by: 'won', mult: 2 }],
+hint: '決勝に3回以上出て、10年を終える',
+lines: ['決勝の常連だった{name}に、ある年、審査員の席の声がかかった。', '自分たちが立った舞台を、今度は向こう側から見る。', '若手の一本に付ける一点の重さを、誰よりも知っている。'],
+},
+{
+key: 'underground',
+title: '地下の伝説',
+base: 6,
+cond: { chaosMin: 70 },
+boosts: [{ by: 'chaos', coef: 2 }, { by: 'policyYears', key: 'underground', coef: 3 }],
+hint: '破天荒70以上で終える',
+lines: ['{name}は、最後まで尖ることをやめなかった。', '小さなライブハウスの客は、今も「あの夜の{name}」の話をする。', 'テレビには映らないが、芸人たちのあいだでは伝説だ。'],
+},
+{
+key: 'net_hit',
+title: 'ネットで大当たり',
+base: 4,
+cond: { chaosMin: 50 },
+boosts: [{ by: 'popularity', coef: 2 }, { by: 'trait', key: 'night_post', mult: 2 }],
+hint: '破天荒50以上で終える',
+lines: ['夜中に上げた短い動画が、ひと晩で何百万回も見られた。', '{name}の名前は、劇場を知らない若い人にまで届いた。', '「まだ漫才もやってます」が、今の二人の決まり文句だ。'],
+},
+{
+key: 'hometown',
+title: '故郷で営業の人気者',
+base: 5,
+cond: { reasons: ['full', 'disband'] },
+boosts: [{ by: 'popularityLow', coef: 1.5 }, { by: 'look', key: 'striking', mult: 1.5 }],
+hint: '10年を終えるか、解散する',
+lines: ['{name}は、二人が育った町に帰った。', 'お祭りと商店街の催しには、必ず二人が呼ばれる。', '子どもたちは、テレビの芸人より{name}のネタをまねする。'],
+},
+{
+key: 'best_friends',
+title: '相方とは今も親友',
+base: 6,
+cond: { reasons: ['disband'] },
+boosts: [{ by: 'bondSum', coef: 1.5 }, { by: 'trait', key: 'beloved', mult: 2 }],
+hint: '解散する',
+lines: ['{name}は解散したが、二人の付き合いは変わらない。', '月に一度は同じ店で飲み、昔のネタの話で朝まで笑う。', '「いつかまたやろうな」は、まだ実現していない。'],
+},
+{
+key: 'office',
+title: '静かに引退、会社員へ',
+base: 5,
+cond: { reasons: ['disband', 'full'] },
+boosts: [{ by: 'modest', coef: 3 }],
+hint: '解散するか、10年を終える',
+lines: ['{name}の二人は、静かに舞台を降りた。', '背広で働く毎日でも、宴会の司会だけは誰にも負けない。', '年末になると、テレビの前で笑い納め杯を見ている。'],
+},
+{
+key: 'backstage',
+title: '謹慎のあと、裏方で再出発',
+base: 10,
+cond: { reasons: ['retire'] },
+boosts: [{ by: 'ability', key: 'structure', coef: 2 }],
+hint: '事件で引退する',
+lines: ['騒ぎのあと、{name}は表舞台から消えた。', '数年がたち、劇場の構成作家の中に、一人の名前が戻ってきた。', '自分たちがなくしたものを、後輩にはなくさせないと決めている。'],
+},
+{
+key: 'streamer',
+title: '謹慎のあと、動画配信で復活',
+base: 10,
+cond: { reasons: ['retire'] },
+boosts: [{ by: 'popularity', coef: 2 }, { by: 'chaos', coef: 1 }],
+hint: '事件で引退する',
+lines: ['騒ぎのあと、{name}はテレビから姿を消した。', '一年後、二人は自分たちで動画の配信を始めた。', '「反省してます」から始まる配信を、毎回たくさんの人が見ている。'],
+},
+
+{
+key: 'champion_exit',
+title: '王者のまま解散',
+base: 10,
+added: true,
+cond: { won: true, reasons: ['disband'] },
+boosts: [{ by: 'winEarly', coef: 1 }],
+hint: '優勝して、解散する',
+lines: ['{winYear}年目に笑い納め杯を制した{name}は、{years}年目の暮れに解散を選んだ。', '「いちばん上で終わりたかった」とだけ、二人は話した。', '最後の舞台で選んだのは、優勝したときのネタだった。'],
+},
+{
+key: 'reunion',
+title: '十年後の再結成',
+base: 6,
+added: true,
+cond: { popularityMin: 25, reasons: ['disband', 'retire'] },
+boosts: [{ by: 'bondSum', coef: 1 }, { by: 'popularity', coef: 1 }, { by: 'finals', coef: 2 }],
+hint: '人気25以上で、解散するか引退する',
+lines: ['{name}が舞台を降りて、十年がたった。', 'ある日の一本の電話で、二人はまた同じ舞台の袖に立っていた。', '再結成のライブの券は、売り出してから数分でなくなった。'],
+},
+{
+key: 'teacher',
+title: 'お笑いの学校の先生',
+base: 4,
+added: true,
+cond: { anyAbility: { keys: ['structure', 'tsukkomi'], min: 50 }, reasons: ['full', 'disband'] },
+boosts: [{ by: 'ability', key: 'structure', coef: 1 }, { by: 'ability', key: 'tsukkomi', coef: 1 }, { by: 'finals', coef: 1 }],
+hint: '構成かツッコミ C以上で、10年を終えるか解散する',
+lines: ['{name}の二人は、お笑いの学校で教えることになった。', 'ツッコミの間、ネタの組み立て方。{years}年で覚えたことを全部話す。', '教え子の名前を笑い納め杯の決勝で見るのが、今の楽しみだ。'],
+},
+{
+key: 'troupe',
+title: '劇団を旗揚げ',
+base: 5,
+added: true,
+cond: { ability: { key: 'acting', min: 50 }, chaosMin: 40, reasons: ['full', 'disband'] },
+boosts: [{ by: 'ability', key: 'acting', coef: 1.5 }, { by: 'style', keys: ['konto', 'kaien'], mult: 1.5 }],
+hint: '演技 C以上・破天荒40以上で、10年を終えるか解散する',
+lines: ['{name}の二人は、漫才の中の芝居をもっと広げたくなった。', '小さな劇団を旗揚げし、自分たちで書いた芝居を打っている。', '客席の笑い声は、漫才のころと同じ大きさだ。'],
+},
+{
+key: 'almost',
+title: 'あと一歩の名人',
+base: 8,
+added: true,
+cond: { notWon: true, deepMin: 2, reasons: ['full'] },
+boosts: [{ by: 'deep', coef: 2 }],
+hint: '優勝せずに、準決勝より先へ2回以上進んで10年を終える',
+lines: ['{name}は、とうとう優勝には届かなかった。', 'それでも準決勝の常連として、何度も客席をわかせた。', '「優勝しなかった中で、いちばん面白かった」と言う人は多い。'],
+},
+];
+
+
+
+
+
+const titles = [
+{ key: 'miracle', label: '最後の年の奇跡', note: '10年目に優勝', cond: { won: true, winYearMin: 10 } },
+{ key: 'lightning', label: '電光石火の王者', note: '4年目までに優勝', cond: { won: true, winYearMax: 4 } },
+{ key: 'champion', label: '笑い納めの王者', note: '優勝', cond: { won: true } },
+{ key: 'one_vote', label: 'あと一票の人', note: '最高の到達が準優勝', cond: { bestIn: ['runnerUp'] } },
+{ key: 'scandal', label: '破天荒の果て', note: '事件で引退', cond: { reasons: ['retire'] } },
+{ key: 'resident', label: '決勝の住人', note: '決勝に3回以上', cond: { finalsMin: 3 } },
+{ key: 'finalist', label: '決勝の舞台を踏んだ', note: '決勝に1回以上', cond: { finalsMin: 1 } },
+{ key: 'clean', label: '品行方正の十年', note: '事件なしで10年を終える', cond: { reasons: ['full'], clean: true } },
+{ key: 'early_split', label: '早すぎた解散', note: '3年目までに解散', cond: { reasons: ['disband'], yearMax: 3 } },
+{ key: 'wall', label: '準決勝の壁', note: '最高の到達が準決勝・敗者復活戦', cond: { bestIn: ['sf', 'revival'] } },
+{ key: 'challenger', label: '準々決勝の挑戦者', note: '最高の到達が準々決勝', cond: { bestIn: ['qf'] } },
+{ key: 'traveler', label: '予選の旅人', note: 'そのほか', cond: {} },
+];
+
+
+
+
+
+const simPlay = {
+smart: {
+chaosHigh: 60,
+chaosLow: 40,
+calm: ['writing', 'tv'],
+drinkBondBelow: 60,
+drinkFromYear: 3,
+},
+};
+
+
 const percent = {
 scale: 100,
 smallBelow: 1,
@@ -840,6 +1096,7 @@ incident: '続ける',
 retire: 'その後の人生へ',
 continue: '次の年へ',
 last: 'その後の人生へ',
+disband: '解散する',
 ending: '結果へ',
 finish: '閉じる',
 
@@ -1000,7 +1257,62 @@ tie: '票が並び、決勝の点の高い{name}が優勝',
 },
 endReasons: {
 full: '10年の満了',
+disband: '解散',
 retire: '事件で引退',
+},
+
+yearEndNote: {
+champion: '王者は次の年から大会に出ない。続けた年は年表だけが流れる',
+last: '10年目の年末。ここで終わり、その後の人生へ',
+choose: '続けるか、解散するか。解散すると、いまの状態でその後の人生へ',
+},
+ending: {
+title: 'その後の人生',
+years: '{n}年',
+endedAt: { full: '10年を走りきった', disband: '{n}年目で解散', retire: '{n}年目に事件で引退' },
+},
+result: {
+title: '結果',
+won: '{n}年目で優勝',
+best: '最高の到達：{label}',
+none: '大会の記録なし',
+finals: '決勝 {n}回',
+finalsNone: '決勝なし',
+titleLabel: '称号',
+unlocked: '芸風「{label}」を解放した',
+newEnding: '新しいエンディング「{title}」',
+newTrait: '新しい持ち味「{label}」',
+
+copy: ['{game} ver {version}「{tournament}」', '{name}（{style}・{mode}）', '{achievement}／{finals}／{reason}', '称号：{title}', 'その後：{ending}'],
+},
+book: {
+records: '名鑑',
+endings: 'エンディングの図鑑',
+traits: '持ち味の図鑑',
+history: 'これまでの年表',
+legacy: '0.1 の大会',
+legacyNote: '0.1（1大会）の記録。0.2 の記録とは合算しない',
+unknown: '？',
+played: '{n}組',
+wins: '優勝 {n}回',
+fastest: '最速の優勝 {n}年目',
+fastestNone: '最速の優勝 なし',
+},
+run: {
+label: '{name}・{year}年目',
+phase: {
+year: '年のはじめ',
+timeline: '年表',
+fork: '分かれ道',
+incident: '事件',
+stage: '大会',
+lineup: '決勝の顔ぶれ',
+final: '決勝',
+vote: '最終決戦',
+yearEnd: '年末',
+ending: 'その後の人生',
+result: '結果',
+},
 },
 };
 
@@ -1055,6 +1367,10 @@ championPolicyEffects,
 forks,
 incidents,
 percent,
+endingRules,
+endings,
+titles,
+simPlay,
 text,
 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -3388,6 +3704,352 @@ Dopa.final = final;
 //# sourceURL=src/engine/final.js
 </script>
 <script>
+/* ---- src/engine/ending.js ---- */
+'use strict';
+
+
+
+
+
+
+
+
+
+
+
+
+(function (global) {
+const Dopa = (global.Dopa = global.Dopa || {});
+
+const ending = {};
+
+function C() {
+return Dopa.config;
+}
+function R() {
+return Dopa.rules;
+}
+function U() {
+return Dopa.util;
+}
+
+function yearLabel(n) {
+return U().fill(C().text.yearLabel, { n });
+}
+
+
+
+
+
+
+function bestIndex(history) {
+const order = C().endingRules.reachOrder;
+let best = -1;
+for (const h of history) best = Math.max(best, order.indexOf(h.reach));
+return best;
+}
+
+
+ending.context = function (state, reason) {
+const config = C();
+const er = config.endingRules;
+const history = state.history || [];
+const end = state.end || {};
+const abilities = {};
+for (const k of config.abilityKeys) abilities[k] = U().show(state.abilities[k]);
+const policyYears = {};
+for (const p of config.policies) policyYears[p.key] = 0;
+for (const h of history) if (policyYears[h.policy] !== undefined) policyYears[h.policy] += 1;
+const bonds = {};
+let bondSum = 0;
+for (const j of state.judges) {
+bonds[j.key] = U().show(j.bond);
+bondSum += bonds[j.key];
+}
+const bi = bestIndex(history);
+return {
+reason: reason || end.reason || null,
+year: end.year || state.year,
+won: state.winYear !== null && state.winYear !== undefined,
+winYear: state.winYear === undefined ? null : state.winYear,
+finals: history.filter((h) => config.finalReaches.indexOf(h.reach) >= 0).length,
+deep: history.filter((h) => er.deepReaches.indexOf(h.reach) >= 0).length,
+best: bi >= 0 ? er.reachOrder[bi] : null,
+bestIndex: bi,
+clean: history.every((h) => !h.incidents || h.incidents.length === 0),
+abilities,
+popularity: U().show(state.popularity),
+chaos: U().show(state.chaos),
+look: state.combo.look,
+style: state.combo.style,
+traits: R().comboTraits(state.combo),
+policyYears,
+bonds,
+bondSum,
+};
+};
+
+function condOk(cond, ctx) {
+const c = cond || {};
+if (c.reasons && c.reasons.indexOf(ctx.reason) < 0) return false;
+if (c.won && !ctx.won) return false;
+if (c.notWon && ctx.won) return false;
+if (c.finalsMin !== undefined && ctx.finals < c.finalsMin) return false;
+if (c.deepMin !== undefined && ctx.deep < c.deepMin) return false;
+if (c.popularityMin !== undefined && ctx.popularity < c.popularityMin) return false;
+if (c.chaosMin !== undefined && ctx.chaos < c.chaosMin) return false;
+if (c.ability && ctx.abilities[c.ability.key] < c.ability.min) return false;
+if (c.anyAbility && !c.anyAbility.keys.some((k) => ctx.abilities[k] >= c.anyAbility.min)) return false;
+if (c.policyYears && (ctx.policyYears[c.policyYears.key] || 0) < c.policyYears.min) return false;
+return true;
+}
+
+
+function boostOf(b, ctx) {
+const config = C();
+const er = config.endingRules;
+const years = config.years;
+let x = 0;
+switch (b.by) {
+case 'ability':
+x = ctx.abilities[b.key] / 100;
+break;
+case 'popularity':
+x = ctx.popularity / 100;
+break;
+case 'popularityLow':
+x = 1 - ctx.popularity / 100;
+break;
+case 'chaos':
+x = ctx.chaos / 100;
+break;
+case 'winEarly':
+x = ctx.won ? (years - ctx.winYear + 1) / years : 0;
+break;
+case 'finals':
+x = Math.min(1, ctx.finals / er.finalsCap);
+break;
+case 'deep':
+x = Math.min(1, ctx.deep / er.deepCap);
+break;
+case 'bond':
+x = (ctx.bonds[b.judge] || 0) / 100;
+break;
+case 'bondSum':
+x = Math.min(1, ctx.bondSum / er.bondSumCap);
+break;
+case 'policyYears':
+x = Math.min(1, (ctx.policyYears[b.key] || 0) / years);
+break;
+case 'modest':
+x = 1 - Math.max(0, ctx.bestIndex + 1) / er.reachOrder.length;
+break;
+case 'won':
+return ctx.won ? b.mult : 1;
+case 'look':
+return ctx.look === b.key ? b.mult : 1;
+case 'trait':
+return ctx.traits.indexOf(b.key) >= 0 ? b.mult : 1;
+case 'style':
+return b.keys.indexOf(ctx.style) >= 0 ? b.mult : 1;
+default:
+return 1;
+}
+return 1 + b.coef * U().clamp(x, 0, 1);
+}
+
+
+ending.weights = function (ctx) {
+const out = [];
+for (const e of C().endings) {
+if (!condOk(e.cond, ctx)) continue;
+let w = e.base;
+for (const b of e.boosts || []) w *= boostOf(b, ctx);
+out.push({ key: e.key, weight: w });
+}
+return out;
+};
+
+
+ending.draw = function (seed, ctx) {
+const list = ending.weights(ctx);
+if (!list.length) {
+const fallback = C().endings.filter((e) => !e.cond.reasons || e.cond.reasons.indexOf(ctx.reason) >= 0);
+return (fallback[fallback.length - 1] || C().endings[0]).key;
+}
+const rng = Dopa.rng.create(Dopa.rng.stream(seed, 'ending'));
+return rng.weighted(list, (c) => c.weight).key;
+};
+
+ending.endingOf = function (key) {
+return C().endings.find((e) => e.key === key) || null;
+};
+
+
+ending.titleOf = function (ctx) {
+for (const t of C().titles) {
+const c = t.cond;
+if (c.won && !ctx.won) continue;
+if (c.winYearMin !== undefined && !(ctx.won && ctx.winYear >= c.winYearMin)) continue;
+if (c.winYearMax !== undefined && !(ctx.won && ctx.winYear <= c.winYearMax)) continue;
+if (c.bestIn && (ctx.won || c.bestIn.indexOf(ctx.best) < 0)) continue;
+if (c.reasons && c.reasons.indexOf(ctx.reason) < 0) continue;
+if (c.finalsMin !== undefined && ctx.finals < c.finalsMin) continue;
+if (c.clean && !ctx.clean) continue;
+if (c.yearMax !== undefined && ctx.year > c.yearMax) continue;
+return t;
+}
+return C().titles[C().titles.length - 1];
+};
+
+
+ending.earnedStyles = function (ctx) {
+return C()
+.styles.filter((s) => (s.unlock === 'final' && ctx.finals >= 1) || (s.unlock === 'win' && ctx.won) || (s.unlock === 'clean10' && ctx.reason === 'full' && ctx.clean))
+.map((s) => s.key);
+};
+
+
+
+
+
+ending.enter = function (state, events, reason) {
+if (!state.end) state.end = { reason, year: state.year, month: null, ending: null };
+if (!state.end.ending) state.end.ending = ending.draw(state.seed, ending.context(state));
+state.phase = 'ending';
+events.push({ type: 'ended', reason: state.end.reason, label: C().text.endReasons[state.end.reason], year: state.end.year, ending: ending.view(state) });
+};
+
+
+
+
+
+function fillLines(e, state, ctx) {
+const values = { name: state.combo.name, years: ctx.year, winYear: ctx.winYear, finals: ctx.finals };
+return e.lines.map((l) => U().fill(l, values));
+}
+
+
+ending.summary = function (history) {
+return history.map((h) => ({ year: h.year, yearLabel: h.yearLabel, policy: h.policy, policyLabel: h.policyLabel, reach: h.reach, reachLabel: h.reachLabel }));
+};
+
+ending.view = function (state) {
+if ((state.phase !== 'ending' && state.phase !== 'result') || !state.end || !state.end.ending) return null;
+const t = C().text;
+const ctx = ending.context(state);
+const e = ending.endingOf(state.end.ending);
+return {
+key: e.key,
+title: e.title,
+heading: t.ending.title,
+lines: fillLines(e, state, ctx),
+added: !!e.added,
+reason: ctx.reason,
+reasonLabel: t.endReasons[ctx.reason],
+year: ctx.year,
+yearLabel: yearLabel(ctx.year),
+endedText: U().fill(t.ending.endedAt[ctx.reason], { n: ctx.year }),
+name: state.combo.name,
+summary: ending.summary(state.history),
+};
+};
+
+function achievementText(ctx) {
+const t = C().text;
+if (ctx.won) return U().fill(t.result.won, { n: ctx.winYear });
+if (ctx.best) return U().fill(t.result.best, { label: t.reach[ctx.best] });
+return t.result.none;
+}
+
+function finalsText(ctx) {
+const t = C().text.result;
+return ctx.finals > 0 ? U().fill(t.finals, { n: ctx.finals }) : t.finalsNone;
+}
+
+
+ending.result = function (state) {
+if (!state || (state.phase !== 'ending' && state.phase !== 'result') || !state.end || !state.end.ending) return null;
+const config = C();
+const t = config.text;
+const ctx = ending.context(state);
+const e = ending.endingOf(state.end.ending);
+const style = R().styleOf(state.combo.style);
+const mode = R().modeOf(state.mode);
+const title = ending.titleOf(ctx);
+const achievement = achievementText(ctx);
+const finals = finalsText(ctx);
+const copyText = t.result.copy
+.map((line) =>
+U().fill(line, {
+game: config.title,
+version: config.version,
+tournament: config.tournament,
+name: state.combo.name,
+style: style.label,
+mode: mode.label,
+achievement,
+finals,
+reason: t.endReasons[ctx.reason],
+title: title.label,
+ending: e.title,
+}),
+)
+.join('\n');
+const seen = state.seen || { endings: [], traits: [] };
+const unlocked = ending
+.earnedStyles(ctx)
+.filter((k) => state.unlocked.indexOf(k) < 0)
+.map((k) => {
+const s = R().styleOf(k);
+return { key: k, label: s.label, note: s.unlockNote, text: U().fill(t.result.unlocked, { label: s.label }) };
+});
+const newEndings = seen.endings.indexOf(e.key) >= 0 ? [] : [{ key: e.key, title: e.title, text: U().fill(t.result.newEnding, { title: e.title }) }];
+const newTraits = (state.traitLog || [])
+.filter((k) => seen.traits.indexOf(k) < 0)
+.map((k) => {
+const tr = R().traitOf(k);
+return { key: k, label: tr.label, color: tr.color, colorLabel: R().colorOf(tr.color).label, text: U().fill(t.result.newTrait, { label: tr.label }) };
+});
+return {
+heading: t.result.title,
+name: state.combo.name,
+style: style.key,
+styleLabel: style.label,
+mode: mode.key,
+modeLabel: mode.label,
+reason: ctx.reason,
+reasonLabel: t.endReasons[ctx.reason],
+year: ctx.year,
+yearLabel: yearLabel(ctx.year),
+won: ctx.won,
+winYear: ctx.winYear,
+winYearLabel: ctx.won ? yearLabel(ctx.winYear) : null,
+best: ctx.won ? 'won' : ctx.best,
+bestLabel: ctx.won ? t.reach.won : ctx.best ? t.reach[ctx.best] : null,
+achievement,
+finals: ctx.finals,
+finalsLabel: finals,
+title: { key: title.key, label: title.label, note: title.note, heading: t.result.titleLabel },
+ending: { key: e.key, title: e.title },
+copyText,
+unlocked,
+newEndings,
+newTraits,
+closed: !!state.finished,
+};
+};
+
+ending.resultView = function (state) {
+return state.phase === 'result' ? ending.result(state) : null;
+};
+
+Dopa.ending = ending;
+if (Dopa.rules) Dopa.rules.endingWeights = ending.weights;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+//# sourceURL=src/engine/ending.js
+</script>
+<script>
 /* ---- src/engine/career.js ---- */
 'use strict';
 
@@ -3643,6 +4305,7 @@ const old = m.traits.shift();
 noteTrait(state, row, events, i, old, 'lose');
 }
 m.traits.push(key);
+if (state.traitLog && state.traitLog.indexOf(key) < 0) state.traitLog.push(key);
 noteTrait(state, row, events, i, key, 'gain');
 }
 
@@ -4114,11 +4777,15 @@ state.yearStart = { abilities: U().clone(state.abilities), chaos: state.chaos, p
 events.push({ type: 'yearStarted', year: state.year, yearLabel: U().fill(C().text.yearLabel, { n: state.year }) });
 };
 
+
 function enterEnding(state, events, reason) {
-if (!state.end) state.end = { reason, year: state.year, month: null };
-state.phase = 'ending';
-events.push({ type: 'ended', reason: state.end.reason, label: C().text.endReasons[state.end.reason], year: state.end.year });
+Dopa.ending.enter(state, events, reason);
 }
+
+
+career.disband = function (state, events) {
+enterEnding(state, events, 'disband');
+};
 
 career.finish = function (state) {
 state.finished = true;
@@ -4142,7 +4809,8 @@ if (state.phase === 'fork') return R().forkOf(state.fork.key).options.map((o, i)
 if (state.phase === 'stage') return Dopa.contest.actions(state);
 if (state.phase === 'lineup' || state.phase === 'final' || state.phase === 'vote') return Dopa.final.actions(state);
 if (state.phase === 'timeline' || state.phase === 'incident' || state.phase === 'ending') return [{ type: 'next' }];
-if (state.phase === 'yearEnd') return state.year < config.years ? [{ type: 'continue' }] : [{ type: 'next' }];
+
+if (state.phase === 'yearEnd') return state.year < config.years ? [{ type: 'disband', confirm: true }, { type: 'continue' }] : [{ type: 'next' }];
 if (state.phase === 'result') return state.finished ? [] : [{ type: 'finish' }];
 return [];
 };
@@ -4290,15 +4958,24 @@ reach: state.yearEnd.reach,
 reachLabel: t.reach[state.yearEnd.reach],
 bonds: U().clone(state.yearEnd.bonds),
 last: state.year >= C().years,
+notice: yearEndNotice(state),
 },
 Dopa.contest.yearEndExtra(state),
 { final: Dopa.final.yearEndFinal(state) },
 );
 };
 
+
+function yearEndNotice(state) {
+const n = C().text.yearEndNote;
+let key = 'choose';
+if (state.year >= C().years) key = 'last';
+else if (state.yearEnd.reach === 'won') key = 'champion';
+return { key, text: n[key] };
+}
+
 career.endingView = function (state) {
-if ((state.phase !== 'ending' && state.phase !== 'result') || !state.end) return null;
-return { reason: state.end.reason, reasonLabel: C().text.endReasons[state.end.reason], year: state.end.year, provisional: true };
+return Dopa.ending.view(state);
 };
 
 career.month = function (state) {
@@ -4384,6 +5061,12 @@ finals: [],
 }
 
 
+function knownKeys(list, given) {
+const g = Array.isArray(given) ? given : [];
+return list.filter((x) => g.indexOf(x.key) >= 0).map((x) => x.key);
+}
+
+
 engine.create = function (options) {
 const opts = options || {};
 const seed = Dopa.rng.toSeed(opts.seed === undefined || opts.seed === null ? 1 : opts.seed);
@@ -4420,6 +5103,8 @@ incident: null,
 yearEnd: null,
 end: null,
 finished: false,
+seen: { endings: knownKeys(Dopa.config.endings, opts.seenEndings), traits: knownKeys(Dopa.config.traits, opts.seenTraits) },
+traitLog: [],
 
 rivals: [],
 rivalSeq: 0,
@@ -4538,6 +5223,7 @@ function commit(state, events) {
 state.phase = 'year';
 state.year = 1;
 state.yearStart = { abilities: U().clone(state.abilities), chaos: state.chaos, popularity: state.popularity };
+state.traitLog = R().comboTraits(state.combo).slice();
 Dopa.contest.createRivals(state);
 events.push({ type: 'formed', combo: comboView(state) });
 events.push({ type: 'yearStarted', year: state.year, yearLabel: yearLabel(state.year) });
@@ -4585,6 +5271,7 @@ if (state.phase === 'stage') Dopa.contest.perform(state, events);
 else Dopa.final.perform(state, events);
 } else if (action.type === 'order') Dopa.final.order(state, action, events);
 else if (action.type === 'continue') K.continueYear(state, events);
+else if (action.type === 'disband') K.disband(state, events);
 else if (action.type === 'finish') K.finish(state, events);
 else return reject(input, action, 'いまは出せない操作です');
 return { state, events };
@@ -4749,6 +5436,7 @@ final: Dopa.final.finalView(state),
 vote: Dopa.final.voteView(state),
 yearEnd: Dopa.career.yearEndView(state),
 ending: Dopa.career.endingView(state),
+result: Dopa.ending.resultView(state),
 history: U().clone(state.history),
 };
 };
@@ -4805,14 +5493,882 @@ finals: mine ? mine.finals.map((f) => ({ year: f.year, yearLabel: yearLabel(f.ye
 };
 
 
-engine.resultOf = function () {
-return null;
+engine.resultOf = function (state) {
+return state ? Dopa.ending.result(state) : null;
 };
 
 engine.STATE_VERSION = STATE_VERSION;
 Dopa.engine = engine;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 //# sourceURL=src/engine/engine.js
+</script>
+<script>
+/* ---- src/engine/save.js ---- */
+'use strict';
+
+
+
+
+
+
+
+
+(function (global) {
+const Dopa = (global.Dopa = global.Dopa || {});
+
+const save = {};
+
+function C() {
+return Dopa.config;
+}
+function U() {
+return Dopa.util;
+}
+function R() {
+return Dopa.rules;
+}
+
+function isObj(v) {
+return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+function num(v) {
+return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : null;
+}
+function str(v) {
+return typeof v === 'string' ? v : null;
+}
+function keysIn(list, given) {
+const g = Array.isArray(given) ? given : [];
+return list.filter((x) => g.indexOf(x.key) >= 0).map((x) => x.key);
+}
+
+
+
+
+
+save.empty = function () {
+return {
+records: [],
+played: 0,
+wins: 0,
+fastestWin: null,
+finals: 0,
+endings: {},
+traits: [],
+unlocked: C().startStyles.slice(),
+legacy: null,
+legacyChecked: false,
+};
+};
+
+
+function recordHistory(history) {
+return history.map((h) => ({ y: h.year, p: h.policy, r: h.reach }));
+}
+
+
+save.toRecord = function (state) {
+if (!state || !state.end || !state.end.ending || !state.combo || (state.phase !== 'ending' && state.phase !== 'result')) return null;
+const E = Dopa.ending;
+const ctx = E.context(state);
+return {
+id: 's' + (state.seed >>> 0).toString(36),
+no: 0,
+name: state.combo.name,
+style: state.combo.style,
+mode: state.mode,
+reason: ctx.reason,
+year: ctx.year,
+winYear: ctx.won ? ctx.winYear : null,
+best: ctx.won ? 'won' : ctx.best,
+finals: ctx.finals,
+ending: state.end.ending,
+title: E.titleOf(ctx).key,
+traits: keysIn(C().traits, state.traitLog),
+history: recordHistory(state.history),
+};
+};
+
+
+
+
+save.add = function (profile, state) {
+const base = normalize(profile) || save.empty();
+const record = save.toRecord(state);
+if (!record) return { profile: base, record: null, unlocked: [], newEndings: [], newTraits: [] };
+if (base.records.length && base.records[0].id === record.id) return { profile: base, record: base.records[0], unlocked: [], newEndings: [], newTraits: [] };
+const out = U().clone(base);
+out.played += 1;
+record.no = out.played;
+out.records = [record].concat(out.records).slice(0, C().storage.maxRecords);
+if (record.winYear !== null) {
+out.wins += 1;
+if (out.fastestWin === null || record.winYear < out.fastestWin) out.fastestWin = record.winYear;
+}
+out.finals += record.finals;
+const newEndings = [];
+if (!out.endings[record.ending]) newEndings.push(labelEnding(record.ending));
+out.endings[record.ending] = (out.endings[record.ending] || 0) + 1;
+const newTraits = [];
+for (const k of record.traits) if (out.traits.indexOf(k) < 0) newTraits.push(labelTrait(k));
+out.traits = keysIn(C().traits, out.traits.concat(record.traits));
+const unlocked = [];
+for (const k of Dopa.ending.earnedStyles(Dopa.ending.context(state))) {
+if (out.unlocked.indexOf(k) < 0) {
+const s = R().styleOf(k);
+unlocked.push({ key: k, label: s.label, note: s.unlockNote });
+}
+}
+out.unlocked = keysIn(C().styles, out.unlocked.concat(unlocked.map((u) => u.key)));
+return { profile: out, record: U().clone(record), unlocked, newEndings, newTraits };
+};
+
+function labelEnding(key) {
+const e = Dopa.ending.endingOf(key);
+return { key, title: e ? e.title : key };
+}
+function labelTrait(key) {
+const t = R().traitOf(key);
+return { key, label: t.label, color: t.color };
+}
+
+
+save.createOptions = function (profile) {
+const p = normalize(profile) || save.empty();
+return { unlocked: p.unlocked.slice(), seenEndings: Object.keys(p.endings), seenTraits: p.traits.slice() };
+};
+
+
+
+
+
+function isRecord(r) {
+return isObj(r) && typeof r.name === 'string' && R().isStyle(r.style) && typeof r.ending === 'string' && !!Dopa.ending.endingOf(r.ending) && Array.isArray(r.history);
+}
+
+function cleanRecord(r) {
+const config = C();
+const reaches = Object.keys(config.text.reach);
+return {
+id: str(r.id) || '',
+no: num(r.no) || 0,
+name: r.name,
+style: r.style,
+mode: config.modes.some((m) => m.key === r.mode) ? r.mode : 'normal',
+reason: config.text.endReasons[r.reason] ? r.reason : 'full',
+year: num(r.year) || 1,
+winYear: num(r.winYear),
+best: reaches.indexOf(r.best) >= 0 ? r.best : null,
+finals: num(r.finals) || 0,
+ending: r.ending,
+title: config.titles.some((t) => t.key === r.title) ? r.title : config.titles[config.titles.length - 1].key,
+traits: keysIn(config.traits, r.traits),
+history: r.history.filter((h) => isObj(h) && num(h.y) !== null && config.policies.some((p) => p.key === h.p) && reaches.indexOf(h.r) >= 0).map((h) => ({ y: h.y, p: h.p, r: h.r })),
+};
+}
+
+function isLegacyRecord(r) {
+return isObj(r) && typeof r.name === 'string' && typeof r.won === 'boolean';
+}
+
+function cleanLegacyRecord(r) {
+return {
+name: r.name,
+comboLabel: str(r.comboLabel),
+modeLabel: str(r.modeLabel),
+reachedLabel: str(r.reachedLabel),
+won: r.won,
+score: num(r.score),
+};
+}
+
+function cleanLegacy(l) {
+if (!isObj(l) || !Array.isArray(l.records)) return null;
+return {
+records: l.records.filter(isLegacyRecord).slice(0, C().storage.legacyMax).map(cleanLegacyRecord),
+played: num(l.played) || 0,
+wins: num(l.wins) || 0,
+finals: num(l.finals) || 0,
+};
+}
+
+
+function normalize(p) {
+if (!isObj(p) || !Array.isArray(p.records)) return null;
+const config = C();
+const endings = {};
+if (isObj(p.endings)) for (const e of config.endings) if (num(p.endings[e.key])) endings[e.key] = num(p.endings[e.key]);
+return {
+records: p.records.filter(isRecord).slice(0, config.storage.maxRecords).map(cleanRecord),
+played: num(p.played) || 0,
+wins: num(p.wins) || 0,
+fastestWin: num(p.fastestWin) || null,
+finals: num(p.finals) || 0,
+endings,
+traits: keysIn(config.traits, p.traits),
+unlocked: keysIn(config.styles, config.startStyles.concat(Array.isArray(p.unlocked) ? p.unlocked : [])),
+legacy: cleanLegacy(p.legacy),
+legacyChecked: p.legacyChecked === true,
+};
+}
+save.normalize = normalize;
+
+
+
+
+
+
+save.serialize = function (data) {
+const d = isObj(data) ? data : {};
+const profile = normalize(d.profile) || save.empty();
+const run = isObj(d.run) ? d.run : null;
+return JSON.stringify({ format: C().storage.format, profile, run });
+};
+
+
+save.parse = function (text) {
+if (text === null || text === undefined || text === '') return { profile: save.empty(), run: null, broken: false };
+let data;
+try {
+data = JSON.parse(String(text));
+} catch (e) {
+return { profile: save.empty(), run: null, broken: true };
+}
+if (!isObj(data) || data.format !== C().storage.format) return { profile: save.empty(), run: null, broken: true };
+let p = null;
+try {
+p = normalize(data.profile);
+} catch (e) {
+p = null;
+}
+if (!p) return { profile: save.empty(), run: null, broken: true };
+const run = isObj(data.run) ? data.run : null;
+const broken = p.records.length !== Math.min(data.profile.records.length, C().storage.maxRecords);
+return { profile: p, run, broken };
+};
+
+
+save.importV1 = function (textV1) {
+if (textV1 === null || textV1 === undefined || textV1 === '') return null;
+try {
+const data = JSON.parse(String(textV1));
+if (!isObj(data) || data.format !== C().storage.legacyFormat) return null;
+return cleanLegacy(data.profile);
+} catch (e) {
+return null;
+}
+};
+
+
+
+save.load = function (textV2, textV1) {
+const r = save.parse(textV2);
+let imported = 0;
+let changed = false;
+if (!r.profile.legacyChecked) {
+const legacy = save.importV1(textV1);
+r.profile.legacy = legacy;
+r.profile.legacyChecked = true;
+imported = legacy ? legacy.records.length : 0;
+changed = true;
+}
+return { profile: r.profile, run: r.run, broken: r.broken, imported, changed };
+};
+
+
+
+
+
+const PHASES = ['year', 'timeline', 'fork', 'incident', 'stage', 'lineup', 'final', 'vote', 'yearEnd', 'ending', 'result'];
+
+function phaseOk(s) {
+switch (s.phase) {
+case 'timeline':
+return isObj(s.policy) && isObj(s.stop) && isObj(s.cursor);
+case 'fork':
+return isObj(s.policy) && isObj(s.fork) && isObj(s.cursor);
+case 'incident':
+return isObj(s.policy) && isObj(s.incident) && isObj(s.cursor);
+case 'stage':
+return isObj(s.stage) && isObj(s.contest) && isObj(s.season);
+case 'lineup':
+case 'final':
+case 'vote':
+return isObj(s.season) && isObj(s.season.final) && isObj(s.contest);
+case 'yearEnd':
+return isObj(s.yearEnd);
+case 'ending':
+case 'result':
+return isObj(s.end) && typeof s.end.ending === 'string' && !!Dopa.ending.endingOf(s.end.ending);
+default:
+return true;
+}
+}
+
+
+save.suspend = function (state) {
+if (!isObj(state) || PHASES.indexOf(state.phase) < 0 || state.finished) return null;
+try {
+return { format: C().storage.runFormat, v: Dopa.engine.STATE_VERSION, state: JSON.parse(JSON.stringify(state)) };
+} catch (e) {
+return null;
+}
+};
+
+
+save.resume = function (run) {
+try {
+if (!isObj(run) || run.format !== C().storage.runFormat || run.v !== Dopa.engine.STATE_VERSION || !isObj(run.state)) return null;
+const s = run.state;
+if (s.v !== Dopa.engine.STATE_VERSION || PHASES.indexOf(s.phase) < 0 || s.finished) return null;
+if (!isObj(s.combo) || !isObj(s.abilities) || !Array.isArray(s.judges) || s.judges.length !== C().judges.length) return null;
+if (!Array.isArray(s.rivals) || !Array.isArray(s.history) || !isObj(s.rng) || typeof s.seed !== 'number' || !phaseOk(s)) return null;
+const state = JSON.parse(JSON.stringify(s));
+Dopa.engine.view(state);
+if (!Dopa.engine.actions(state).length) return null;
+return state;
+} catch (e) {
+return null;
+}
+};
+
+
+save.runInfo = function (run) {
+const state = save.resume(run);
+if (!state) return null;
+const t = C().text.run;
+return {
+name: state.combo.name,
+year: state.year,
+yearLabel: U().fill(C().text.yearLabel, { n: state.year }),
+phase: state.phase,
+phaseLabel: t.phase[state.phase],
+modeLabel: R().modeOf(state.mode).label,
+label: U().fill(t.label, { name: state.combo.name, year: state.year }),
+};
+};
+
+
+
+
+
+function historyView(rows) {
+const config = C();
+return rows.map((h) => ({
+year: h.y,
+yearLabel: U().fill(config.text.yearLabel, { n: h.y }),
+policy: h.p,
+policyLabel: R().policyOf(h.p).label,
+reach: h.r,
+reachLabel: config.text.reach[h.r],
+}));
+}
+
+function recordView(r) {
+const config = C();
+const t = config.text;
+const style = R().styleOf(r.style);
+const e = Dopa.ending.endingOf(r.ending);
+const title = config.titles.find((x) => x.key === r.title);
+const won = r.winYear !== null;
+return {
+id: r.id,
+no: r.no,
+name: r.name,
+style: r.style,
+styleLabel: style.label,
+mode: r.mode,
+modeLabel: R().modeOf(r.mode).label,
+reason: r.reason,
+reasonLabel: t.endReasons[r.reason],
+year: r.year,
+yearLabel: U().fill(t.yearLabel, { n: r.year }),
+won,
+winYear: r.winYear,
+achievement: won ? U().fill(t.result.won, { n: r.winYear }) : r.best ? U().fill(t.result.best, { label: t.reach[r.best] }) : t.result.none,
+finals: r.finals,
+finalsLabel: r.finals > 0 ? U().fill(t.result.finals, { n: r.finals }) : t.result.finalsNone,
+ending: r.ending,
+endingTitle: e.title,
+title: r.title,
+titleLabel: title ? title.label : null,
+history: historyView(r.history),
+};
+}
+
+save.book = function (profile) {
+const p = normalize(profile) || save.empty();
+const config = C();
+const t = config.text.book;
+return {
+labels: { records: t.records, endings: t.endings, traits: t.traits, history: t.history, legacy: t.legacy },
+stats: {
+played: p.played,
+playedLabel: U().fill(t.played, { n: p.played }),
+wins: p.wins,
+winsLabel: U().fill(t.wins, { n: p.wins }),
+fastestWin: p.fastestWin,
+fastestLabel: p.fastestWin ? U().fill(t.fastest, { n: p.fastestWin }) : t.fastestNone,
+finals: p.finals,
+},
+records: p.records.map(recordView),
+endings: config.endings.map((e) => {
+const count = p.endings[e.key] || 0;
+return { key: e.key, seen: count > 0, count, title: count > 0 ? e.title : t.unknown, hint: count > 0 ? null : e.hint };
+}),
+endingsSeen: config.endings.filter((e) => p.endings[e.key]).length,
+endingsTotal: config.endings.length,
+traits: config.traits.map((tr) => {
+const seen = p.traits.indexOf(tr.key) >= 0;
+return { key: tr.key, seen, color: tr.color, colorLabel: R().colorOf(tr.color).label, label: seen ? tr.label : t.unknown, effect: seen ? tr.effect : null };
+}),
+traitsSeen: p.traits.length,
+traitsTotal: config.traits.length,
+styles: config.styles.map((s) => ({ key: s.key, label: s.label, unlocked: p.unlocked.indexOf(s.key) >= 0, note: s.unlockNote })),
+legacy: p.legacy && p.legacy.records.length ? { title: t.legacy, note: t.legacyNote, played: p.legacy.played, wins: p.legacy.wins, finals: p.legacy.finals, records: U().clone(p.legacy.records) } : null,
+};
+};
+
+Dopa.save = save;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+//# sourceURL=src/engine/save.js
+</script>
+<script>
+/* ---- src/engine/sim.js ---- */
+'use strict';
+
+
+
+
+
+
+
+
+
+
+
+
+(function (global) {
+const Dopa = (global.Dopa = global.Dopa || {});
+
+const sim = {};
+
+function C() {
+return Dopa.config;
+}
+function R() {
+return Dopa.rules;
+}
+
+function policyAction(acts, key, judge) {
+return acts.find((a) => a.type === 'policy' && a.key === key && (judge === undefined || a.judge === judge)) || null;
+}
+
+
+function policyValue(state, p) {
+const w = R().weightsOf(state.combo.style, R().comboTraits(state.combo));
+let v = 0;
+for (const k of p.grows) v += w[k] * (100 - state.abilities[k]);
+return v;
+}
+
+function smartPolicy(state, acts) {
+const config = C();
+const SMART = config.simPlay.smart;
+const chaos = state.chaos;
+let keys = config.policies.filter((p) => !p.needsJudge).map((p) => p.key);
+if (chaos >= SMART.chaosHigh) keys = keys.filter((k) => SMART.calm.indexOf(k) >= 0);
+else if (chaos >= SMART.chaosLow) keys = keys.filter((k) => k !== 'underground');
+
+if (state.year >= SMART.drinkFromYear && chaos < SMART.chaosLow) {
+const cards = Dopa.engine.judgeBook(state);
+const fav = cards.filter((c) => c.prefsKnown && c.likeStyle.key === state.combo.style && c.bond < SMART.drinkBondBelow);
+if (fav.length) {
+fav.sort((a, b) => a.bond - b.bond);
+const a = policyAction(acts, 'drink', fav[0].key);
+if (a) return a;
+}
+}
+let best = null;
+for (const k of keys) {
+const v = policyValue(state, R().policyOf(k));
+if (!best || v > best.v) best = { k, v };
+}
+return policyAction(acts, best.k);
+}
+
+function aggressivePolicy(state, acts) {
+if (state.year % 2 === 1) return policyAction(acts, 'underground');
+
+let judge = state.judges[0];
+for (const j of state.judges) if (j.bond > judge.bond) judge = j;
+return policyAction(acts, 'drink', judge.key);
+}
+
+function randomPolicy(acts, pick) {
+const keys = [];
+for (const a of acts) if (keys.indexOf(a.key) < 0) keys.push(a.key);
+const key = keys[pick(keys.length)];
+const list = acts.filter((a) => a.key === key);
+return list[pick(list.length)];
+}
+
+
+sim.choose = function (state, strategy, pick) {
+const acts = Dopa.engine.actions(state);
+if (!acts.length) return null;
+const plain = acts.filter((a) => !a.confirm);
+if (strategy === 'random') {
+if (acts[0].type === 'policy') return randomPolicy(acts, pick);
+return acts[pick(acts.length)];
+}
+if (acts[0].type === 'policy') return strategy === 'aggressive' ? aggressivePolicy(state, acts) : smartPolicy(state, acts);
+if (state.phase === 'fork' && strategy === 'aggressive') return acts[0];
+return plain[plain.length - 1] || acts[acts.length - 1];
+};
+
+Dopa.sim = sim;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+//# sourceURL=src/engine/sim.js
+</script>
+<script>
+/* ---- src/engine/presets.js ---- */
+'use strict';
+
+
+
+
+
+
+
+(function (global) {
+const Dopa = (global.Dopa = global.Dopa || {});
+
+const presets = {};
+
+function U() {
+return Dopa.util;
+}
+function E() {
+return Dopa.engine;
+}
+
+const STEP_LIMIT = 3000;
+const SEARCH = 400;
+
+
+
+function play(seed, opts, stop) {
+const o = opts || {};
+let x = (seed * 2654435761) >>> 0 || 1;
+const pick = (n) => {
+x = (Math.imul(x, 1103515245) + 12345) >>> 0;
+return (x >>> 8) % n;
+};
+let state = E().create({ seed, mode: o.mode || 'normal' });
+let r = null;
+for (let i = 0; i < (o.rolls || 1); i += 1) {
+r = E().apply(state, { type: 'roll' });
+state = r.state;
+}
+let prev = state;
+r = E().apply(state, { type: 'commit' });
+state = r.state;
+if (stop(state, r.events, prev)) return { seed, state, events: r.events };
+for (let i = 0; i < STEP_LIMIT; i += 1) {
+const acts = E().actions(state);
+if (!acts.length) return null;
+const a = (o.override && o.override(state, acts)) || Dopa.sim.choose(state, o.strategy || 'smart', pick);
+prev = state;
+r = E().apply(state, a);
+state = r.state;
+if (r.events.length && r.events[0].type === 'rejected') return null;
+if (stop(state, r.events, prev)) return { seed, state, events: r.events };
+}
+return null;
+}
+
+function search(from, opts, stop) {
+for (let seed = from; seed < from + SEARCH; seed += 1) {
+const found = play(seed, opts, stop);
+if (found) return found;
+}
+return null;
+}
+
+function view(s) {
+return E().view(s);
+}
+
+
+function disbandAt(year, cond) {
+return (s, acts) => (s.phase === 'yearEnd' && s.year >= year && (!cond || cond(s)) ? acts.find((a) => a.type === 'disband') || null : null);
+}
+
+
+
+
+
+
+function sampleV1() {
+const n = Dopa.config.names;
+const name = (i, j) => n.upper[i] + n.lower[j];
+const records = [
+{ name: name(3, 5), comboLabel: 'しゃべくり', modeLabel: '通常', reached: 'final', reachedLabel: '決勝 4位', won: false, score: 612, scoreKind: 'final' },
+{ name: name(11, 2), comboLabel: 'コント漫才', modeLabel: '通常', reached: 'vote', reachedLabel: '優勝', won: true, score: 655, scoreKind: 'final' },
+{ name: name(20, 14), comboLabel: 'しゃべくり', modeLabel: '接待', reached: 'sf', reachedLabel: '準決勝で敗退', won: false, score: 47, scoreKind: 'prelim' },
+].map((r, i) => Object.assign({ no: 3 - i, id: 'v1-' + i, combo: 'shabekuri', place: null }, r));
+return JSON.stringify({ format: 1, profile: { records, played: 3, wins: 1, finals: 2, best: 655, bestPrelim: 52, unlocked: ['shabekuri', 'konto'] } });
+}
+
+
+const SAMPLE_PLAYS = [
+{ from: 1, opts: { override: disbandAt(2) } },
+{ from: 2, opts: { strategy: 'aggressive' } },
+{ from: 3, opts: {} },
+{ from: 4, opts: { override: disbandAt(5) } },
+{ from: 5, opts: { strategy: 'aggressive' } },
+{ from: 6, opts: { override: disbandAt(4) } },
+{ from: 7, opts: {} },
+{ key: 'win' },
+{ from: 9, opts: { override: disbandAt(7) } },
+];
+
+let sampleCache = null;
+function sampleProfile() {
+if (sampleCache) return U().clone(sampleCache);
+let profile = Dopa.save.load(null, sampleV1()).profile;
+for (const sp of SAMPLE_PLAYS) {
+const found = sp.key === 'win' ? build('result', 'win') : search(sp.from, sp.opts, (s) => s.phase === 'result');
+if (found) profile = Dopa.save.add(profile, found.state).profile;
+}
+sampleCache = profile;
+return U().clone(profile);
+}
+
+
+
+
+
+const isPhase = (p) => (s) => s.phase === p;
+
+const TABLE = [
+
+{ screen: 'title', preset: null, make: () => ({ seed: null, state: null, events: [], profile: Dopa.save.empty(), run: null }) },
+{
+screen: 'title',
+preset: 'returning',
+
+make: () => {
+const f = search(1, {}, (s) => s.phase === 'fork' && s.year === 6);
+return f && { seed: f.seed, state: null, events: [], profile: sampleProfile(), run: Dopa.save.suspend(f.state) };
+},
+},
+{ screen: 'book', preset: null, make: () => ({ seed: null, state: null, events: [], profile: Dopa.save.empty() }) },
+{ screen: 'book', preset: 'some', make: () => ({ seed: null, state: null, events: [], profile: sampleProfile() }) },
+{ screen: 'book', preset: 'endings', make: () => ({ seed: null, state: null, events: [], profile: sampleProfile(), ui: { tab: 'endings' } }) },
+{
+screen: 'book',
+preset: 'history',
+
+make: () => {
+const profile = sampleProfile();
+const at = profile.records.findIndex((r) => r.reason === 'full');
+return at < 0 ? null : { seed: null, state: null, events: [], profile, ui: { tab: 'history', record: at } };
+},
+},
+
+{ screen: 'gacha', preset: null, from: 1, stop: isPhase('gacha'), gacha: true },
+{
+screen: 'gacha',
+preset: 'rich',
+
+make: () => {
+for (let seed = 1; seed < 1 + SEARCH; seed += 1) {
+let s = E().create({ seed });
+for (let i = 0; i < 200; i += 1) {
+const r = E().apply(s, { type: 'roll' });
+s = r.state;
+const ms = s.combo.members;
+const traits = Dopa.rules.comboTraits(s.combo);
+if (ms[0].traits.length === 2 && ms[1].traits.length === 2 && traits.some((k) => Dopa.rules.traitOf(k).color === 'gold')) return { seed, state: s, events: r.events };
+}
+}
+return null;
+},
+},
+
+{
+screen: 'judges',
+preset: null,
+from: 1,
+
+
+opts: { override: (s, acts) => (s.phase === 'year' && s.year <= 3 ? acts.find((a) => a.key === 'drink' && a.judge === Dopa.config.judges[0].key) : null) },
+stop: (s) => s.phase === 'yearEnd' && s.year === 3 && !!s.panel && s.judges.some((j) => j.bond >= Dopa.config.judgePrefs.revealBond) && s.judges.some((j) => j.bond === 0),
+},
+{
+screen: 'judges',
+preset: 'popup',
+from: 1,
+
+stop: (s) => s.phase === 'yearEnd' && s.judges.some((j) => j.bond >= Dopa.config.judgePrefs.revealBond && j.finals.length > 0),
+ui: (s) => ({ popup: s.judges.filter((j) => j.bond >= Dopa.config.judgePrefs.revealBond && j.finals.length > 0).sort((a, b) => b.bond - a.bond)[0].key }),
+},
+
+{ screen: 'year', preset: null, from: 1, stop: (s) => s.phase === 'year' && s.year === 2 },
+{ screen: 'year', preset: 'drink', from: 1, stop: (s) => s.phase === 'year' && s.year === 2, ui: () => ({ policy: 'drink' }) },
+{
+screen: 'year',
+preset: 'danger',
+from: 1,
+opts: { strategy: 'aggressive' },
+stop: (s) => s.phase === 'year' && Dopa.rules.dangerNear(s.chaos),
+},
+
+{ screen: 'timeline', preset: null, from: 1, stop: (s) => s.phase === 'timeline' && s.stop.reason === 'qualified' && s.timeline.every((r) => r.kind !== 'rest') },
+{
+screen: 'timeline',
+preset: 'miss',
+from: 1,
+stop: (s) => {
+if (s.phase !== 'timeline' || s.stop.reason !== 'miss') return false;
+const q = s.timeline[s.timeline.length - 1].qualifier;
+return !!q && q.diff <= -1 && q.diff >= -3;
+},
+},
+{ screen: 'timeline', preset: 'champ', from: 1, stop: (s) => s.phase === 'timeline' && s.champion && s.stop.reason === 'yearDone' && s.year === s.winYear + 1 },
+
+{ screen: 'fork', preset: null, from: 1, stop: (s) => s.phase === 'fork' && !s.fork.judge && Dopa.rules.forkOf(s.fork.key).options.length === 2 },
+{ screen: 'fork', preset: 'judge', from: 1, stop: (s) => s.phase === 'fork' && !!s.fork.judge && Dopa.rules.forkOf(s.fork.key).options.length === 3 },
+{ screen: 'incident', preset: null, from: 1, opts: { strategy: 'aggressive' }, stop: (s) => s.phase === 'incident' && s.incident.key === 'flame' },
+{ screen: 'incident', preset: 'retire', from: 1, opts: { strategy: 'aggressive' }, stop: (s) => s.phase === 'incident' && s.incident.retire },
+
+{ screen: 'stage', preset: null, from: 1, stop: (s) => s.phase === 'stage' && s.stage.round === 'qf' && !s.stage.performed },
+{ screen: 'stage', preset: 'qf', from: 1, stop: (s) => s.phase === 'stage' && s.stage.round === 'qf' && s.stage.performed && view(s).stage.result.passed },
+{ screen: 'stage', preset: 'semi', from: 1, stop: (s) => s.phase === 'stage' && s.stage.round === 'sf' && s.stage.performed && view(s).stage.result.rank <= Dopa.config.stages.sf.finalists },
+{ screen: 'stage', preset: 'revival', from: 1, stop: (s) => s.phase === 'stage' && s.stage.round === 'revival' && s.stage.performed && view(s).stage.result.passed },
+
+{ screen: 'lineup', preset: null, from: 1, stop: isPhase('lineup') },
+{
+screen: 'final',
+preset: null,
+from: 1,
+
+stop: (s) => {
+if (s.phase !== 'final') return false;
+const f = view(s).final;
+return !f.me.performed && f.shown >= 3;
+},
+},
+{
+screen: 'final',
+preset: 'scored',
+from: 1,
+stop: (s) => s.phase === 'final' && !!view(s).final.result && view(s).final.result.toVote,
+},
+{
+screen: 'final',
+preset: 'out',
+from: 1,
+stop: (s) => s.phase === 'final' && !!view(s).final.result && !view(s).final.result.toVote,
+},
+{ screen: 'vote', preset: null, from: 1, stop: (s) => s.phase === 'vote' && !view(s).vote.performed },
+{
+screen: 'vote',
+preset: 'win',
+from: 1,
+
+stop: (s) => {
+if (s.phase !== 'vote') return false;
+const v = view(s).vote;
+return v.performed && v.me.place === 'won' && v.me.votes <= 5;
+},
+},
+
+{
+screen: 'yearEnd',
+preset: null,
+from: 1,
+
+stop: (s) => {
+if (s.phase !== 'yearEnd' || s.year < 2 || s.year >= Dopa.config.years) return false;
+const y = view(s).yearEnd;
+return ['qf', 'sf', 'revival'].indexOf(y.reach) >= 0 && y.news.length >= 3 && y.bonds.length > 0;
+},
+},
+{ screen: 'yearEnd', preset: 'champion', from: 1, stop: (s) => s.phase === 'yearEnd' && s.yearEnd.reach === 'won' && s.year < Dopa.config.years },
+{ screen: 'yearEnd', preset: 'last', from: 1, stop: (s) => s.phase === 'yearEnd' && s.year === Dopa.config.years },
+
+{ screen: 'ending', preset: null, from: 1, stop: (s) => s.phase === 'ending' && s.end.reason === 'full' },
+{ screen: 'ending', preset: 'retire', from: 1, opts: { strategy: 'aggressive' }, stop: (s) => s.phase === 'ending' && s.end.reason === 'retire' },
+{
+screen: 'result',
+preset: null,
+from: 1,
+
+opts: { override: disbandAt(5, (s) => s.history.some((h) => Dopa.config.finalReaches.indexOf(h.reach) >= 0)) },
+stop: (s) => s.phase === 'result' && s.winYear === null && s.end.reason === 'disband',
+},
+{ screen: 'result', preset: 'win', from: 1, stop: (s) => s.phase === 'result' && s.winYear !== null },
+];
+
+function find(screen, preset) {
+return TABLE.find((t) => t.screen === screen && t.preset === (preset === undefined ? null : preset)) || null;
+}
+
+function build(screen, preset) {
+const t = find(screen, preset);
+if (!t) return null;
+if (t.make) return t.make();
+if (t.gacha) {
+const s0 = E().create({ seed: t.from });
+const r = E().apply(s0, { type: 'roll' });
+return { seed: t.from, state: r.state, events: r.events };
+}
+const found = search(t.from, t.opts, t.stop);
+if (!found) return null;
+if (t.ui) found.ui = t.ui(found.state);
+return found;
+}
+
+presets.list = function () {
+return TABLE.map((t) => ({ screen: t.screen, preset: t.preset }));
+};
+
+
+
+
+
+const cache = {};
+presets.make = function (screen, preset) {
+const id = screen + ':' + (preset === undefined || preset === null ? '' : preset);
+if (!find(screen, preset === undefined ? null : preset)) return null;
+if (!(id in cache)) {
+const b = build(screen, preset === undefined ? null : preset);
+if (!b) cache[id] = null;
+else {
+const profile = b.profile || Dopa.save.empty();
+cache[id] = {
+seed: b.seed === undefined ? null : b.seed,
+state: b.state || null,
+events: b.events || [],
+view: b.state ? E().view(b.state) : null,
+profile,
+run: b.run || null,
+runInfo: b.run ? Dopa.save.runInfo(b.run) : null,
+book: Dopa.save.book(profile),
+judgeBook: E().judgeBook(b.state || null),
+ui: b.ui || null,
+};
+}
+}
+return cache[id] === null ? null : U().clone(cache[id]);
+};
+
+Dopa.presets = presets;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+//# sourceURL=src/engine/presets.js
 </script>
 <script>
 /* ---- src/ui/testapi.js ---- */

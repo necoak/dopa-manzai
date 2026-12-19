@@ -152,7 +152,8 @@ function yearStats(plays) {
     for (;;) {
       const acts = Dopa.engine.actions(s);
       if (!acts.length) break;
-      let choices = acts;
+      // 年末は続ける（解散は選ばない。1年の流れを10年分数えるため。T-415 で解散を足した）
+      let choices = acts.filter((a) => a.type !== 'disband');
       if (acts[0].type === 'policy') {
         // 方針は5つから等しく選び、先輩と飲み歩くなら審査員を12人から選ぶ（操作の数で選ぶと飲み歩くに偏る）
         const keys = [...new Set(acts.map((a) => a.key))];
@@ -264,6 +265,43 @@ function countFinal(fs, prev, after) {
   void R;
 }
 const yearly = yearStats(opts.quick ? 200 : 1000);
+
+// ---------------------------------------------------------------------------
+// 参考：エンディングの分布（T-415。不変条件ではない。I12 の測り方は T-416）。遊び方ごとに Dopa.sim.choose で終わりまで回す
+// （かしこい・攻めは解散しない、でたらめは年末に「解散する」も等しく選ぶ。でたらめの選び方はシードから作った別の乱数）
+// ---------------------------------------------------------------------------
+function endingStats(perStrategy) {
+  const strategies = ['smart', 'random', 'aggressive'];
+  const out = { per: perStrategy, by: {}, reasons: {}, titles: {}, ms: 0 };
+  const t0 = Date.now();
+  for (const st of strategies) {
+    out.by[st] = {};
+    out.reasons[st] = {};
+    for (let i = 1; i <= perStrategy; i += 1) {
+      let x = (i * 2246822519) >>> 0 || 1;
+      const pick = (n) => {
+        x = (Math.imul(x, 1103515245) + 12345) >>> 0;
+        return (x >>> 8) % n;
+      };
+      let s = Dopa.engine.create({ seed: 'sim-end-' + st + '-' + i });
+      s = Dopa.engine.apply(s, { type: 'roll' }).state;
+      s = Dopa.engine.apply(s, { type: 'commit' }).state;
+      for (let k = 0; k < 3000; k += 1) {
+        const a = Dopa.sim.choose(s, st, pick);
+        if (!a) break;
+        s = Dopa.engine.apply(s, a).state;
+      }
+      const r = Dopa.engine.resultOf(s);
+      if (!r) continue;
+      out.by[st][r.ending.key] = (out.by[st][r.ending.key] || 0) + 1;
+      out.reasons[st][r.reason] = (out.reasons[st][r.reason] || 0) + 1;
+      out.titles[r.title.key] = (out.titles[r.title.key] || 0) + 1;
+    }
+  }
+  out.ms = Date.now() - t0;
+  return out;
+}
+const endingsRef = Dopa.sim && typeof Dopa.sim.choose === 'function' && Dopa.ending ? endingStats(opts.quick ? 100 : 600) : null;
 const elapsed = ((Date.now() - started) / 1000).toFixed(1);
 
 // ---------------------------------------------------------------------------
@@ -355,6 +393,22 @@ if (fz.years) {
   frows.push(['顔ぶれ', '名前のない組が決勝に残った数（1年あたり）', (fz.fillers / fz.years).toFixed(2) + '組']);
   for (const [k, v] of Object.entries(fz.nick).sort((a, b) => b[1] - a[1])) frows.push(['二つ名（決勝のライバル）', k, pct(v / fz.nickN)]);
   process.stdout.write('## 参考：決勝（' + fz.years + '年。方針と分かれ道はでたらめ）\n\n' + table(frows, ['項目', '値', '数']) + '\n\n');
+}
+
+// 参考：エンディングの分布（T-415。I12 の目安：混ぜたときにいちばん多いものが25%以下、どれも0.5%以上）
+if (endingsRef) {
+  const er = endingsRef;
+  const sts = ['smart', 'random', 'aggressive'];
+  const all = er.per * sts.length;
+  const erows = [];
+  for (const e of Dopa.config.endings) {
+    const n = sts.reduce((t, st) => t + (er.by[st][e.key] || 0), 0);
+    erows.push([e.title + (e.added ? '（足した）' : ''), pct(n / all), ...sts.map((st) => pct((er.by[st][e.key] || 0) / er.per))]);
+  }
+  for (const k of ['full', 'disband', 'retire']) erows.push(['（終わり方）' + Dopa.config.text.endReasons[k], pct(sts.reduce((t, st) => t + (er.reasons[st][k] || 0), 0) / all), ...sts.map((st) => pct((er.reasons[st][k] || 0) / er.per))]);
+  process.stdout.write('## 参考：エンディングの分布（遊び方ごと ' + er.per + 'プレイ・' + (er.ms / 1000).toFixed(1) + '秒。不変条件ではない。I12 は T-416 で測る）\n\n' + table(erows, ['エンディング', '3つを混ぜた', 'かしこい', 'でたらめ', '攻め']) + '\n\n');
+  const trows = Dopa.config.titles.map((t) => [t.label, t.note, pct((er.titles[t.key] || 0) / all)]);
+  process.stdout.write('## 参考：称号の分布（3つの遊び方を混ぜた ' + all + 'プレイ）\n\n' + table(trows, ['称号', '条件', '割合']) + '\n\n');
 }
 
 const passed = results.filter((r) => r.ok).length;

@@ -8,7 +8,7 @@
 //     3回戦の通過（'timeline'、stop 'qualified'）、大会に出ない年の12月の終わり（'timeline'、stop 'yearDone'）
 //   timeline の next → 3回戦を通ったなら準々決勝の舞台（stage。T-413。contest.js）、ほかは年末（yearEnd）→ continue → 次の年の year
 //   stage（準々決勝 → 準決勝 →（10〜20位なら）敗者復活戦）→（決勝に進出したら）lineup → final →（上位3組なら）vote → 年末（T-414。final.js）
-//   10年目の年末の next、または引退の事件の next → ending（仮）→ result（仮）→ finish（T-415 で作り直す）
+//   1〜9年目の年末の disband（解散）、10年目の年末の next、または引退の事件の next → ending → result → finish（T-415。ending.js）
 //
 // 1か月の中の順（state.cursor.step）：
 //   'main'    ：休みの月なら休みの行。予選の月なら1〜3回戦の行（敗退なら止まる）。活動の月なら、はじめに分かれ道の抽選
@@ -252,6 +252,7 @@
       noteTrait(state, row, events, i, old, 'lose');
     }
     m.traits.push(key);
+    if (state.traitLog && state.traitLog.indexOf(key) < 0) state.traitLog.push(key); // このプレイで持った持ち味（持ち味の図鑑。T-415）
     noteTrait(state, row, events, i, key, 'gain');
   }
 
@@ -652,7 +653,7 @@
   };
 
   // =========================================================================
-  // 年末（T-413 でニュースと審査員の発表を足した。続ける／解散は T-415）・次の年・終わり（仮）
+  // 年末（T-413 でニュースと審査員の発表を足した。続ける／解散は T-415）・次の年・終わり
   // =========================================================================
 
   function reachOf(state) {
@@ -723,11 +724,15 @@
     events.push({ type: 'yearStarted', year: state.year, yearLabel: U().fill(C().text.yearLabel, { n: state.year }) });
   };
 
+  // 終わる（10年の満了・解散・事件で引退）。エンディングの抽選と view は ending.js（T-415）
   function enterEnding(state, events, reason) {
-    if (!state.end) state.end = { reason, year: state.year, month: null };
-    state.phase = 'ending';
-    events.push({ type: 'ended', reason: state.end.reason, label: C().text.endReasons[state.end.reason], year: state.end.year });
+    Dopa.ending.enter(state, events, reason);
   }
+
+  // disband：1〜9年目の年末に解散する（2回押し。企画書5節「大会のあと：続ける／解散する」。T-415）
+  career.disband = function (state, events) {
+    enterEnding(state, events, 'disband');
+  };
 
   career.finish = function (state) {
     state.finished = true;
@@ -751,7 +756,8 @@
     if (state.phase === 'stage') return Dopa.contest.actions(state);
     if (state.phase === 'lineup' || state.phase === 'final' || state.phase === 'vote') return Dopa.final.actions(state);
     if (state.phase === 'timeline' || state.phase === 'incident' || state.phase === 'ending') return [{ type: 'next' }];
-    if (state.phase === 'yearEnd') return state.year < config.years ? [{ type: 'continue' }] : [{ type: 'next' }];
+    // 年末：1〜9年目は 解散する（2回押し。いちばん下に置かない）と 次の年へ（主ボタン）。10年目はその後の人生へ（T-415）
+    if (state.phase === 'yearEnd') return state.year < config.years ? [{ type: 'disband', confirm: true }, { type: 'continue' }] : [{ type: 'next' }];
     if (state.phase === 'result') return state.finished ? [] : [{ type: 'finish' }];
     return [];
   };
@@ -899,15 +905,24 @@
         reachLabel: t.reach[state.yearEnd.reach],
         bonds: U().clone(state.yearEnd.bonds),
         last: state.year >= C().years,
+        notice: yearEndNotice(state),
       },
       Dopa.contest.yearEndExtra(state), // rounds・news・panel・panelLabel（T-413）
       { final: Dopa.final.yearEndFinal(state) }, // 決勝の結果（自分が決勝に出た年だけ。T-414）
     );
   };
 
+  // 年末の知らせ（T-415）：10年目 last／優勝した年 champion（王者は次の年から大会に出ない）／ほか choose（続けるか解散するか）
+  function yearEndNotice(state) {
+    const n = C().text.yearEndNote;
+    let key = 'choose';
+    if (state.year >= C().years) key = 'last';
+    else if (state.yearEnd.reach === 'won') key = 'champion';
+    return { key, text: n[key] };
+  }
+
   career.endingView = function (state) {
-    if ((state.phase !== 'ending' && state.phase !== 'result') || !state.end) return null;
-    return { reason: state.end.reason, reasonLabel: C().text.endReasons[state.end.reason], year: state.end.year, provisional: true };
+    return Dopa.ending.view(state);
   };
 
   career.month = function (state) {

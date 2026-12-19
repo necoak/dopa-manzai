@@ -447,7 +447,7 @@ test('年末の view：自分の到達・ラウンドの結果（1〜3回戦と�
     const r = toYearEnd(strong(seed, 60 + (seed % 5) * 5), { key: 'theater' });
     if (r.state.phase !== 'yearEnd') continue;
     const ye = plain(E.view(r.state)).yearEnd;
-    assert.deepEqual(Object.keys(ye).sort(), ['bonds', 'final', 'last', 'news', 'panel', 'panelLabel', 'reach', 'reachLabel', 'rounds', 'year', 'yearLabel']);
+    assert.deepEqual(Object.keys(ye).sort(), ['bonds', 'final', 'last', 'news', 'notice', 'panel', 'panelLabel', 'reach', 'reachLabel', 'rounds', 'year', 'yearLabel']);
     assert.equal(ye.reachLabel, labels[ye.reach]);
     const rounds = ye.rounds.map((x) => x.round).filter((x) => x !== 'revival');
     assert.deepEqual(rounds, ['r1', 'r2', 'r3', 'qf', 'sf', 'final', 'vote'].slice(0, rounds.length), '順に並ぶ');

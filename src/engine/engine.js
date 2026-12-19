@@ -7,7 +7,7 @@
 // T-412 で1年の流れ（方針・年表・分かれ道・事件・縁・年末（仮）・終わり（仮））を足した。中身は career.js（Dopa.career）。
 // T-413 でライバル40組・準々決勝〜準決勝・敗者復活戦・今年の審査員の発表・年末のニュースを足した。中身は contest.js（Dopa.contest）。
 // T-414 で決勝の顔ぶれ・決勝・最終決戦・王者の年を足した。中身は final.js（Dopa.final）。
-// 年末・エンディング・結果・保存（T-415）はそのタスクで足す。
+// T-415 で年末の続ける／解散、エンディング・結果（ending.js）、保存（save.js）、見本（presets.js）を足した。
 //
 // 乱数の流れ（docs/api.md 3節。流れを分けたので、1つの流れで引く回数が変わっても、ほかの流れの結果は変わらない）：
 //   'judges'（create で1回）：審査員12人を config の順に（好きな芸風 int → 苦手な芸風があるか chance → あれば苦手な芸風 int → 好きな能力 int）
@@ -64,7 +64,13 @@
     });
   }
 
-  // options: { seed, mode, unlocked }（docs/api.md 3節）
+  // 見たことのあるエンディング・持ち味（create の seenEndings・seenTraits。知らない key は捨て、表の並びにそろえる。T-415）
+  function knownKeys(list, given) {
+    const g = Array.isArray(given) ? given : [];
+    return list.filter((x) => g.indexOf(x.key) >= 0).map((x) => x.key);
+  }
+
+  // options: { seed, mode, unlocked, seenEndings, seenTraits }（docs/api.md 3節）
   engine.create = function (options) {
     const opts = options || {};
     const seed = Dopa.rng.toSeed(opts.seed === undefined || opts.seed === null ? 1 : opts.seed);
@@ -99,8 +105,10 @@
       fork: null, // 分かれ道 { key, judge, month }
       incident: null, // 事件の中身
       yearEnd: null, // 年末のまとめ（仮）
-      end: null, // 終わり方 { reason, year, month }（T-415 で作り直す）
+      end: null, // 終わり方 { reason, year, month, ending }（reason：full／disband／retire、ending：エンディングの key。T-415）
       finished: false, // 結果を閉じたか
+      seen: { endings: knownKeys(Dopa.config.endings, opts.seenEndings), traits: knownKeys(Dopa.config.traits, opts.seenTraits) }, // 前に見たもの（結果の「新しく見た」。T-415）
+      traitLog: [], // このプレイで持った持ち味（結成した2人の分と、あとから付いた分。持ち味の図鑑。T-415）
       // ---- ライバルと大会（T-413。docs/api.md 3節・contest.js） ----
       rivals: [], // いまいるライバル（約40組。commit で作る）
       rivalSeq: 0, // ライバルの id の通し番号
@@ -219,6 +227,7 @@
     state.phase = 'year';
     state.year = 1;
     state.yearStart = { abilities: U().clone(state.abilities), chaos: state.chaos, popularity: state.popularity };
+    state.traitLog = R().comboTraits(state.combo).slice();
     Dopa.contest.createRivals(state); // ライバル40組（流れ 'rivals' 0。T-413）
     events.push({ type: 'formed', combo: comboView(state) });
     events.push({ type: 'yearStarted', year: state.year, yearLabel: yearLabel(state.year) });
@@ -266,6 +275,7 @@
       else Dopa.final.perform(state, events);
     } else if (action.type === 'order') Dopa.final.order(state, action, events);
     else if (action.type === 'continue') K.continueYear(state, events);
+    else if (action.type === 'disband') K.disband(state, events);
     else if (action.type === 'finish') K.finish(state, events);
     else return reject(input, action, 'いまは出せない操作です');
     return { state, events };
@@ -430,6 +440,7 @@
       vote: Dopa.final.voteView(state),
       yearEnd: Dopa.career.yearEndView(state),
       ending: Dopa.career.endingView(state),
+      result: Dopa.ending.resultView(state),
       history: U().clone(state.history),
     };
   };
@@ -485,9 +496,9 @@
     });
   };
 
-  // 結果（T-415）。終わるまでは null
-  engine.resultOf = function () {
-    return null;
+  // 結果（T-415。docs/api.md 7.4節の view.result と同じ形）。終わるまで（phase が ending・result でない）は null
+  engine.resultOf = function (state) {
+    return state ? Dopa.ending.result(state) : null;
   };
 
   engine.STATE_VERSION = STATE_VERSION;
