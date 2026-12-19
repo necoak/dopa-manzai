@@ -181,11 +181,20 @@ test('tools/shot.mjs が tests/e2e/support.mjs の SHORT_SCREENS・SHORT_VIEWPOR
   assert.ok(!/\bimport\s*\(/.test(support) && !/\brequire\s*\(/.test(support), 'support.mjs が動的 import / require をしている');
   // 値の形：shot が `${幅}x${高さ}` の文字列にする
   const mod = await import(require('node:url').pathToFileURL(path.join(ROOT, 'tests', 'e2e', 'support.mjs')).href);
-  assert.ok(Array.isArray(mod.SHORT_SCREENS) && mod.SHORT_SCREENS.length > 0, 'SHORT_SCREENS が空か配列でない');
+  assert.ok(Array.isArray(mod.SHORT_SCREENS), 'SHORT_SCREENS が配列でない');
   for (const s of mod.SHORT_SCREENS) assert.match(s, /^[a-z][a-z0-9-]*$/, `SHORT_SCREENS の名前が画面名の形でない：${s}`);
   assert.equal(new Set(mod.SHORT_SCREENS).size, mod.SHORT_SCREENS.length, 'SHORT_SCREENS に重複がある');
   assert.ok(Number.isInteger(mod.SHORT_VIEWPORT.width) && Number.isInteger(mod.SHORT_VIEWPORT.height), 'SHORT_VIEWPORT が整数の幅と高さでない');
   assert.equal(mod.SHORT_VIEWPORT.height, 560, '企画書 V：高さ560でも1画面に収める');
+});
+
+// D-005（docs/decisions.md）：M2 の移行のあいだ（T-401 で画面が title（仮）だけになってから、T-422 で year・timeline などが入るまで）は、
+// SHORT_SCREENS は必ず空になる。上の項目から「空でない」の確かめだけを分けて、todo（理由つき）にした。
+// T-422 で SHORT_SCREENS に 0.2 の画面を入れたら、この { todo } を外す（T-422 の完了条件。title を入れて通すことはしない）。
+// todo の件数は tools/gate.mjs の「注意」に出る。これは正しい状態（回していないものとして読む）
+test('SHORT_SCREENS が空でない（高さ560で確かめる画面がある。D-005）', { todo: 'D-005：M2 の移行のあいだは画面が title（仮）だけで空。T-422 で戻す' }, async () => {
+  const mod = await import(require('node:url').pathToFileURL(path.join(ROOT, 'tests', 'e2e', 'support.mjs')).href);
+  assert.ok(Array.isArray(mod.SHORT_SCREENS) && mod.SHORT_SCREENS.length > 0, 'SHORT_SCREENS が空か配列でない');
 });
 
 // ---- e2e の比較 ----
