@@ -1,7 +1,7 @@
 {
-  "name": "dopa-template",
+  "name": "dopa-manzai",
   "private": true,
-  "description": "ドパ雛形の開発用。e2e（画面の回帰テスト）だけに使う。ゲーム本体の dist/index.html は外部パッケージを使わない（S-01）",
+  "description": "ドパ漫の開発用。e2e（画面の回帰テスト）だけに使う。ゲーム本体の dist/index.html は外部パッケージを使わない（S-01）",
   "scripts": {
     "gate": "node tools/gate.mjs",
     "e2e": "node tools/e2e.mjs",

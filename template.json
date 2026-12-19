@@ -2,10 +2,14 @@
   "template": "necoak/dopa-template",
   "version": "1.0.0",
   "game": {
-    "name": "ドパ雛形",
-    "slug": "dopa-template",
-    "key": "dopatemplate",
-    "tagline": "いちばん小さな育成スロット"
+    "name": "ドパ漫",
+    "slug": "dopa-manzai",
+    "key": "dopamanzai",
+    "tagline": "ドーパミン漫才"
   },
-  "createdFrom": null
+  "createdFrom": {
+    "template": "necoak/dopa-template",
+    "version": "1.0.0",
+    "date": "2026-12-19"
+  }
 }

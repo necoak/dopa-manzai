@@ -1,5 +1,5 @@
 #!/bin/bash
-# ドパ雛形：claude.ai/code の環境の「セットアップスクリプト」欄に、
+# ドパ漫：claude.ai/code の環境の「セットアップスクリプト」欄に、
 # このファイルの中身をそのまま貼る（S-01、docs/dev-plan.md 9節）。
 # e2e（画面の回帰テスト）に要る npm のパッケージを package-lock.json のとおりに入れ、
 # 足りなければブラウザ（Chromium・WebKit）も入れる。

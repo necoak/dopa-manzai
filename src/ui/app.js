@@ -1,4 +1,4 @@
-// ドパ雛形の画面（テンプレートの見本：タイトル → プレイ → 結果）。
+// ドパ漫の画面（テンプレートの見本：タイトル → プレイ → 結果）。
 // UI はゲームのルールを持たない（CLAUDE.md「コードの決まり」）。Dopa.engine の create / apply / view / actions を呼び、
 // 返ってきた状態とイベントを描くだけ。画面と見本は Dopa.ui.listScreens()・listPresets() に登録する（docs/api.md 9節）。
 // 新しいゲームでは、この形（画面の登録、見本、render の流れ、data-ready）を残して画面を作り替える。
@@ -112,8 +112,8 @@
     root.appendChild(
       el('div', { class: 'screen title' }, [
         el('div', { class: 'title-head' }, [
-          el('h1', { text: 'ドパ雛形' }),
-          el('p', { class: 'sub', text: 'いちばん小さな育成スロット' }),
+          el('h1', { text: 'ドパ漫' }),
+          el('p', { class: 'sub', text: 'ドーパミン漫才' }),
           el('p', { class: 'ver', text: 'ver ' + Dopa.config.version }),
         ]),
         el('p', { class: 'note', text: Dopa.config.game.turns + '回スピンして、総合 ' + Dopa.config.game.goalTotal + ' を目指す' }),

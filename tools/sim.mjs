@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// ドパ雛形 バランス検証。
+// ドパ漫 バランス検証。
 //
 //   node tools/sim.mjs                 既定の人数で回し、不変条件（企画書「バランス設計」）の合否を出す
 //   node tools/sim.mjs --n 4000        モードごとの人数
@@ -114,7 +114,7 @@ function table(rows, headers) {
   return [line(headers), sep].concat(rows.map((r) => line(r))).join('\n');
 }
 
-process.stdout.write('ドパ雛形 バランス検証（モードごと ' + N + '人／' + elapsed + '秒）\n\n');
+process.stdout.write('ドパ漫 バランス検証（モードごと ' + N + '人／' + elapsed + '秒）\n\n');
 if (N < RECOMMENDED_N) process.stdout.write('注意: 人数が ' + N + '人 なので、率は当てになりません（既定の ' + RECOMMENDED_N + '人 以上で測ってください）。\n\n');
 
 const shown = opts.only ? results.filter((r) => opts.only.includes(r.id)) : results;

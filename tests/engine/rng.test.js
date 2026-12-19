@@ -106,8 +106,8 @@ test('shuffle は元の配列を書き換えず、中身を保つ', () => {
 });
 
 test('文字列のシードも使える', () => {
-  const a = Dopa.rng.create('ドパ雛形');
-  const b = Dopa.rng.create('ドパ雛形');
+  const a = Dopa.rng.create('ドパ漫');
+  const b = Dopa.rng.create('ドパ漫');
   assert.strictEqual(a.next(), b.next());
   assert.notStrictEqual(Dopa.rng.toSeed('a'), Dopa.rng.toSeed('b'));
 });

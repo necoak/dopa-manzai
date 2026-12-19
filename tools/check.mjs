@@ -457,7 +457,7 @@ function main() {
     }
   }
 
-  console.log('ドパ雛形 静的チェック');
+  console.log('ドパ漫 静的チェック');
   printTable(['検査', '対象', '結果', '詳細'], rows);
   for (const d of details) {
     console.log('');

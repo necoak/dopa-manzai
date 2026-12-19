@@ -1,4 +1,4 @@
-# ドパ雛形 エンジンとUIの約束
+# ドパ漫 エンジンとUIの約束
 
 持ち主：PM（変えるときは PM の承認が要る。`CLAUDE.md`）。テンプレートの見本のゲームの約束です。新しいゲームでは、1節・2節・9節・10節の形を残して、3節〜8節の中身（局面・操作・イベント・view・保存）を企画書に合わせて書き直します。
 
@@ -88,7 +88,7 @@ Dopa.save.serialize(records) -> string
 Dopa.save.parse(string) -> { records, broken }
 ```
 
-- キーは `dopatemplate.v1`（`config.storage.key`）
+- キーは `dopamanzai.v1`（`config.storage.key`）
 - 読み書きは UI 側（`src/ui/storage.js`）で必ず try/catch に包む。使えなくても遊べる（`CLAUDE.md`）
 - `?seed=`・`?screen=`・`?preset=`・`?selftest` で開いたときは保存しない
 

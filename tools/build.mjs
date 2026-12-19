@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// ドパ雛形のビルド。src/ を読み、CSS と JavaScript をすべて埋め込んだ HTML を作る。
+// ドパ漫のビルド。src/ を読み、CSS と JavaScript をすべて埋め込んだ HTML を作る。
 // Node.js の標準機能だけを使う。出力にタイムスタンプなどの揺れる値を入れず、毎回同じ結果にする。
 //
 // 出す1枚は2つ
