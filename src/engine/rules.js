@@ -6,7 +6,9 @@
 // T-411 で置いたもの：表を引く、地力（芸風の重み）、破天荒の帯と毎月の事件の確率、素質の星、コンビの見た目。
 // T-412 で足したもの：事件の確率の持ち味と方針の効き、確率の見せ方（D-006）、事件の重さの重み、予選の点と出来のリール、見込み。
 // T-413 で足したもの：持ち味「理屈抜き」の地力、舞台（準々決勝・準決勝・敗者復活戦）の地力と出来の分布、敗者復活戦の投票。
-// 持ち味の効きのうち決勝のもの（決勝の ±1 など）は T-414 で足す。
+// T-414 で足したもの：決勝の点（企画書8節「決勝の点」。自分もライバルも名前のない組も同じ式）、その審査員の目での地力、
+// ネタ（鉄板・勝負。Q-03）の出来のリールの形、決勝に効く持ち味（一閃ツッコミ・顔が良すぎる・賛否両論・自分から落とす・
+// 一番手でも平気・場を読む・華ありの割り引き）。
 
 (function (global) {
   const Dopa = (global.Dopa = global.Dopa || {});
@@ -37,6 +39,7 @@
   rules.severityOf = (key) => lookup(C().incidents.severities, key, '事件の重さ');
   rules.roleOf = (key) => lookup(C().roles, key, '役');
   rules.colorOf = (key) => lookup(C().traitColors, key, '持ち味の色');
+  rules.netaOf = (key) => lookup(C().neta, key, 'ネタ');
   rules.stanceOf = (key) => lookup(C().judgeStances, key, '破天荒への向き');
   rules.scoringOf = (key) => lookup(C().judgeScorings, key, '採点の傾向');
   // 知らないモードは通常（最初のモード）にする
@@ -192,6 +195,12 @@
     top *= rules.modeOf(ctx.mode).performBoost;
     let flop = Dopa.util.clamp(1 - (ab.structure - R.structure.center) * R.structure.perPoint, R.structure.min, R.structure.max);
     let bot = bm.bottom;
+    // 決勝・最終決戦のネタ（Q-03：鉄板＝上下とも出にくい、勝負＝上下とも出やすい。T-414）
+    if (ctx.neta) {
+      const n = rules.netaOf(ctx.neta);
+      top *= n.top;
+      bot *= n.bottom;
+    }
     if (ctx.prelim) {
       const le = config.lookEffects[ctx.look] || {};
       if (le.prelimBottomMult !== undefined) bot *= le.prelimBottomMult;
@@ -215,9 +224,10 @@
     return R.tiers.map((tier, i) => ({ tier, prob: sum > 0 ? probs[i] / sum : 1 / R.tiers.length }));
   };
 
-  // 舞台（T-413）：準々決勝は予選（ボーダーのあるラウンド）なので予選の地力（通好み +3）、準決勝・敗者復活戦は地力だけ
+  // 舞台（T-413）：準々決勝は予選（ボーダーのあるラウンド）なので予選の地力（通好み +3）、準決勝・敗者復活戦は地力だけ。
+  // 予選＝1〜3回戦と準々決勝（D-008 (1)）。決勝・最終決戦（T-414）も予選ではない（12月の効きが効く）
   rules.isPrelimRound = function (round) {
-    return round !== C().stages.sf.key && round !== C().stages.revival.key;
+    return round === C().stages.qf.key || C().qualifiers.rounds.some((r) => r.key === round);
   };
   rules.stagePower = function (abilities, styleKey, traitKeys, round) {
     return rules.isPrelimRound(round) ? rules.prelimPower(abilities, styleKey, traitKeys) : rules.power(abilities, styleKey, traitKeys);
@@ -286,6 +296,100 @@
     for (const key of traitKeys || []) if (rules.traitOf(key).color === 'gold') score += s.goldPoints;
     for (const level of s.levels) if (score >= level.min) return level.stars;
     return s.levels[s.levels.length - 1].stars;
+  };
+
+  // ---------------------------------------------------------------------------
+  // 決勝（企画書8節「決勝の点」。T-414）。自分もライバルも名前のない組も、この式だけで採点する
+  // ---------------------------------------------------------------------------
+
+  // その審査員の目での地力：芸風の重み（持ち味「入れ替わり」を含む）に、審査員の好きな能力の重みを likeAbilityWeight 倍にして、
+  // 重み付きの平均。持ち味「理屈抜き」は rules.power と同じ（その能力の値を powerMult 倍にして足す）。
+  // styleKey が null（名前のない組）はどの能力も重み1
+  rules.judgePower = function (abilities, styleKey, traitKeys, likeAbility) {
+    const config = C();
+    const w = styleKey ? rules.weightsOf(styleKey, traitKeys) : null;
+    const raw = rules.hasTrait(traitKeys, 'raw_power') ? config.traitEffects.raw_power.powerMult : null;
+    let sum = 0;
+    let total = 0;
+    for (const key of config.abilityKeys) {
+      let weight = w ? w[key] : config.styleWeights.normal;
+      if (key === likeAbility) weight *= config.judgePrefs.likeAbilityWeight;
+      const mult = raw && raw[key] !== undefined ? raw[key] : 1;
+      sum += abilities[key] * weight * mult;
+      total += weight;
+    }
+    return total > 0 ? sum / total : 0;
+  };
+
+  // 破天荒の相性（品格：破天荒が from 以上で −min〜−max、型破り：+min〜+max。from で min、100 で max の直線）。
+  // 持ち味「自分から落とす」は品格の減点を受けない
+  rules.chaosFit = function (stanceKey, chaos, traitKeys) {
+    const F = C().final.chaosFit;
+    const sign = F.stances[stanceKey] || 0;
+    if (!sign || chaos < F.from) return 0;
+    if (sign < 0 && rules.hasTrait(traitKeys, 'self_mock')) return 0;
+    const g = C().gauges.chaos;
+    const t = Dopa.util.clamp((chaos - F.from) / (g.max - F.from), 0, 1);
+    return sign * (F.min + (F.max - F.min) * t);
+  };
+
+  // 出番の不利（1番目 −3。対応が高いほど減る：penalty ×（1 − 対応 / adlibDiv）。持ち味「一番手でも平気」「場を読む」で0）。
+  // slot は出番（1から）。null は出番の不利なし（最終決戦）
+  rules.slotPenalty = function (slot, adlib, traitKeys) {
+    const S = C().final.slot;
+    if (slot === null || slot === undefined) return 0;
+    const p = S.penalties[slot - 1];
+    if (!p) return 0;
+    for (const key of S.freeTraits) if (rules.hasTrait(traitKeys, key)) return 0;
+    return p * Dopa.util.clamp(1 - adlib / S.adlibDiv, 0, 1);
+  };
+
+  // 揺れ（−range〜+range。採点の傾向で変わる：甘めは上へ、辛めは下へずらし、ばらつき大は幅が2倍。持ち味「賛否両論」は幅が2倍）。
+  // u は 0 以上 1 未満の乱数（決勝の乱数の流れから引いたもの。ここでは引かない）
+  rules.finalWobble = function (scoringKeys, traitKeys, u) {
+    const W = C().final.wobble;
+    let shift = 0;
+    let spread = W.range;
+    for (const k of scoringKeys) {
+      if (W.shift[k] !== undefined) shift += W.shift[k];
+      if (W.spreadMult[k] !== undefined) spread *= W.spreadMult[k];
+    }
+    if (rules.hasTrait(traitKeys, 'divisive')) spread *= C().traitEffects.divisive.wobbleMult;
+    return shift + (u * 2 - 1) * spread;
+  };
+
+  // 審査員1人の点（企画書8節の式）。
+  //   g：組 { abilities, style（null は名前のない組）, chaos, traits, look（null あり）, bonds: { 審査員の key: 0〜100 } }
+  //   judge：state.judges の1人（key・好み）
+  //   o：{ delta（出来の役の delta）, slot（出番。null は不利なし）, u（揺れの乱数） }
+  // 返すのは { score（70〜99 の整数）, parts（式の項ごとの値。縁と相性は affinity に合わせて上限で切る） }
+  rules.finalScore = function (g, judge, o) {
+    const config = C();
+    const F = config.final;
+    const jc = rules.judgeOf(judge.key);
+    const traits = g.traits || [];
+    const power = (rules.judgePower(g.abilities, g.style, traits, judge.likeAbility) - F.power.center) * F.power.coef;
+    const perform = o.delta * F.performCoef;
+    let style = 0;
+    if (g.style && g.style === judge.likeStyle) style = F.style.like;
+    else if (g.style && g.style === judge.dislikeStyle) style = F.style.dislike;
+    const bondValue = (g.bonds && g.bonds[judge.key]) || 0;
+    const bond = (bondValue / config.gauges.bond.max) * F.bondMax;
+    const chaos = rules.chaosFit(jc.stance, g.chaos, traits);
+    // 縁と相性（芸風の相性＋縁＋破天荒の相性）は、合わせても1人あたり affinityMax まで（企画書8節「最大 +5 前後」）
+    const affinity = Math.min(F.affinityMax, style + bond + chaos);
+    let trait = 0;
+    for (const key of traits) {
+      const fx = config.traitEffects[key];
+      if (fx && fx.finalBonus) trait += fx.finalBonus;
+    }
+    const le = (g.look && config.lookEffects[g.look]) || {};
+    const look = le.finalBonus || 0;
+    const slot = rules.slotPenalty(o.slot, g.abilities.adlib, traits);
+    const wobble = rules.finalWobble(jc.scoring, traits, o.u);
+    const raw = F.base + power + perform + affinity + trait + look + slot + wobble;
+    const score = Dopa.util.clamp(Math.round(raw), F.clamp.min, F.clamp.max);
+    return { score, parts: { base: F.base, power, perform, style, bond, chaos, affinity, trait, look, slot, wobble, raw } };
   };
 
   // 審査員の表示名（企画書7節「権田 鉄心（重鎮）」）

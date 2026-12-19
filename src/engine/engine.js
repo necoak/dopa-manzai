@@ -6,7 +6,8 @@
 // T-411 で作ったのは、結成ガチャ（gacha：roll を何度でも → commit）と、1年目の year に入るところまで。
 // T-412 で1年の流れ（方針・年表・分かれ道・事件・縁・年末（仮）・終わり（仮））を足した。中身は career.js（Dopa.career）。
 // T-413 でライバル40組・準々決勝〜準決勝・敗者復活戦・今年の審査員の発表・年末のニュースを足した。中身は contest.js（Dopa.contest）。
-// 決勝（T-414）、年末・エンディング・結果・保存（T-415）はそのタスクで足す。
+// T-414 で決勝の顔ぶれ・決勝・最終決戦・王者の年を足した。中身は final.js（Dopa.final）。
+// 年末・エンディング・結果・保存（T-415）はそのタスクで足す。
 //
 // 乱数の流れ（docs/api.md 3節。流れを分けたので、1つの流れで引く回数が変わっても、ほかの流れの結果は変わらない）：
 //   'judges'（create で1回）：審査員12人を config の順に（好きな芸風 int → 苦手な芸風があるか chance → あれば苦手な芸風 int → 好きな能力 int）
@@ -15,6 +16,7 @@
 //   'year'  （年ごと。policy で作り、止まっても続きから）：引く順は career.js の冒頭と docs/api.md 3節
 //   'rivals'（0：commit ではじめの40組。年：policy でその年を引き、年末に続きから）・'contest'（年：自分の舞台の出来）・
 //   'panel'（年：今年の審査員の発表）：引く順は contest.js の冒頭と docs/api.md 3節
+//   'final'（年：出番のくじ。年/組の id：その組の決勝と最終決戦）：引く順は final.js の冒頭と docs/api.md 3節
 
 (function (global) {
   const Dopa = (global.Dopa = global.Dopa || {});
@@ -87,7 +89,8 @@
       policy: null, // 今年の方針 { key, judge }（年のはじめは null）
       cursor: null, // 年表の続きの位置 { month, step, kind }
       contest: null, // 今年の大会 { status, round, reach }。status：pending（エントリー前）／entered／out（敗退）／qualified（3回戦を通過）／barred（活動自粛で出られない）／none（王者の年）
-      champion: false, // 優勝したあとの王者の年か（立てるのは T-414）
+      champion: false, // 優勝したか（立てたら次の年から王者の年。T-414）
+      winYear: null, // 優勝した年（T-414）
       rest: 0, // 活動自粛の残りの月（年をまたぐ）
       forks: 0, // 今年の分かれ道の数
       incidents: [], // 今年の事件の重さ
@@ -102,7 +105,7 @@
       rivals: [], // いまいるライバル（約40組。commit で作る）
       rivalSeq: 0, // ライバルの id の通し番号
       rivalNames: [], // このプレイで使ったライバルの名前（重ねない）
-      season: null, // 今年のライバルの事件・大会の出来と、準決勝・敗者復活戦・決勝（仮）の決まり、年末のニュース
+      season: null, // 今年のライバルの事件・大会の出来と、準決勝・敗者復活戦・決勝・最終決戦の決まり、年末のニュース
       stage: null, // 自分の舞台 { round, performed, result }（phase 'stage'）
       prevPanel: null, // 前の年の審査員7人（入れ替わりの元）
       panelYear: 0, // panel を発表した年
@@ -125,7 +128,7 @@
   };
 
   // 出された操作が actions(state) の1つと同じか（type と、key・judge・index。confirm・label・primary は読まない）
-  const ACTION_FIELDS = ['key', 'judge', 'index'];
+  const ACTION_FIELDS = ['key', 'judge', 'index', 'first'];
   function sameAction(allowed, action) {
     if (allowed.type !== action.type) return false;
     for (const f of ACTION_FIELDS) {
@@ -258,7 +261,10 @@
     else if (action.type === 'policy') K.policy(state, action, events);
     else if (action.type === 'choose') K.choose(state, action, events);
     else if (action.type === 'next') K.next(state, events);
-    else if (action.type === 'perform') Dopa.contest.perform(state, events);
+    else if (action.type === 'perform') {
+      if (state.phase === 'stage') Dopa.contest.perform(state, events);
+      else Dopa.final.perform(state, events);
+    } else if (action.type === 'order') Dopa.final.order(state, action, events);
     else if (action.type === 'continue') K.continueYear(state, events);
     else if (action.type === 'finish') K.finish(state, events);
     else return reject(input, action, 'いまは出せない操作です');
@@ -410,14 +416,18 @@
       gauges: gaugesView(state),
       judges: judgesView(state),
       actions: actionsView(state),
-      // 続きから保存してよい区切り（企画書12節：年のはじめ・分かれ道・大会のラウンドの区切り＝舞台の披露の前。決勝は T-414）
-      checkpoint: state.phase === 'year' || state.phase === 'fork' || (state.phase === 'stage' && !!state.stage && !state.stage.performed),
+      // 続きから保存してよい区切り（企画書12節：年のはじめ・分かれ道・大会のラウンドの区切り＝舞台の披露の前、
+      // 決勝の顔ぶれ、決勝・最終決戦の披露の前。T-414）
+      checkpoint: state.phase === 'year' || state.phase === 'fork' || (state.phase === 'stage' && !!state.stage && !state.stage.performed) || Dopa.final.checkpoint(state),
       gacha: gachaView(state),
       yearPlan: yearView(state),
       timeline: Dopa.career.timelineView(state),
       fork: Dopa.career.forkView(state),
       incident: Dopa.career.incidentView(state),
       stage: Dopa.contest.stageView(state),
+      lineup: Dopa.final.lineupView(state),
+      final: Dopa.final.finalView(state),
+      vote: Dopa.final.voteView(state),
       yearEnd: Dopa.career.yearEndView(state),
       ending: Dopa.career.endingView(state),
       history: U().clone(state.history),
@@ -431,11 +441,9 @@
   function prefsKnown(state, judge) {
     if (!state) return false;
     const p = C().judgePrefs;
-    // 明かした印（縁が30以上になった／審査員の年に決勝に出た）は一度立てたら下ろさない（D-007 (2)）
-    if (judge.revealed || judge.bond >= p.revealBond) return true;
-    // 持ち味「場を読む」（結成したあとのコンビの持ち味だけ。ガチャの途中の引きでは明かさない）
-    if (state.phase !== 'gacha' && state.combo) return state.combo.members.some((m) => m.traits.indexOf(p.revealTrait) >= 0);
-    return false;
+    // 明かした印（縁が30以上になった／審査員の年に決勝に出た／持ち味「場を読む」で決勝の顔ぶれに入った）は一度立てたら下ろさない
+    // （D-007 (2)。「場を読む」は持っているだけでは明かさず、決勝の顔ぶれから。D-006 (2)。T-414）
+    return !!(judge.revealed || judge.bond >= p.revealBond);
   }
 
   function prefView(known, key, labelOf) {

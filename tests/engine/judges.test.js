@@ -84,7 +84,7 @@ test('好みはプレイごとの抽選：好きな芸風1、苦手な芸風0〜
   assert.ok(sets.size > 290, 'シードが違っても好みが同じ');
 });
 
-test('好みが明かされる：縁が30以上／審査員の年に決勝に出た（revealed）／結成したコンビの持ち味「場を読む」', () => {
+test('好みが明かされる：縁が30以上／審査員の年に決勝に出た（revealed）。持ち味「場を読む」は持っているだけでは明かさない（決勝の顔ぶれから。D-006 (2)）', () => {
   const s = plain(form(Dopa, { seed: 21, rolls: 1, commit: true }).state);
   s.combo.members.forEach((m) => (m.traits = m.traits.filter((t) => t !== 'read_room')));
   const hidden = plain(E.judgeBook(s));
@@ -107,10 +107,10 @@ test('好みが明かされる：縁が30以上／審査員の年に決勝に出
     assert.equal(book[i].dislikeStyle.label, j.dislikeStyle === null ? 'なし' : config.styles.find((x) => x.key === j.dislikeStyle).label);
   }
 
+  // 場を読む：結成したあとでも、決勝の顔ぶれに入るまでは明かさない（D-006 (2)。明かすのは final.test.js）
   const withRoom = plain(s);
   withRoom.combo.members[0].traits = ['read_room'];
-  assert.ok(plain(E.judgeBook(withRoom)).every((c) => c.prefsKnown));
-  // ガチャの途中（結成する前）の引きでは明かさない
+  assert.equal(plain(E.judgeBook(withRoom))[0].prefsKnown, false);
   withRoom.phase = 'gacha';
   assert.equal(plain(E.judgeBook(withRoom))[0].prefsKnown, false);
 });

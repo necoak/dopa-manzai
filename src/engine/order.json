@@ -4,6 +4,7 @@
   "rng.js",
   "rules.js",
   "contest.js",
+  "final.js",
   "career.js",
   "engine.js"
 ]

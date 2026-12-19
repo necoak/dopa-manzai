@@ -3,22 +3,25 @@
 // career.js と engine.js から呼ぶ。純粋な計算で、渡された state（apply が複製したもの）を書き換えて、イベントを足す。
 //
 // 1年の大会の進め方（docs/api.md 4節）：
-//   policy（年のはじめ）：openSeason … ライバルのその年（事件・縁・1〜3回戦・準々決勝・準決勝・敗者復活戦・決勝（仮）の出来）を先に全部引く。
+//   policy（年のはじめ）：openSeason … ライバルのその年（事件・縁・1〜3回戦・準々決勝・準決勝・敗者復活戦の出来）を先に全部引く。
 //                                       自分の選び方で引く回数が変わらないので、ライバルの結果は自分の操作によらない
 //   3回戦を通った timeline の next：enterQuarter → phase 'stage'（準々決勝）
-//   stage：perform（自分の出来を引く）→ next（準決勝・敗者復活戦・年末へ）
-//   年末（career の enterYearEnd）：closeSeason … 準決勝・敗者復活戦・決勝（仮）の決まり、審査員の発表（まだなら）、
+//   stage：perform（自分の出来を引く）→ next（準決勝・敗者復活戦・決勝の顔ぶれ（final.js）・年末へ）
+//   年末（career の enterYearEnd）：closeSeason … 準決勝・敗者復活戦の決まり、審査員の発表（まだなら）、決勝と最終決戦（自分が出ない年。final.js）、
 //                                               ライバルの1年（卒業・優勝・引退の組を外す、縁 −5、伸びる、新結成）、年末のニュース
 //
-// 乱数の流れ（docs/api.md 3節）：
+// 乱数の流れ（docs/api.md 3節）。D-009 (4)：ライバルの毎年の分は、ライバルごとの流れに分けた（T-414）。
+// だから自分が優勝してある組が残っても（ほかの組が外れても）、ほかの組の事件・縁・大会の出来・伸びは変わらない：
 //   'rivals' 0（commit で1回）：はじめの40組
-//   'rivals' 年（policy で作り、年末に続きから。state.rng.rivals）：事件 → 縁 → 大会 → 名前のない組 →（年末）伸び → 新結成
-//   'contest' 年（policy で作る。state.rng.contest）：自分の舞台の出来（準々決勝 → 準決勝 → 敗者復活戦。披露するたびに1回）
+//   'rivals' 年/組の id（policy で1回）：その組の事件 → 縁 → 大会（1回戦〜準々決勝、通れば準決勝・敗者復活戦）
+//   'rivals' 年（policy で1回）：名前のない組の点
+//   'rivalGrow' 年/組の id（年末）：その組の1年の伸び
+//   'rivalNew' 結成の年/何組目（年末）：新しく結成する組
+//   'names'（名前の並び。乱数を引いて作る並びで、組を作った枠の順に割り当てる。毎回同じ並びを作り直す）
+//   'contest' 年（policy で作る。state.rng.contest）：自分の舞台の出来（準々決勝 → 準決勝 → 敗者復活戦 → 決勝 → 最終決戦。披露するたびに1回）
 //   'panel' 年（発表のときに1回）：今年の審査員7人
+//   'final' 年・'final' 年/組の id（決勝。final.js）
 // それぞれの中の引く順は docs/api.md 3節と、下の関数の頭のコメント。
-//
-// 決勝（T-414）までの仮：準決勝・敗者復活戦のあとは年末へ。ライバルの優勝（ニュースと「優勝した組は次の年から出ない」）は、
-// 決勝に出たライバルを決勝（仮）の出来（準決勝と同じ式）で並べた1位（2位が準優勝）。T-414 で決勝の式に置き換える。
 
 (function (global) {
   const Dopa = (global.Dopa = global.Dopa || {});
@@ -125,32 +128,43 @@
   // ライバルを作る・育てる（企画書9節）
   // =========================================================================
 
-  // 名前（上の語＋下の語）。自分とも、このプレイで使った名前とも重ならない。
-  // 引くのは上の語 int → 下の語 int の2回だけ。重なったら、そこから順にずらした最初の空き（引く回数を一定にする）
-  function uniqueName(state, rng) {
+  // 名前の並び（D-009 (4)。T-414）：上の語＋下の語の全部から自分の名前を除き、流れ 'names' で shuffle した並び。
+  // 組を作った枠（slot）の番目の名前を付ける：はじめの組は 0〜39、結成 n 年目（n ≥ 2）の k 組目は count ×（n − 1）＋ k。
+  // 枠ごとに決まるので、ほかの組が残る・外れるで名前がずれず、組どうしでも自分とも重ならない。乱数の続きは持たない（毎回作り直す。同じ並び）
+  let poolCache = { key: null, list: null };
+  function namePool(state) {
     const N = C().names;
-    const L = N.lower.length;
-    const all = N.upper.length * L;
-    const used = new SetOf(state.rivalNames);
-    if (state.combo) used.add(state.combo.name);
-    const start = rng.int(N.upper.length) * L + rng.int(L);
-    for (let k = 0; k < all; k += 1) {
-      const i = (start + k) % all;
-      const name = N.upper[floor(i / L)] + N.lower[i % L];
-      if (!used.has(name)) return name;
-    }
-    return N.upper[floor(start / L)] + N.lower[start % L];
+    const own = state.combo ? state.combo.name : '';
+    const key = state.seed + '/' + own;
+    if (poolCache.key === key) return poolCache.list;
+    const all = [];
+    for (const u of N.upper) for (const l of N.lower) if (u + l !== own) all.push(u + l);
+    const list = Dopa.rng.create(Dopa.rng.stream(state.seed, 'names')).shuffle(all);
+    poolCache = { key, list };
+    return list;
+  }
+  function nameAt(state, slot) {
+    const list = namePool(state);
+    return list[slot % list.length];
+  }
+  // 新しく結成する組の枠と id（結成の年 formed ≥ 2 の k 組目。0から）
+  function newSlot(formed, k) {
+    return C().rivals.count * (formed - 1) + k;
+  }
+  function newId(formed, k) {
+    return 'r' + (formed * C().rivals.idBlock + k + 1);
   }
 
-  // 1組を作る。引く順：芸風 weighted → 伸びしろ weighted → 名前（上 int → 下 int）→ 能力6つを config の順に（揺れ between → 上乗せ between）
-  //   → 破天荒（芸風の幅 between → 足し between）→ 人気 between → 持ち味の数 weighted → 持ち味ごとに（色 weighted → 持ち味 int）
-  function newRival(state, rng, formed, growthKeys) {
+  // 1組を作る。引く順：芸風 weighted → 伸びしろ weighted → 能力6つを config の順に（揺れ between → 上乗せ between）
+  //   → 破天荒（芸風の幅 between → 足し between）→ 人気 between → 持ち味の数 weighted → 持ち味ごとに（色 weighted → 持ち味 int）。
+  // 名前は枠 slot の名前（namePool。引かない）、id は渡されたもの
+  function newRival(state, rng, formed, growthKeys, slot, id) {
     const config = C();
     const RV = config.rivals;
     const style = rng.weighted(config.styles, (s) => RV.styleWeights[s.key] || 0);
     const pool = growthKeys ? RV.growths.filter((g) => growthKeys.indexOf(g.key) >= 0) : RV.growths;
     const growth = rng.weighted(pool, (g) => g.weight);
-    const name = uniqueName(state, rng);
+    const name = nameAt(state, slot);
     const abilities = {};
     for (const key of config.abilityKeys) {
       const v = style.start[key] + rng.between(RV.jitter[0], RV.jitter[1]) + rng.between(RV.startBonus[0], RV.startBonus[1]);
@@ -171,7 +185,7 @@
     state.rivalSeq += 1;
     state.rivalNames.push(name);
     return {
-      id: 'r' + state.rivalSeq,
+      id,
       name,
       style: style.key,
       growth: growth.key,
@@ -183,7 +197,7 @@
       bonds: {}, // 審査員との縁（key → 1〜100。0 の人は持たない。Q-04）
       finals: 0, // 決勝に出た回数
       lastFinal: null, // いちばん最近に決勝に出た年
-      runnerUp: null, // 決勝（仮）で2位だった年（二つ名「前年の準優勝」）
+      runnerUp: null, // 最終決戦で2位だった年（二つ名「前年の準優勝」。T-414）
       revival: null, // 敗者復活戦から決勝に上がった年（二つ名「敗者復活から」）
       won: null, // 優勝した年（次の年から出ない）
       sync: false, // 同期（自分と同じ年に結成。伸びしろ A 以上）
@@ -267,7 +281,7 @@
     for (let i = 0; i < RV.count; i += 1) {
       const n = (i % RV.startYears) + 1;
       const sync = i === 0;
-      const r = newRival(state, rng, state.year - (n - 1), sync ? RV.rivalGrowths : null);
+      const r = newRival(state, rng, state.year - (n - 1), sync ? RV.rivalGrowths : null, i, 'r' + (i + 1));
       r.sync = sync;
       if (n > 1) {
         growYears(rng, r, n - 1);
@@ -279,46 +293,46 @@
   };
 
   // =========================================================================
-  // その年のライバル（policy で1回。流れ 'rivals' 年）
+  // その年のライバル（policy で1回。流れ 'rivals' 年/組の id と 'rivals' 年）
   // =========================================================================
 
-  // 引く順：
-  //   (1) 事件：ライバルの並び順に、起きるか chance（毎月の確率を incidentMonths か月分に）→ 重さ weighted → 文 int
+  // ライバルごとの流れ（D-009 (4)。T-414）：'rivals' 年/組の id。その組の分を全部引く。引く順：
+  //   (1) 事件：起きるか chance（毎月の確率を incidentMonths か月分に）→ 起きたら 重さ weighted → 文 int
   //       （同期の引退は炎上に読み替える。引かない）。ボヤは人気と破天荒が下がる、炎上は今年の大会に出ない、引退は今年出ずに年末に消える
-  //   (2) 縁：引退していない組を並び順に gainBonds
-  //   (3) 大会：出られる組を並び順に、1回戦から出来 weighted（落ちたらそこまで）→ 準々決勝の出来 weighted
-  //   (4) 準々決勝を通った組を並び順に、準決勝の出来 → 敗者復活戦の出来 → 決勝（仮）の出来（どれも weighted）
-  //   (5) 名前のない組：準決勝の size に足りない数（自分が出ないときの数）だけ、点 between
+  //   (2) 縁：引退していなければ gainBonds（人数 weighted → 1人ずつ審査員 int）
+  //   (3) 大会：出られるなら、1回戦から出来 weighted（落ちたらそこまで）→ 準々決勝の出来 weighted
+  //       → 準々決勝を通ったら 準決勝の出来 weighted → 敗者復活戦の出来 weighted
+  // そのあと（流れ 'rivals' 年）：(4) 名前のない組：準決勝の size に足りない数（自分が出ないときの数）だけ、点 between
   contest.openSeason = function (state) {
     const config = C();
     const RV = config.rivals;
     const Y = state.year;
-    const rng = Dopa.rng.create(Dopa.rng.stream(state.seed, 'rivals', Y));
     ownRivals(state);
     const season = { year: Y, incidents: [], entries: [], fillers: [], sf: null, revival: null, final: null, graduates: [], formed: 0, news: null };
     const out = {};
     const sevs = config.incidents.severities;
-    for (const r of state.rivals) {
-      const monthly = R().incidentRate(r.chaos, normalMode(), { traits: r.traits });
-      const p = 1 - pow(1 - monthly, RV.incidentMonths);
-      if (!rng.chance(p)) continue;
-      const w = R().severityWeights(r.chaos);
-      let key = rng.weighted(sevs, (s) => w[s.key]).key;
-      const cause = rng.int(RV.incidentCauses.length);
-      if (key === 'retire' && r.sync) key = 'flame';
-      const sev = R().severityOf(key);
-      const g = config.gauges;
-      if (sev.popularity) r.popularity = U().clamp(r.popularity + sev.popularity, g.popularity.min, g.popularity.max);
-      if (sev.chaos) r.chaos = U().clamp(r.chaos + sev.chaos, g.chaos.min, g.chaos.max);
-      if (key !== 'small') out[r.id] = key;
-      season.incidents.push({ id: r.id, name: r.name, key, cause });
-    }
-    for (const r of state.rivals) if (out[r.id] !== 'retire') gainBonds(rng, r);
     const rounds = config.qualifiers.rounds;
     const qf = config.stages.qf;
+    const g = config.gauges;
+    let passers = 0;
     for (const r of state.rivals) {
+      const rng = Dopa.rng.create(Dopa.rng.stream(state.seed, 'rivals', Y + '/' + r.id));
+      const monthly = R().incidentRate(r.chaos, normalMode(), { traits: r.traits });
+      const p = 1 - pow(1 - monthly, RV.incidentMonths);
+      if (rng.chance(p)) {
+        const w = R().severityWeights(r.chaos);
+        let key = rng.weighted(sevs, (x) => w[x.key]).key;
+        const cause = rng.int(RV.incidentCauses.length);
+        if (key === 'retire' && r.sync) key = 'flame';
+        const sev = R().severityOf(key);
+        if (sev.popularity) r.popularity = U().clamp(r.popularity + sev.popularity, g.popularity.min, g.popularity.max);
+        if (sev.chaos) r.chaos = U().clamp(r.chaos + sev.chaos, g.chaos.min, g.chaos.max);
+        if (key !== 'small') out[r.id] = key;
+        season.incidents.push({ id: r.id, name: r.name, key, cause });
+      }
+      if (out[r.id] !== 'retire') gainBonds(rng, r);
       if (out[r.id]) continue;
-      const entry = { id: r.id, reach: null, qf: null, sf: null, sfTier: null, rev: null, revTier: null, fin: null };
+      const entry = { id: r.id, reach: null, qf: null, sf: null, sfTier: null, rev: null, revTier: null };
       const probs = R().stageProbs(rivalCtx(r), qf.key);
       const power = rivalPower(r, qf.key);
       for (const round of rounds) {
@@ -332,35 +346,31 @@
         entry.qf = R().prelimScore(power, drawTier(rng, probs).delta);
         entry.reach = entry.qf >= qf.border ? 'passed' : qf.key;
       }
+      if (entry.reach === 'passed') {
+        passers += 1;
+        const sfProbs = R().stageProbs(rivalCtx(r), config.stages.sf.key);
+        const sfPower = rivalPower(r, config.stages.sf.key);
+        const sfTier = drawTier(rng, sfProbs);
+        entry.sf = R().prelimScore(sfPower, sfTier.delta);
+        entry.sfTier = sfTier.key;
+        const revTier = drawTier(rng, sfProbs);
+        entry.rev = R().prelimScore(sfPower, revTier.delta);
+        entry.revTier = revTier.key;
+      }
       season.entries.push(entry);
     }
-    let passers = 0;
-    for (const e of season.entries) {
-      if (e.reach !== 'passed') continue;
-      passers += 1;
-      const r = rivalById(state, e.id);
-      const probs = R().stageProbs(rivalCtx(r), config.stages.sf.key);
-      const power = rivalPower(r, config.stages.sf.key);
-      const sfTier = drawTier(rng, probs);
-      e.sf = R().prelimScore(power, sfTier.delta);
-      e.sfTier = sfTier.key;
-      const revTier = drawTier(rng, probs);
-      e.rev = R().prelimScore(power, revTier.delta);
-      e.revTier = revTier.key;
-      e.fin = R().prelimScore(power, drawTier(rng, probs).delta); // 決勝（仮。T-414 で決勝の式に置き換える）
-    }
     const F = config.stages.fillerScore;
-    for (let i = passers; i < config.stages.sf.size; i += 1) season.fillers.push(rng.between(F[0], F[1]));
+    const frng = Dopa.rng.create(Dopa.rng.stream(state.seed, 'rivals', Y));
+    for (let i = passers; i < config.stages.sf.size; i += 1) season.fillers.push(frng.between(F[0], F[1]));
     season.out = out;
     state.season = season;
     // 自分の舞台の持ち物（準々決勝・準決勝・敗者復活戦の点と、年末に見せるラウンドの結果）
     if (state.contest) assign(state.contest, { qf: null, sf: null, sfTier: null, revival: null, revivalTier: null, log: [] });
-    state.rng.rivals = rng.save();
     state.rng.contest = Dopa.rng.stream(state.seed, 'contest', Y);
   };
 
   // =========================================================================
-  // 準決勝・敗者復活戦・決勝（仮）の決まり（乱数を引かない。出来は openSeason と自分の perform で引いてある）
+  // 準決勝・敗者復活戦の決まり（乱数を引かない。出来は openSeason と自分の perform で引いてある）。決勝は final.js
   // =========================================================================
 
   function tierOf(key) {
@@ -444,25 +454,6 @@
     if (season.revival.winner) markFinalist(state, season.revival.winner, true);
   }
 
-  // 決勝（仮。T-414 で決勝の式に置き換える）：決勝に出たライバルを、決勝（仮）の出来の点で並べる。1位が優勝、2位が準優勝
-  function resolveFinal(state) {
-    const season = state.season;
-    if (season.final) return;
-    resolveRevival(state);
-    const S = C().stages.sf;
-    const ids = season.sf.ranking.slice(0, S.finalists).map((x) => x.id);
-    if (season.revival.winner) ids.push(season.revival.winner);
-    const rank = {};
-    season.sf.ranking.forEach((x) => (rank[x.id] = x.rank));
-    const rivals = ids.filter((id) => rivalById(state, id));
-    rivals.sort((a, b) => entryOf(state, b).fin - entryOf(state, a).fin || rank[a] - rank[b]);
-    const winner = rivals[0] || null;
-    const runnerUp = rivals[1] || null;
-    if (winner) ownRival(state, winner).won = state.year;
-    if (runnerUp) ownRival(state, runnerUp).runnerUp = state.year;
-    season.final = { finalists: ids, winner, runnerUp, provisional: true };
-  }
-
   // =========================================================================
   // 今年の審査員の発表（企画書7節・Q-21。流れ 'panel' 年）
   // =========================================================================
@@ -538,10 +529,14 @@
   // 二つ名（企画書9節。乱数を引かない）
   // =========================================================================
 
+  // 当てはまるもののうち、config.nicknamePriority の順で最初の1つ（D-009 (2)。T-414）
   contest.nickname = function (state, r) {
     const config = C();
     const Y = state.year;
-    for (const n of config.nicknames) {
+    const byKey = {};
+    for (const n of config.nicknames) byKey[n.key] = n;
+    for (const key of config.nicknamePriority) {
+      const n = byKey[key];
       let hit = false;
       if (n.cond === 'runnerUpLastYear') hit = r.runnerUp === Y - 1;
       else if (n.cond === 'finals') hit = r.finals >= n.min;
@@ -550,12 +545,20 @@
       else if (n.cond === 'sync') hit = !!r.sync;
       else if (n.cond === 'popularity') hit = r.popularity >= n.min;
       else if (n.cond === 'underground') hit = r.chaos >= n.chaosMin && r.popularity < n.popularityBelow;
-      else if (n.cond === 'abilities') hit = n.keys.every((k) => r.abilities[k] >= n.min);
+      else if (n.cond === 'abilities') hit = n.keys.every((k) => r.abilities[k] >= n.min) && (!n.top || topAbilities(r.abilities, n.keys));
       else if (n.cond === 'revival') hit = r.revival === Y;
       if (hit) return { key: n.key, label: n.label };
     }
     return null;
   };
+
+  // keys の能力が、その組のほかのどの能力よりも低くない（その組の得意な能力が keys）
+  function topAbilities(abilities, keys) {
+    let low = Infinity;
+    for (const k of keys) low = mathMin(low, abilities[k]);
+    for (const k of C().abilityKeys) if (keys.indexOf(k) < 0 && abilities[k] > low) return false;
+    return true;
+  }
 
   // 組の見せ方（自分・ライバル・名前のない組）
   function entryView(state, id) {
@@ -747,7 +750,12 @@
       openStage(state, events, config.stages.revival.key);
       return false;
     }
-    return true; // 準々決勝・準決勝で敗退、決勝に進出（T-414 で決勝の顔ぶれへ）、敗者復活戦のあと
+    // 決勝に進出（準決勝で9位以内・敗者復活戦で勝った）：決勝の顔ぶれへ（T-414。final.js）
+    if (state.contest.status === 'final') {
+      Dopa.final.enterLineup(state, events);
+      return false;
+    }
+    return true; // 準々決勝・準決勝・敗者復活戦で敗退
   };
 
   contest.actions = function (state) {
@@ -760,6 +768,7 @@
     const st = state.stage;
     if (st.round === config.stages.qf.key && st.result.passed) return t.toSemi;
     if (st.round === config.stages.sf.key && st.result.revival) return t.toRevival;
+    if (state.contest.status === 'final') return t.toLineup;
     return t.toYearEnd;
   };
 
@@ -799,9 +808,10 @@
   // 年末（career の enterYearEnd から）
   // =========================================================================
 
-  // 準決勝・敗者復活戦・決勝（仮）を決め、審査員をまだ発表していなければ発表し（Q-21：yearEnd で）、ライバルの1年を進め、ニュースを作る。
-  // 年末のライバルの1年（流れ 'rivals' 年の続き）：卒業・優勝・引退の組を外す → 残った組の縁 −5 → 並び順に grow
-  //   → 新結成（max(minNew, count − 残った数) 組。結成は次の年）。10年目の年末はライバルを進めない（終わるので）
+  // 審査員をまだ発表していなければ発表し（Q-21：yearEnd で）、準決勝・敗者復活戦・決勝・最終決戦をまだ決めていなければ決め
+  // （自分が決勝に出ない年。王者の年もライバルの大会は進む。final.js）、ライバルの1年を進め、ニュースを作る。
+  // 年末のライバルの1年：卒業・優勝・引退の組を外す → 残った組の縁 −5 → 並び順に grow（流れ 'rivalGrow' 年/組の id）
+  //   → 新結成（max(minNew, count − 残った数) 組。結成は次の年。k 組目は流れ 'rivalNew' 次の年/k）。10年目の年末はライバルを進めない（終わるので）
   contest.closeSeason = function (state, events) {
     const config = C();
     const RV = config.rivals;
@@ -809,9 +819,9 @@
     ownRivals(state);
     const season = state.season;
     const Y = state.year;
-    if (season) resolveFinal(state);
     announcePanel(state, events, 'yearEnd');
     if (!season) return;
+    Dopa.final.resolveAll(state);
     // ニュースに使う名前と決勝の回数は、組を外す前に写しておく
     const snapshot = {};
     for (const r of state.rivals) snapshot[r.id] = { name: r.name, finals: r.finals, sync: !!r.sync };
@@ -823,14 +833,16 @@
       } else if (r.won === Y || (season.out && season.out[r.id] === 'retire')) gone.push(r.id);
     }
     if (Y < config.years) {
-      const rng = Dopa.rng.create(state.rng.rivals);
       state.rivals = state.rivals.filter((r) => gone.indexOf(r.id) < 0);
       for (const r of state.rivals) decayBonds(r);
-      for (const r of state.rivals) grow(rng, r);
+      for (const r of state.rivals) grow(Dopa.rng.create(Dopa.rng.stream(state.seed, 'rivalGrow', Y + '/' + r.id)), r);
       const n = mathMax(RV.minNew, RV.count - state.rivals.length);
-      for (let i = 0; i < n; i += 1) state.rivals.push(newRival(state, rng, Y + 1, null));
+      const formed = Y + 1;
+      for (let k = 0; k < n; k += 1) {
+        const rng = Dopa.rng.create(Dopa.rng.stream(state.seed, 'rivalNew', formed + '/' + k));
+        state.rivals.push(newRival(state, rng, formed, null, newSlot(formed, k), newId(formed, k)));
+      }
       season.formed = n;
-      state.rng.rivals = rng.save();
     }
     season.news = buildNews(state, snapshot);
     events.push({ type: 'newsReported', year: Y, news: U().clone(season.news) });
@@ -845,8 +857,8 @@
     const fin = season.final;
     const lines = [];
     const said = new SetOf();
-    const add = (key, text, id) => {
-      lines.push({ key, text, rival: id || null });
+    const add = (key, text, id, me) => {
+      lines.push({ key, text, rival: id || null, me: !!me });
       if (id) said.add(id);
     };
     // 決勝に出たライバル（優勝した組は年末に外れるので、外す前の写しから名前と回数を読む）
@@ -854,7 +866,11 @@
     const finalInfo = {};
     for (const id of finalists) finalInfo[id] = snapshot[id];
     for (const key of N.order) {
-      if (key === 'winner' && fin && fin.winner && finalInfo[fin.winner]) {
+      if (key === 'winner' && fin && fin.winner === ME) {
+        // 自分の優勝（T-414）。決勝の回数は今年を含む
+        const n = myFinals(state);
+        add(key, n <= 1 ? U().fill(t.winnerFirst, { name: state.combo.name }) : U().fill(t.winner, { name: state.combo.name, n }), null, true);
+      } else if (key === 'winner' && fin && fin.winner && finalInfo[fin.winner]) {
         const w = finalInfo[fin.winner];
         add(key, w.finals <= 1 ? U().fill(t.winnerFirst, { name: w.name }) : U().fill(t.winner, { name: w.name, n: w.finals }), fin.winner);
       } else if (key === 'sync') {
@@ -907,6 +923,17 @@
     state.stage = null;
   };
 
+  // 自分が決勝に出た回数（今年を含む。history の到達と、今年の大会が決勝に進んだか。T-414）
+  function myFinals(state) {
+    const fin = C().finalReaches;
+    let n = 0;
+    for (const h of state.history) if (h.year !== state.year && fin.indexOf(h.reach) >= 0) n += 1;
+    if (state.contest && state.contest.status === 'final') n += 1;
+    return n;
+  }
+
+  // final.js が使う小道具（エンジンの内部）
+  contest.internal = { rivalById, entryOf, entryView, ownSeason, ownRival, ownRivals, resolveSemis, resolveRevival, yearN, finalsLabel, myFinals, rivalCtx, playerCtx, playerTraits, normalMode, drawTier };
   contest.ME = ME;
   Dopa.contest = contest;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

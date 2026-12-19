@@ -239,7 +239,7 @@ test('準々決勝の舞台：3回戦を通ったら stage（準々決勝・ボ�
   assert.ok(vs.outlook.text.startsWith('決勝に残る見込み：'));
 });
 
-test('準決勝：自分の順位で、上位9組は決勝に進出（年末へ）、10〜20位は敗者復活戦の舞台、21位から下は敗退。到達が history に残る', () => {
+test('準決勝：自分の順位で、上位9組は決勝に進出（決勝の顔ぶれへ。T-414）、10〜20位は敗者復活戦の舞台、21位から下は敗退。到達が history に残る', () => {
   const seen = { final: 0, revival: 0, sf: 0, qf: 0, revivalWon: 0 };
   for (let seed = 1; seed <= 400 && (seen.final < 3 || seen.revival < 3 || seen.sf < 3 || seen.qf < 2); seed += 1) {
     const value = 50 + (seed % 7) * 6;
@@ -262,7 +262,8 @@ test('準決勝：自分の順位で、上位9組は決勝に進出（年末へ�
     assert.equal(sf.ranking.length, 30);
     assert.equal(sf.ranking.find((x) => x.me).rank, sf.rank);
     if (sf.rank <= 9) {
-      assert.equal(reach, 'final');
+      assert.ok(config.finalReaches.includes(reach), reach);
+      assert.equal(typed(r.events, 'lineupOpened').length, 1, '決勝の顔ぶれへ');
       assert.equal(sf.resultLabel, '決勝に進出');
       assert.equal(performed.length, 2);
       seen.final += 1;
@@ -271,7 +272,9 @@ test('準決勝：自分の順位で、上位9組は決勝に進出（年末へ�
       const rv = performed[2].result;
       assert.equal(rv.ranking.length, 11);
       assert.equal(rv.total, rv.score + rv.vote);
-      assert.equal(reach, rv.passed ? 'final' : 'revival');
+      if (rv.passed) assert.ok(config.finalReaches.includes(reach), reach);
+      else assert.equal(reach, 'revival');
+      assert.equal(typed(r.events, 'lineupOpened').length, rv.passed ? 1 : 0);
       if (rv.passed) seen.revivalWon += 1;
       seen.revival += 1;
     } else {
@@ -398,8 +401,17 @@ test('二つ名：企画書9節の9つが条件どおりに付く（上から見
   assert.equal(nick({ chaos: 70, popularity: 40 }), null);
   assert.equal(nick({ abilities: Object.assign({}, base.abilities, { structure: 70, tsukkomi: 70 }) }), '劇場の職人');
   assert.equal(nick({ abilities: Object.assign({}, base.abilities, { structure: 70, tsukkomi: 69 }) }), null);
+  // D-009 (2)：構成とツッコミが、その組のいちばん得意な2つでないと付かない
+  assert.equal(nick({ abilities: Object.assign({}, base.abilities, { structure: 75, tsukkomi: 75, acting: 76 }) }), null);
+  assert.equal(nick({ abilities: Object.assign({}, base.abilities, { structure: 75, tsukkomi: 76, acting: 75 }) }), '劇場の職人', '同じ値なら付く');
   assert.equal(nick({ revival: 5, finals: 2, lastFinal: 5 }), '敗者復活から');
   assert.deepEqual(config.nicknames.map((n) => n.label), ['前年の準優勝', '決勝の常連', '初の決勝', '最後の年', '同期の宿敵', 'テレビの人気者', '地下の怪物', '劇場の職人', '敗者復活から']);
+  // 優先の順（D-009 (2)）：組の性格が分かるものが先、回数で決まる「決勝の常連」「初の決勝」は後ろ
+  assert.equal(nick({ revival: 5, finals: 1, lastFinal: 5 }), '敗者復活から', '初の決勝より敗者復活から');
+  assert.equal(nick({ formed: -4, finals: 3, lastFinal: 4 }), '最後の年', '決勝の常連より最後の年');
+  assert.equal(nick({ chaos: 75, popularity: 10, finals: 1, lastFinal: 5 }), '地下の怪物', '初の決勝より地下の怪物');
+  assert.equal(nick({ runnerUp: 4, revival: 5, finals: 2, lastFinal: 5 }), '前年の準優勝');
+  assert.deepEqual([...config.nicknamePriority].sort(), config.nicknames.map((n) => n.key).sort(), '優先の順は9つすべて');
 });
 
 test('年末のニュース：3〜5行（優勝・同期の決勝・活動自粛・引退・卒業・敗者復活・初の決勝・新結成）。事件の中身はぼかす。禁止語に当たらない', async () => {
@@ -435,10 +447,11 @@ test('年末の view：自分の到達・ラウンドの結果（1〜3回戦と�
     const r = toYearEnd(strong(seed, 60 + (seed % 5) * 5), { key: 'theater' });
     if (r.state.phase !== 'yearEnd') continue;
     const ye = plain(E.view(r.state)).yearEnd;
-    assert.deepEqual(Object.keys(ye).sort(), ['bonds', 'last', 'news', 'panel', 'panelLabel', 'reach', 'reachLabel', 'rounds', 'year', 'yearLabel']);
+    assert.deepEqual(Object.keys(ye).sort(), ['bonds', 'final', 'last', 'news', 'panel', 'panelLabel', 'reach', 'reachLabel', 'rounds', 'year', 'yearLabel']);
     assert.equal(ye.reachLabel, labels[ye.reach]);
-    const rounds = ye.rounds.map((x) => x.round);
-    assert.deepEqual(rounds, ['r1', 'r2', 'r3', 'qf', 'sf', 'revival'].slice(0, rounds.length), '順に並ぶ');
+    const rounds = ye.rounds.map((x) => x.round).filter((x) => x !== 'revival');
+    assert.deepEqual(rounds, ['r1', 'r2', 'r3', 'qf', 'sf', 'final', 'vote'].slice(0, rounds.length), '順に並ぶ');
+    assert.equal(ye.final === null, !rounds.includes('final'), '決勝に出た年だけ決勝の結果');
   }
 });
 

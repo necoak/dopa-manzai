@@ -131,12 +131,14 @@ const gacha = gachaStats(opts.quick ? GACHA_N / 10 : GACHA_N);
 
 // ---------------------------------------------------------------------------
 // 参考：1年の流れ（T-412。不変条件ではない）。方針は毎年5つからでたらめ、分かれ道もでたらめ、年末は続ける。
-// 操作の選び方はシードから作った別の乱数で、ゲームの乱数の流れは変えない。決勝はまだない（T-414）ので、準決勝・敗者復活戦のあとは年末へ進む。
-// T-413 から、年末ごとにライバルと大会の数（準々決勝を通ったライバル、名前のない組、ライバルの事件、新結成、決勝の顔ぶれ）も数える
+// 操作の選び方はシードから作った別の乱数で、ゲームの乱数の流れは変えない。
+// T-413 から、年末ごとにライバルと大会の数（準々決勝を通ったライバル、名前のない組、ライバルの事件、新結成、決勝の顔ぶれ）も数える。
+// T-414 から、年末ごとに決勝（10組の点・出番・縁と相性・二つ名・前評判）も数える（finalStats）
 // ---------------------------------------------------------------------------
 function yearStats(plays) {
   const out = { plays, years: 0, forks: 0, forkYears: [0, 0, 0], incidents: { small: 0, flame: 0, retire: 0 }, retired: 0, reach: {}, ms: 0 };
   const rv = { seasons: 0, passers: 0, fillers: 0, rivals: 0, formed: 0, inc: { small: 0, flame: 0, retire: 0 }, again: 0, first: 0, pairs: 0, winYear: {}, syncFinals: 0, plays: 0, maxBytes: 0 };
+  const fs = newFinalStats();
   const t0 = Date.now();
   for (let i = 1; i <= plays; i += 1) {
     let x = (i * 2654435761) >>> 0;
@@ -158,7 +160,9 @@ function yearStats(plays) {
         choices = acts.filter((a) => a.key === key);
       }
       const before = s.phase;
+      const prev = s;
       s = Dopa.engine.apply(s, choices[pick(choices.length)]).state;
+      if (before !== 'yearEnd' && s.phase === 'yearEnd' && s.season && s.season.final) countFinal(fs, prev, s);
       if (before !== 'yearEnd' && s.phase === 'yearEnd' && s.season && s.season.final) {
         const se = s.season;
         rv.seasons += 1;
@@ -192,7 +196,72 @@ function yearStats(plays) {
   }
   out.ms = (Date.now() - t0) / plays;
   out.rivals = rv;
+  out.final = fs;
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// 参考：決勝（T-414。不変条件ではない）。年末に入る直前の state（ライバルが伸びる前）の写しで、決勝を決め直して内訳を見る
+// （決勝の乱数は組ごとの流れなので、年末で決まったものと同じ値になる。自分が出ない年は、年末に発表した7人を写して決める）
+// ---------------------------------------------------------------------------
+function newFinalStats() {
+  return { years: 0, sum1: 0, sum3: 0, sum10: 0, scores: 0, at99: 0, at70: 0, mine: 0, mineWon: 0, mineTop: 0, slot1Pen: 0, slot1Rank: 0, slot1Top: 0, slot1Won: 0, affMax: 0, affRawMax: 0, affSum: 0, affN: 0, capped: 0, nick: {}, nickN: 0, favWon: 0, marks: 0, fillers: 0 };
+}
+function countFinal(fs, prev, after) {
+  const c = JSON.parse(JSON.stringify(prev));
+  if (!c.panel || c.panelYear !== c.year) {
+    c.panel = after.panel.slice();
+    c.panelYear = c.year;
+  }
+  Dopa.final.resolveAll(c);
+  const F = c.season.final;
+  if (!F || !F.ranking) return;
+  fs.years += 1;
+  fs.sum1 += F.ranking[0].total;
+  fs.sum3 += F.ranking[2].total;
+  fs.sum10 += F.ranking[F.ranking.length - 1].total;
+  const R = Dopa.rules;
+  const cfgF = Dopa.config.final;
+  for (const id of F.order) {
+    for (const v of F.scores[id].judges) {
+      fs.scores += 1;
+      if (v >= cfgF.clamp.max) fs.at99 += 1;
+      if (v <= cfgF.clamp.min) fs.at70 += 1;
+    }
+    const br = Dopa.final.breakdown(c, id);
+    for (const b of br) {
+      const raw = b.parts.style + b.parts.bond + b.parts.chaos;
+      fs.affRawMax = Math.max(fs.affRawMax, raw);
+      fs.affMax = Math.max(fs.affMax, b.parts.affinity);
+      fs.affSum += b.parts.affinity;
+      fs.affN += 1;
+      if (raw > b.parts.affinity) fs.capped += 1;
+    }
+    if (id.charAt(0) === 'f') fs.fillers += 1;
+    if (id.charAt(0) === 'r') {
+      const r = c.rivals.find((x) => x.id === id);
+      const n = Dopa.contest.nickname(c, r);
+      const k = n ? n.label : '（なし）';
+      fs.nick[k] = (fs.nick[k] || 0) + 1;
+      fs.nickN += 1;
+    }
+  }
+  const first = F.order[0];
+  fs.slot1Pen += Dopa.final.breakdown(c, first).reduce((n, b) => n + b.parts.slot, 0);
+  const rank1 = F.ranking.find((x) => x.id === first).rank;
+  fs.slot1Rank += rank1;
+  if (rank1 <= cfgF.top) fs.slot1Top += 1;
+  if (F.winner === first) fs.slot1Won += 1;
+  if (F.scores.me) {
+    fs.mine += 1;
+    if (F.winner === 'me') fs.mineWon += 1;
+    if (F.top.indexOf('me') >= 0) fs.mineTop += 1;
+  }
+  // 前評判の ◎（出来・揺れ・出番を除いた目安の1位）が優勝した率
+  const exp = F.finalists.map((id) => ({ id, v: Dopa.final.expectedTotal(c, id) })).sort((a, b) => b.v - a.v);
+  fs.marks += 1;
+  if (exp[0].id === F.winner) fs.favWon += 1;
+  void R;
 }
 const yearly = yearStats(opts.quick ? 200 : 1000);
 const elapsed = ((Date.now() - started) / 1000).toFixed(1);
@@ -256,7 +325,36 @@ if (rs.seasons) {
   if (rs.pairs) rrows.push(['決勝', '決勝に出たライバルのうち初の決勝（優勝した組を除く）', pct(rs.first / rs.pairs)]);
   rrows.push(['決勝', '同期が決勝に出た年', pct(rs.syncFinals / rs.seasons)]);
   rrows.push(['大きさ', '終わったときの state（JSON）の最大', (rs.maxBytes / 1024).toFixed(1) + 'KB']);
-  process.stdout.write('## 参考：ライバルと大会（' + rs.seasons + '年。決勝は T-414 までは仮）\n\n' + table(rrows, ['項目', '値', '数']) + '\n\n');
+  process.stdout.write('## 参考：ライバルと大会（' + rs.seasons + '年）\n\n' + table(rrows, ['項目', '値', '数']) + '\n\n');
+}
+
+// 参考：決勝（T-414。不変条件ではない。I1・I8 などの測り方は T-416）
+const fz = yearly.final;
+if (fz.years) {
+  const per = (v) => (v / fz.years).toFixed(1);
+  const frows = [];
+  frows.push(['決勝の点', '1位の合計の平均（7人）', per(fz.sum1) + '点']);
+  frows.push(['決勝の点', '3位の合計の平均', per(fz.sum3) + '点']);
+  frows.push(['決勝の点', '10位の合計の平均', per(fz.sum10) + '点']);
+  frows.push(['決勝の点', '1人の点が上限（' + Dopa.config.final.clamp.max + '）に当たった割合', pct(fz.at99 / fz.scores)]);
+  frows.push(['決勝の点', '1人の点が下限（' + Dopa.config.final.clamp.min + '）に当たった割合', pct(fz.at70 / fz.scores)]);
+  frows.push(['自分', '決勝に出た年（でたらめな遊び方）', fz.mine + '年']);
+  if (fz.mine) {
+    frows.push(['自分', '決勝に出た年に優勝する率', pct(fz.mineWon / fz.mine)]);
+    frows.push(['自分', '決勝に出た年に最終決戦に残る率', pct(fz.mineTop / fz.mine)]);
+  }
+  frows.push(['出番', '1番目の組の出番の不利（7人の合計の平均）', per(fz.slot1Pen) + '点']);
+  frows.push(['出番', '1番目の組の決勝の平均順位（10組の平均は5.5位）', (fz.slot1Rank / fz.years).toFixed(2) + '位']);
+  frows.push(['出番', '1番目の組が最終決戦に残る率（3/10＝30%）', pct(fz.slot1Top / fz.years)]);
+  frows.push(['出番', '1番目の組が優勝する率（1/10＝10%）', pct(fz.slot1Won / fz.years)]);
+  frows.push(['縁と相性', '1人あたりの最大（芸風の相性＋縁＋破天荒の相性。上限 ' + Dopa.config.final.affinityMax + ' で切ったあと）', '+' + fz.affMax.toFixed(2)]);
+  frows.push(['縁と相性', '1人あたりの最大（上限で切る前）', '+' + fz.affRawMax.toFixed(2)]);
+  frows.push(['縁と相性', '1人あたりの平均', (fz.affSum / fz.affN >= 0 ? '+' : '') + (fz.affSum / fz.affN).toFixed(2)]);
+  frows.push(['縁と相性', '上限で切った割合', pct(fz.capped / fz.affN)]);
+  frows.push(['前評判', '目安の1位（◎）が優勝した率', pct(fz.favWon / fz.marks)]);
+  frows.push(['顔ぶれ', '名前のない組が決勝に残った数（1年あたり）', (fz.fillers / fz.years).toFixed(2) + '組']);
+  for (const [k, v] of Object.entries(fz.nick).sort((a, b) => b[1] - a[1])) frows.push(['二つ名（決勝のライバル）', k, pct(v / fz.nickN)]);
+  process.stdout.write('## 参考：決勝（' + fz.years + '年。方針と分かれ道はでたらめ）\n\n' + table(frows, ['項目', '値', '数']) + '\n\n');
 }
 
 const passed = results.filter((r) => r.ok).length;

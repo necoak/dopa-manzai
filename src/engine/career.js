@@ -7,7 +7,7 @@
 //     止まるところ：分かれ道（phase 'fork'）、事件（'incident'）、予選での敗退（'timeline'、stop 'miss'）、
 //     3回戦の通過（'timeline'、stop 'qualified'）、大会に出ない年の12月の終わり（'timeline'、stop 'yearDone'）
 //   timeline の next → 3回戦を通ったなら準々決勝の舞台（stage。T-413。contest.js）、ほかは年末（yearEnd）→ continue → 次の年の year
-//   stage（準々決勝 → 準決勝 →（10〜20位なら）敗者復活戦）のあとは年末へ（T-414 で決勝を差し込む）
+//   stage（準々決勝 → 準決勝 →（10〜20位なら）敗者復活戦）→（決勝に進出したら）lineup → final →（上位3組なら）vote → 年末（T-414。final.js）
 //   10年目の年末の next、または引退の事件の next → ending（仮）→ result（仮）→ finish（T-415 で作り直す）
 //
 // 1か月の中の順（state.cursor.step）：
@@ -93,10 +93,10 @@
     if (kind === 'offseason') return { table: config.activities.offseason, fx: {} };
     return { table: config.activities[state.policy.key], fx: config.policyEffects[state.policy.key] || {} };
   }
+  // 好みが分かっているか。持ち味「場を読む」は決勝の顔ぶれ（lineup）に入ったときに明かした印を立てる（D-006 (2)。final.js）ので、ここでは見ない
   function prefsKnownFor(state, j) {
     const p = C().judgePrefs;
-    if (j.revealed || j.bond >= p.revealBond) return true;
-    return has(state, p.revealTrait);
+    return !!(j.revealed || j.bond >= p.revealBond);
   }
   // 縁が明かしの値（30）以上なら、明かした印を立てる。一度立てたら、縁が30を割っても下ろさない（D-007 (2)）
   function latchReveal(j) {
@@ -637,6 +637,10 @@
       if (Dopa.contest.next(state, events)) enterYearEnd(state, events);
       return;
     }
+    if (state.phase === 'final' || state.phase === 'vote') {
+      if (Dopa.final.next(state, events)) enterYearEnd(state, events);
+      return;
+    }
     if (state.phase === 'yearEnd') {
       enterEnding(state, events, 'full');
       return;
@@ -655,7 +659,7 @@
     const c = state.contest;
     if (!c) return 'champion';
     if (c.status === 'out') return c.reach;
-    if (c.status === 'final') return 'final';
+    if (c.status === 'final') return c.place || 'final'; // 決勝で4〜10位・最終決戦で3位・準優勝・優勝（T-414）
     if (c.status === 'qualified') return 'qualified';
     if (c.status === 'barred') return 'barred';
     return 'champion';
@@ -745,6 +749,7 @@
     }
     if (state.phase === 'fork') return R().forkOf(state.fork.key).options.map((o, i) => ({ type: 'choose', index: i }));
     if (state.phase === 'stage') return Dopa.contest.actions(state);
+    if (state.phase === 'lineup' || state.phase === 'final' || state.phase === 'vote') return Dopa.final.actions(state);
     if (state.phase === 'timeline' || state.phase === 'incident' || state.phase === 'ending') return [{ type: 'next' }];
     if (state.phase === 'yearEnd') return state.year < config.years ? [{ type: 'continue' }] : [{ type: 'next' }];
     if (state.phase === 'result') return state.finished ? [] : [{ type: 'finish' }];
@@ -755,6 +760,7 @@
     const config = C();
     const t = config.text.actions;
     if (a.type === 'policy') return R().policyOf(a.key).label;
+    if (state.phase === 'lineup' || state.phase === 'final' || state.phase === 'vote') return Dopa.final.actionLabel(state, a);
     if (a.type === 'choose') return R().forkOf(state.fork.key).options[a.index].label;
     if (a.type === 'next') {
       if (state.phase === 'incident') return state.incident && state.incident.retire ? t.retire : t.incident;
@@ -895,6 +901,7 @@
         last: state.year >= C().years,
       },
       Dopa.contest.yearEndExtra(state), // rounds・news・panel・panelLabel（T-413）
+      { final: Dopa.final.yearEndFinal(state) }, // 決勝の結果（自分が決勝に出た年だけ。T-414）
     );
   };
 
@@ -906,6 +913,11 @@
   career.month = function (state) {
     if (['timeline', 'fork', 'incident'].indexOf(state.phase) < 0 || !state.cursor) return null;
     return state.cursor.month;
+  };
+
+  // 持ち味を1つ付ける（候補のうちコンビがまだ持っていないものから。final.js の優勝の青。Q-08 (2)）
+  career.gainOneOf = function (state, rng, events, candidates) {
+    addOneOf(state, rng, null, events, candidates);
   };
 
   Dopa.career = career;

@@ -36,6 +36,8 @@
 
 
 
+
+
 (function (global) {
 const Dopa = (global.Dopa = global.Dopa || {});
 
@@ -423,9 +425,9 @@ night_post: { monthlyChaos: 2 },
 
 beloved: { bondMult: 1.5, voteMult: 1.5, voteBonus: 3 },
 word_demon: { growMult: { boke: 1.5 } },
-flash: { growMult: { tsukkomi: 1.5 } },
+flash: { growMult: { tsukkomi: 1.5 }, finalBonus: 1 },
 soft_tough: { tvPopularityMult: 2 },
-too_pretty: { popularityMult: 1.5 },
+too_pretty: { popularityMult: 1.5, finalBonus: -1 },
 goodwill: { keepTop: true },
 silhouette: { prelimFlopMult: 0 },
 
@@ -436,10 +438,14 @@ short_breath: { decemberTopMult: 0.6 },
 
 
 raw_power: { powerMult: { acting: 1.5, presence: 1.5 } },
+
+divisive: { wobbleMult: 2 },
+
+
 };
 
 const lookEffects = {
-flashy: { popularityMult: 1.2 },
+flashy: { popularityMult: 1.2, finalBonus: -0.5 },
 striking: { prelimBottomMult: 0.7 },
 };
 
@@ -449,6 +455,7 @@ striking: { prelimBottomMult: 0.7 },
 const traitGain = {
 jackpotChance: 0.5,
 colorWeights: { blue: 70, red: 30 },
+winColor: 'blue',
 };
 
 
@@ -670,6 +677,67 @@ sf: { key: 'sf', label: '準決勝', month: 12, size: 30, finalists: 9 },
 revival: { key: 'revival', label: '敗者復活戦', month: 12, from: 10, to: 20, popularityCoef: 0.3 },
 
 fillerScore: [44, 56],
+
+final: { key: 'final', label: '決勝', month: 12 },
+vote: { key: 'vote', label: '最終決戦', month: 12 },
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const final = {
+base: 85,
+power: { center: 60, coef: 0.3 },
+performCoef: 0.5,
+style: { like: 3, dislike: -3 },
+bondMax: 2,
+chaosFit: { from: 60, min: 1, max: 3, stances: { dignity: -1, neutral: 0, wild: 1 } },
+affinityMax: 5,
+slot: { penalties: [-3], adlibDiv: 150, freeTraits: ['leadoff', 'read_room'] },
+wobble: { range: 2, shift: { lenient: 1, harsh: -1 }, spreadMult: { wide: 2 } },
+clamp: { min: 70, max: 99 },
+
+
+filler: { ability: 50, chaos: 40 },
+top: 3,
+
+tieBreak: 'sfRank',
+
+
+marks: [
+{ key: 'favorite', mark: '◎', label: '本命', count: 1 },
+{ key: 'rival', mark: '○', label: '対抗', count: 2 },
+{ key: 'dark', mark: '▲', label: '穴', count: 2 },
+],
+};
+
+
+
+
+const neta = [
+{ key: 'steady', label: '鉄板', note: '安定する。大ウケも、すべるのも少ない', top: 0.6, bottom: 0.6 },
+{ key: 'gamble', label: '勝負', note: '上振れが大きい。爆笑も、すべるのも多い', top: 1.6, bottom: 1.6 },
+];
+const rivalGambleFirst = 0.01;
+
+
+
+
+
+const vote = {
+tieBreak: ['finalTotal', 'finalRank'],
 };
 
 
@@ -703,7 +771,11 @@ bonds: { countWeights: [{ n: 1, weight: 60 }, { n: 2, weight: 40 }], perPopulari
 initBondYears: 3,
 incidentMonths: 12,
 incidentCauses: ['生放送の発言', '書き込み', '週刊誌の報道'],
+
+
+idBlock: 1000,
 };
+
 
 
 const nicknames = [
@@ -714,9 +786,18 @@ const nicknames = [
 { key: 'sync', label: '同期の宿敵', cond: 'sync' },
 { key: 'tv_star', label: 'テレビの人気者', cond: 'popularity', min: 80 },
 { key: 'monster', label: '地下の怪物', cond: 'underground', chaosMin: 70, popularityBelow: 40 },
-{ key: 'craftsman', label: '劇場の職人', cond: 'abilities', keys: ['structure', 'tsukkomi'], min: 70 },
+
+
+{ key: 'craftsman', label: '劇場の職人', cond: 'abilities', keys: ['structure', 'tsukkomi'], min: 70, top: true },
 { key: 'revival', label: '敗者復活から', cond: 'revival' },
 ];
+
+
+const nicknamePriority = ['runner_up', 'revival', 'last_year', 'sync', 'tv_star', 'monster', 'craftsman', 'regular', 'first_final'];
+
+
+const finalReaches = ['final', 'third', 'runnerUp', 'won'];
+
 
 
 
@@ -766,6 +847,13 @@ toQuarter: '準々決勝へ',
 perform: 'ネタを披露する',
 toSemi: '準決勝へ',
 toRevival: '敗者復活戦へ',
+
+toLineup: '決勝の顔ぶれへ',
+orderSteady: '鉄板を1本目に出す',
+orderGamble: '勝負を1本目に出す',
+performFinal: 'ネタを披露する',
+performVote: '2本目を披露する',
+toVote: '最終決戦へ',
 },
 
 decide: 'この方針でいく',
@@ -829,6 +917,10 @@ qf: '準々決勝で敗退',
 sf: '準決勝で敗退',
 revival: '敗者復活戦で敗退',
 final: '決勝に進出',
+
+third: '最終決戦で3位',
+runnerUp: '準優勝',
+won: '優勝',
 },
 
 stage: {
@@ -874,6 +966,38 @@ finalist: '{name}が、{n}回目の決勝へ',
 formed: '来年に向けて、{n}組が新しく結成',
 joinName: '・',
 },
+
+lineup: {
+title: '決勝の顔ぶれ',
+text: '10組が決勝に進んだ。1本目に出すネタを選ぶ（もう1本は最終決戦用）',
+hiddenName: '敗者復活の1組',
+hiddenNote: '決勝の当日に発表',
+me: '（自分）',
+noMark: '',
+},
+finalText: {
+drawn: '出番のくじが決まった',
+slot: '{n}番',
+performed: '{name}の点',
+total: '合計 {n}点',
+rank: '{n}位',
+provisional: '暫定{n}位',
+toTop: '暫定{top}位まで あと{n}点',
+inTop: '暫定{top}位以内',
+topNow: '暫定{top}位の点 {n}点',
+toVote: '最終決戦に進出',
+out: '決勝{n}位',
+revealed: '{name}が、敗者復活から決勝へ',
+},
+voteText: {
+title: '最終決戦',
+votes: '{n}票',
+won: '優勝',
+runnerUp: '準優勝',
+third: '3位',
+champion: '{name}が優勝',
+tie: '票が並び、決勝の点の高い{name}が優勝',
+},
 endReasons: {
 full: '10年の満了',
 retire: '事件で引退',
@@ -906,8 +1030,14 @@ judges,
 judgePrefs,
 panel,
 stages,
+final,
+neta,
+rivalGambleFirst,
+vote,
 rivals,
 nicknames,
+nicknamePriority,
+finalReaches,
 news,
 policies,
 modes,
@@ -1179,6 +1309,8 @@ Dopa.rng = { create, toSeed, stream };
 
 
 
+
+
 (function (global) {
 const Dopa = (global.Dopa = global.Dopa || {});
 
@@ -1208,6 +1340,7 @@ rules.forkOf = (key) => lookup(C().forks.list, key, '分かれ道');
 rules.severityOf = (key) => lookup(C().incidents.severities, key, '事件の重さ');
 rules.roleOf = (key) => lookup(C().roles, key, '役');
 rules.colorOf = (key) => lookup(C().traitColors, key, '持ち味の色');
+rules.netaOf = (key) => lookup(C().neta, key, 'ネタ');
 rules.stanceOf = (key) => lookup(C().judgeStances, key, '破天荒への向き');
 rules.scoringOf = (key) => lookup(C().judgeScorings, key, '採点の傾向');
 
@@ -1363,6 +1496,12 @@ if (ctx.december && rules.hasTrait(traits, 'short_breath')) top *= fx.short_brea
 top *= rules.modeOf(ctx.mode).performBoost;
 let flop = Dopa.util.clamp(1 - (ab.structure - R.structure.center) * R.structure.perPoint, R.structure.min, R.structure.max);
 let bot = bm.bottom;
+
+if (ctx.neta) {
+const n = rules.netaOf(ctx.neta);
+top *= n.top;
+bot *= n.bottom;
+}
 if (ctx.prelim) {
 const le = config.lookEffects[ctx.look] || {};
 if (le.prelimBottomMult !== undefined) bot *= le.prelimBottomMult;
@@ -1387,8 +1526,9 @@ return R.tiers.map((tier, i) => ({ tier, prob: sum > 0 ? probs[i] / sum : 1 / R.
 };
 
 
+
 rules.isPrelimRound = function (round) {
-return round !== C().stages.sf.key && round !== C().stages.revival.key;
+return round === C().stages.qf.key || C().qualifiers.rounds.some((r) => r.key === round);
 };
 rules.stagePower = function (abilities, styleKey, traitKeys, round) {
 return rules.isPrelimRound(round) ? rules.prelimPower(abilities, styleKey, traitKeys) : rules.power(abilities, styleKey, traitKeys);
@@ -1460,6 +1600,100 @@ return s.levels[s.levels.length - 1].stars;
 };
 
 
+
+
+
+
+
+
+rules.judgePower = function (abilities, styleKey, traitKeys, likeAbility) {
+const config = C();
+const w = styleKey ? rules.weightsOf(styleKey, traitKeys) : null;
+const raw = rules.hasTrait(traitKeys, 'raw_power') ? config.traitEffects.raw_power.powerMult : null;
+let sum = 0;
+let total = 0;
+for (const key of config.abilityKeys) {
+let weight = w ? w[key] : config.styleWeights.normal;
+if (key === likeAbility) weight *= config.judgePrefs.likeAbilityWeight;
+const mult = raw && raw[key] !== undefined ? raw[key] : 1;
+sum += abilities[key] * weight * mult;
+total += weight;
+}
+return total > 0 ? sum / total : 0;
+};
+
+
+
+rules.chaosFit = function (stanceKey, chaos, traitKeys) {
+const F = C().final.chaosFit;
+const sign = F.stances[stanceKey] || 0;
+if (!sign || chaos < F.from) return 0;
+if (sign < 0 && rules.hasTrait(traitKeys, 'self_mock')) return 0;
+const g = C().gauges.chaos;
+const t = Dopa.util.clamp((chaos - F.from) / (g.max - F.from), 0, 1);
+return sign * (F.min + (F.max - F.min) * t);
+};
+
+
+
+rules.slotPenalty = function (slot, adlib, traitKeys) {
+const S = C().final.slot;
+if (slot === null || slot === undefined) return 0;
+const p = S.penalties[slot - 1];
+if (!p) return 0;
+for (const key of S.freeTraits) if (rules.hasTrait(traitKeys, key)) return 0;
+return p * Dopa.util.clamp(1 - adlib / S.adlibDiv, 0, 1);
+};
+
+
+
+rules.finalWobble = function (scoringKeys, traitKeys, u) {
+const W = C().final.wobble;
+let shift = 0;
+let spread = W.range;
+for (const k of scoringKeys) {
+if (W.shift[k] !== undefined) shift += W.shift[k];
+if (W.spreadMult[k] !== undefined) spread *= W.spreadMult[k];
+}
+if (rules.hasTrait(traitKeys, 'divisive')) spread *= C().traitEffects.divisive.wobbleMult;
+return shift + (u * 2 - 1) * spread;
+};
+
+
+
+
+
+
+rules.finalScore = function (g, judge, o) {
+const config = C();
+const F = config.final;
+const jc = rules.judgeOf(judge.key);
+const traits = g.traits || [];
+const power = (rules.judgePower(g.abilities, g.style, traits, judge.likeAbility) - F.power.center) * F.power.coef;
+const perform = o.delta * F.performCoef;
+let style = 0;
+if (g.style && g.style === judge.likeStyle) style = F.style.like;
+else if (g.style && g.style === judge.dislikeStyle) style = F.style.dislike;
+const bondValue = (g.bonds && g.bonds[judge.key]) || 0;
+const bond = (bondValue / config.gauges.bond.max) * F.bondMax;
+const chaos = rules.chaosFit(jc.stance, g.chaos, traits);
+
+const affinity = Math.min(F.affinityMax, style + bond + chaos);
+let trait = 0;
+for (const key of traits) {
+const fx = config.traitEffects[key];
+if (fx && fx.finalBonus) trait += fx.finalBonus;
+}
+const le = (g.look && config.lookEffects[g.look]) || {};
+const look = le.finalBonus || 0;
+const slot = rules.slotPenalty(o.slot, g.abilities.adlib, traits);
+const wobble = rules.finalWobble(jc.scoring, traits, o.u);
+const raw = F.base + power + perform + affinity + trait + look + slot + wobble;
+const score = Dopa.util.clamp(Math.round(raw), F.clamp.min, F.clamp.max);
+return { score, parts: { base: F.base, power, perform, style, bond, chaos, affinity, trait, look, slot, wobble, raw } };
+};
+
+
 rules.judgeDisplay = function (key) {
 const j = rules.judgeOf(key);
 return Dopa.util.fill(C().text.judgeDisplay, { name: j.name, title: j.title });
@@ -1480,6 +1714,9 @@ Dopa.rules = rules;
 <script>
 /* ---- src/engine/contest.js ---- */
 'use strict';
+
+
+
 
 
 
@@ -1608,30 +1845,41 @@ return R().stagePower(state.abilities, state.combo.style, playerTraits(state), r
 
 
 
-function uniqueName(state, rng) {
+
+let poolCache = { key: null, list: null };
+function namePool(state) {
 const N = C().names;
-const L = N.lower.length;
-const all = N.upper.length * L;
-const used = new SetOf(state.rivalNames);
-if (state.combo) used.add(state.combo.name);
-const start = rng.int(N.upper.length) * L + rng.int(L);
-for (let k = 0; k < all; k += 1) {
-const i = (start + k) % all;
-const name = N.upper[floor(i / L)] + N.lower[i % L];
-if (!used.has(name)) return name;
+const own = state.combo ? state.combo.name : '';
+const key = state.seed + '/' + own;
+if (poolCache.key === key) return poolCache.list;
+const all = [];
+for (const u of N.upper) for (const l of N.lower) if (u + l !== own) all.push(u + l);
+const list = Dopa.rng.create(Dopa.rng.stream(state.seed, 'names')).shuffle(all);
+poolCache = { key, list };
+return list;
 }
-return N.upper[floor(start / L)] + N.lower[start % L];
+function nameAt(state, slot) {
+const list = namePool(state);
+return list[slot % list.length];
+}
+
+function newSlot(formed, k) {
+return C().rivals.count * (formed - 1) + k;
+}
+function newId(formed, k) {
+return 'r' + (formed * C().rivals.idBlock + k + 1);
 }
 
 
 
-function newRival(state, rng, formed, growthKeys) {
+
+function newRival(state, rng, formed, growthKeys, slot, id) {
 const config = C();
 const RV = config.rivals;
 const style = rng.weighted(config.styles, (s) => RV.styleWeights[s.key] || 0);
 const pool = growthKeys ? RV.growths.filter((g) => growthKeys.indexOf(g.key) >= 0) : RV.growths;
 const growth = rng.weighted(pool, (g) => g.weight);
-const name = uniqueName(state, rng);
+const name = nameAt(state, slot);
 const abilities = {};
 for (const key of config.abilityKeys) {
 const v = style.start[key] + rng.between(RV.jitter[0], RV.jitter[1]) + rng.between(RV.startBonus[0], RV.startBonus[1]);
@@ -1652,7 +1900,7 @@ traits.push(candidates[rng.int(candidates.length)].key);
 state.rivalSeq += 1;
 state.rivalNames.push(name);
 return {
-id: 'r' + state.rivalSeq,
+id,
 name,
 style: style.key,
 growth: growth.key,
@@ -1748,7 +1996,7 @@ state.rivalNames = [];
 for (let i = 0; i < RV.count; i += 1) {
 const n = (i % RV.startYears) + 1;
 const sync = i === 0;
-const r = newRival(state, rng, state.year - (n - 1), sync ? RV.rivalGrowths : null);
+const r = newRival(state, rng, state.year - (n - 1), sync ? RV.rivalGrowths : null, i, 'r' + (i + 1));
 r.sync = sync;
 if (n > 1) {
 growYears(rng, r, n - 1);
@@ -1774,32 +2022,32 @@ contest.openSeason = function (state) {
 const config = C();
 const RV = config.rivals;
 const Y = state.year;
-const rng = Dopa.rng.create(Dopa.rng.stream(state.seed, 'rivals', Y));
 ownRivals(state);
 const season = { year: Y, incidents: [], entries: [], fillers: [], sf: null, revival: null, final: null, graduates: [], formed: 0, news: null };
 const out = {};
 const sevs = config.incidents.severities;
+const rounds = config.qualifiers.rounds;
+const qf = config.stages.qf;
+const g = config.gauges;
+let passers = 0;
 for (const r of state.rivals) {
+const rng = Dopa.rng.create(Dopa.rng.stream(state.seed, 'rivals', Y + '/' + r.id));
 const monthly = R().incidentRate(r.chaos, normalMode(), { traits: r.traits });
 const p = 1 - pow(1 - monthly, RV.incidentMonths);
-if (!rng.chance(p)) continue;
+if (rng.chance(p)) {
 const w = R().severityWeights(r.chaos);
-let key = rng.weighted(sevs, (s) => w[s.key]).key;
+let key = rng.weighted(sevs, (x) => w[x.key]).key;
 const cause = rng.int(RV.incidentCauses.length);
 if (key === 'retire' && r.sync) key = 'flame';
 const sev = R().severityOf(key);
-const g = config.gauges;
 if (sev.popularity) r.popularity = U().clamp(r.popularity + sev.popularity, g.popularity.min, g.popularity.max);
 if (sev.chaos) r.chaos = U().clamp(r.chaos + sev.chaos, g.chaos.min, g.chaos.max);
 if (key !== 'small') out[r.id] = key;
 season.incidents.push({ id: r.id, name: r.name, key, cause });
 }
-for (const r of state.rivals) if (out[r.id] !== 'retire') gainBonds(rng, r);
-const rounds = config.qualifiers.rounds;
-const qf = config.stages.qf;
-for (const r of state.rivals) {
+if (out[r.id] !== 'retire') gainBonds(rng, r);
 if (out[r.id]) continue;
-const entry = { id: r.id, reach: null, qf: null, sf: null, sfTier: null, rev: null, revTier: null, fin: null };
+const entry = { id: r.id, reach: null, qf: null, sf: null, sfTier: null, rev: null, revTier: null };
 const probs = R().stageProbs(rivalCtx(r), qf.key);
 const power = rivalPower(r, qf.key);
 for (const round of rounds) {
@@ -1813,30 +2061,26 @@ if (!entry.reach) {
 entry.qf = R().prelimScore(power, drawTier(rng, probs).delta);
 entry.reach = entry.qf >= qf.border ? 'passed' : qf.key;
 }
+if (entry.reach === 'passed') {
+passers += 1;
+const sfProbs = R().stageProbs(rivalCtx(r), config.stages.sf.key);
+const sfPower = rivalPower(r, config.stages.sf.key);
+const sfTier = drawTier(rng, sfProbs);
+entry.sf = R().prelimScore(sfPower, sfTier.delta);
+entry.sfTier = sfTier.key;
+const revTier = drawTier(rng, sfProbs);
+entry.rev = R().prelimScore(sfPower, revTier.delta);
+entry.revTier = revTier.key;
+}
 season.entries.push(entry);
 }
-let passers = 0;
-for (const e of season.entries) {
-if (e.reach !== 'passed') continue;
-passers += 1;
-const r = rivalById(state, e.id);
-const probs = R().stageProbs(rivalCtx(r), config.stages.sf.key);
-const power = rivalPower(r, config.stages.sf.key);
-const sfTier = drawTier(rng, probs);
-e.sf = R().prelimScore(power, sfTier.delta);
-e.sfTier = sfTier.key;
-const revTier = drawTier(rng, probs);
-e.rev = R().prelimScore(power, revTier.delta);
-e.revTier = revTier.key;
-e.fin = R().prelimScore(power, drawTier(rng, probs).delta);
-}
 const F = config.stages.fillerScore;
-for (let i = passers; i < config.stages.sf.size; i += 1) season.fillers.push(rng.between(F[0], F[1]));
+const frng = Dopa.rng.create(Dopa.rng.stream(state.seed, 'rivals', Y));
+for (let i = passers; i < config.stages.sf.size; i += 1) season.fillers.push(frng.between(F[0], F[1]));
 season.out = out;
 state.season = season;
 
 if (state.contest) assign(state.contest, { qf: null, sf: null, sfTier: null, revival: null, revivalTier: null, log: [] });
-state.rng.rivals = rng.save();
 state.rng.contest = Dopa.rng.stream(state.seed, 'contest', Y);
 };
 
@@ -1926,25 +2170,6 @@ if (season.revival.winner) markFinalist(state, season.revival.winner, true);
 }
 
 
-function resolveFinal(state) {
-const season = state.season;
-if (season.final) return;
-resolveRevival(state);
-const S = C().stages.sf;
-const ids = season.sf.ranking.slice(0, S.finalists).map((x) => x.id);
-if (season.revival.winner) ids.push(season.revival.winner);
-const rank = {};
-season.sf.ranking.forEach((x) => (rank[x.id] = x.rank));
-const rivals = ids.filter((id) => rivalById(state, id));
-rivals.sort((a, b) => entryOf(state, b).fin - entryOf(state, a).fin || rank[a] - rank[b]);
-const winner = rivals[0] || null;
-const runnerUp = rivals[1] || null;
-if (winner) ownRival(state, winner).won = state.year;
-if (runnerUp) ownRival(state, runnerUp).runnerUp = state.year;
-season.final = { finalists: ids, winner, runnerUp, provisional: true };
-}
-
-
 
 
 
@@ -2019,10 +2244,14 @@ left: ch.left.map(who),
 
 
 
+
 contest.nickname = function (state, r) {
 const config = C();
 const Y = state.year;
-for (const n of config.nicknames) {
+const byKey = {};
+for (const n of config.nicknames) byKey[n.key] = n;
+for (const key of config.nicknamePriority) {
+const n = byKey[key];
 let hit = false;
 if (n.cond === 'runnerUpLastYear') hit = r.runnerUp === Y - 1;
 else if (n.cond === 'finals') hit = r.finals >= n.min;
@@ -2031,12 +2260,20 @@ else if (n.cond === 'lastYear') hit = yearN(r, Y) >= config.rivals.graduateAt;
 else if (n.cond === 'sync') hit = !!r.sync;
 else if (n.cond === 'popularity') hit = r.popularity >= n.min;
 else if (n.cond === 'underground') hit = r.chaos >= n.chaosMin && r.popularity < n.popularityBelow;
-else if (n.cond === 'abilities') hit = n.keys.every((k) => r.abilities[k] >= n.min);
+else if (n.cond === 'abilities') hit = n.keys.every((k) => r.abilities[k] >= n.min) && (!n.top || topAbilities(r.abilities, n.keys));
 else if (n.cond === 'revival') hit = r.revival === Y;
 if (hit) return { key: n.key, label: n.label };
 }
 return null;
 };
+
+
+function topAbilities(abilities, keys) {
+let low = Infinity;
+for (const k of keys) low = mathMin(low, abilities[k]);
+for (const k of C().abilityKeys) if (keys.indexOf(k) < 0 && abilities[k] > low) return false;
+return true;
+}
 
 
 function entryView(state, id) {
@@ -2228,6 +2465,11 @@ if (st.round === config.stages.sf.key && res.revival) {
 openStage(state, events, config.stages.revival.key);
 return false;
 }
+
+if (state.contest.status === 'final') {
+Dopa.final.enterLineup(state, events);
+return false;
+}
 return true;
 };
 
@@ -2241,6 +2483,7 @@ const t = config.text.actions;
 const st = state.stage;
 if (st.round === config.stages.qf.key && st.result.passed) return t.toSemi;
 if (st.round === config.stages.sf.key && st.result.revival) return t.toRevival;
+if (state.contest.status === 'final') return t.toLineup;
 return t.toYearEnd;
 };
 
@@ -2283,6 +2526,7 @@ panel: announced,
 
 
 
+
 contest.closeSeason = function (state, events) {
 const config = C();
 const RV = config.rivals;
@@ -2290,9 +2534,9 @@ ownSeason(state);
 ownRivals(state);
 const season = state.season;
 const Y = state.year;
-if (season) resolveFinal(state);
 announcePanel(state, events, 'yearEnd');
 if (!season) return;
+Dopa.final.resolveAll(state);
 
 const snapshot = {};
 for (const r of state.rivals) snapshot[r.id] = { name: r.name, finals: r.finals, sync: !!r.sync };
@@ -2304,14 +2548,16 @@ gone.push(r.id);
 } else if (r.won === Y || (season.out && season.out[r.id] === 'retire')) gone.push(r.id);
 }
 if (Y < config.years) {
-const rng = Dopa.rng.create(state.rng.rivals);
 state.rivals = state.rivals.filter((r) => gone.indexOf(r.id) < 0);
 for (const r of state.rivals) decayBonds(r);
-for (const r of state.rivals) grow(rng, r);
+for (const r of state.rivals) grow(Dopa.rng.create(Dopa.rng.stream(state.seed, 'rivalGrow', Y + '/' + r.id)), r);
 const n = mathMax(RV.minNew, RV.count - state.rivals.length);
-for (let i = 0; i < n; i += 1) state.rivals.push(newRival(state, rng, Y + 1, null));
+const formed = Y + 1;
+for (let k = 0; k < n; k += 1) {
+const rng = Dopa.rng.create(Dopa.rng.stream(state.seed, 'rivalNew', formed + '/' + k));
+state.rivals.push(newRival(state, rng, formed, null, newSlot(formed, k), newId(formed, k)));
+}
 season.formed = n;
-state.rng.rivals = rng.save();
 }
 season.news = buildNews(state, snapshot);
 events.push({ type: 'newsReported', year: Y, news: U().clone(season.news) });
@@ -2326,8 +2572,8 @@ const season = state.season;
 const fin = season.final;
 const lines = [];
 const said = new SetOf();
-const add = (key, text, id) => {
-lines.push({ key, text, rival: id || null });
+const add = (key, text, id, me) => {
+lines.push({ key, text, rival: id || null, me: !!me });
 if (id) said.add(id);
 };
 
@@ -2335,7 +2581,11 @@ const finalists = fin ? fin.finalists.filter((id) => snapshot[id]) : [];
 const finalInfo = {};
 for (const id of finalists) finalInfo[id] = snapshot[id];
 for (const key of N.order) {
-if (key === 'winner' && fin && fin.winner && finalInfo[fin.winner]) {
+if (key === 'winner' && fin && fin.winner === ME) {
+
+const n = myFinals(state);
+add(key, n <= 1 ? U().fill(t.winnerFirst, { name: state.combo.name }) : U().fill(t.winner, { name: state.combo.name, n }), null, true);
+} else if (key === 'winner' && fin && fin.winner && finalInfo[fin.winner]) {
 const w = finalInfo[fin.winner];
 add(key, w.finals <= 1 ? U().fill(t.winnerFirst, { name: w.name }) : U().fill(t.winner, { name: w.name, n: w.finals }), fin.winner);
 } else if (key === 'sync') {
@@ -2388,10 +2638,754 @@ state.season = null;
 state.stage = null;
 };
 
+
+function myFinals(state) {
+const fin = C().finalReaches;
+let n = 0;
+for (const h of state.history) if (h.year !== state.year && fin.indexOf(h.reach) >= 0) n += 1;
+if (state.contest && state.contest.status === 'final') n += 1;
+return n;
+}
+
+
+contest.internal = { rivalById, entryOf, entryView, ownSeason, ownRival, ownRivals, resolveSemis, resolveRevival, yearN, finalsLabel, myFinals, rivalCtx, playerCtx, playerTraits, normalMode, drawTier };
 contest.ME = ME;
 Dopa.contest = contest;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 //# sourceURL=src/engine/contest.js
+</script>
+<script>
+/* ---- src/engine/final.js ---- */
+'use strict';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+(function (global) {
+const Dopa = (global.Dopa = global.Dopa || {});
+
+const final = {};
+
+function C() {
+return Dopa.config;
+}
+function R() {
+return Dopa.rules;
+}
+function U() {
+return Dopa.util;
+}
+function K() {
+return Dopa.contest.internal;
+}
+
+const ME = 'me';
+
+function judgeIndex(key) {
+return C().judges.findIndex((j) => j.key === key);
+}
+function panelJudges(state) {
+return state.panel.map((k) => state.judges[judgeIndex(k)]);
+}
+function yearLabelOf(n) {
+return U().fill(C().text.yearLabel, { n });
+}
+function netaView(key) {
+const n = R().netaOf(key);
+return { key: n.key, label: n.label, note: n.note };
+}
+function otherNeta(key) {
+return C().neta.find((n) => n.key !== key).key;
+}
+function isFiller(id) {
+return id.charAt(0) === 'f';
+}
+
+
+
+
+
+function fillerAbilities() {
+const out = {};
+for (const k of C().abilityKeys) out[k] = C().final.filler.ability;
+return out;
+}
+
+function groupOf(state, id) {
+if (id === ME) {
+const bonds = {};
+for (const j of state.judges) bonds[j.key] = j.bond;
+return { abilities: state.abilities, style: state.combo.style, chaos: state.chaos, traits: K().playerTraits(state), look: state.combo.look, bonds };
+}
+const r = K().rivalById(state, id);
+if (r) return { abilities: r.abilities, style: r.style, chaos: r.chaos, traits: r.traits, look: null, bonds: r.bonds };
+return { abilities: fillerAbilities(), style: null, chaos: C().final.filler.chaos, traits: [], look: null, bonds: {} };
+}
+
+
+function probsOf(state, id, neta) {
+let ctx;
+if (id === ME) ctx = K().playerCtx(state);
+else {
+const r = K().rivalById(state, id);
+if (r) ctx = K().rivalCtx(r);
+else ctx = { abilities: fillerAbilities(), chaos: C().final.filler.chaos, mode: K().normalMode(), traits: [], style: null, look: null, qualStep: 0 };
+}
+return R().stageProbs(Object.assign({}, ctx, { neta }), C().stages.final.key);
+}
+
+function tierOf(key) {
+for (const t of C().performReel.tiers) if (t.key === key) return t;
+return null;
+}
+
+
+function drawsOf(state, id) {
+const n = state.panel.length;
+const rng = Dopa.rng.create(Dopa.rng.stream(state.seed, 'final', state.year + '/' + id));
+const g = groupOf(state, id);
+const gamble = C().neta[1].key;
+const steady = C().neta[0].key;
+const first = rng.chance(g.chaos * C().rivalGambleFirst) ? gamble : steady;
+const second = otherNeta(first);
+const tier1 = K().drawTier(rng, probsOf(state, id, first));
+const u1 = [];
+for (let i = 0; i < n; i += 1) u1.push(rng.next());
+const tier2 = K().drawTier(rng, probsOf(state, id, second));
+const u2 = [];
+for (let i = 0; i < n; i += 1) u2.push(rng.next());
+return { first, second, tier1, u1, tier2, u2 };
+}
+
+
+function myWobble(state, which) {
+const n = state.panel.length;
+const rng = Dopa.rng.create(Dopa.rng.stream(state.seed, 'final', state.year + '/' + ME));
+const u = [];
+for (let i = 0; i < n * 2; i += 1) u.push(rng.next());
+return which === 1 ? u.slice(0, n) : u.slice(n);
+}
+
+
+function drawMine(state, neta) {
+const rng = Dopa.rng.create(state.rng.contest);
+const tier = K().drawTier(rng, probsOf(state, ME, neta));
+state.rng.contest = rng.save();
+return tier;
+}
+
+
+function scoreWith(state, id, tier, us, slot) {
+const g = groupOf(state, id);
+const judges = panelJudges(state).map((j, i) => R().finalScore(g, j, { delta: tier.delta, slot, u: us[i] }).score);
+let total = 0;
+for (const v of judges) total += v;
+return { judges, total };
+}
+
+
+
+
+
+function sfRankOf(state, id) {
+const x = state.season.sf.ranking.find((r) => r.id === id);
+return x ? x.rank : C().stages.sf.size + 1;
+}
+
+
+function ensureFinal(state) {
+const season = state.season;
+if (season.final) return season.final;
+K().resolveRevival(state);
+const finalists = season.sf.ranking.slice(0, C().stages.sf.finalists).map((x) => x.id);
+if (season.revival.winner) finalists.push(season.revival.winner);
+season.final = {
+finalists,
+revival: season.revival.winner,
+neta: null,
+order: null,
+shown: 0,
+scores: {},
+ranking: null,
+top: null,
+vote: null,
+winner: null,
+runnerUp: null,
+third: null,
+};
+return season.final;
+}
+
+
+function drawLots(state) {
+const F = state.season.final;
+if (F.order) return;
+const rng = Dopa.rng.create(Dopa.rng.stream(state.seed, 'final', state.year));
+F.order = rng.shuffle(F.finalists);
+}
+
+
+function performGroup(state, id, mine) {
+const F = state.season.final;
+const slot = F.order.indexOf(id) + 1;
+let tier;
+let neta;
+let us;
+if (id === ME) {
+tier = mine;
+neta = F.neta.first;
+us = myWobble(state, 1);
+} else {
+const d = drawsOf(state, id);
+tier = d.tier1;
+neta = d.first;
+us = d.u1;
+}
+const s = scoreWith(state, id, tier, us, slot);
+F.scores[id] = { tier: tier.key, neta, judges: s.judges, total: s.total };
+}
+
+
+function standings(state, ids) {
+const F = state.season.final;
+return ids
+.filter((id) => F.scores[id])
+.map((id) => ({ id, total: F.scores[id].total, sfRank: sfRankOf(state, id) }))
+.sort((a, b) => b.total - a.total || a.sfRank - b.sfRank)
+.map((x, i) => ({ id: x.id, total: x.total, rank: i + 1 }));
+}
+
+function rankFinal(state) {
+const F = state.season.final;
+F.ranking = standings(state, F.order);
+F.top = F.ranking.slice(0, C().final.top).map((x) => x.id);
+}
+
+
+function runVote(state, mine) {
+const F = state.season.final;
+const V = C().vote;
+const order = F.top.slice().reverse();
+const finalRank = {};
+for (const x of F.ranking) finalRank[x.id] = x.rank;
+const scores = {};
+for (const id of order) {
+let tier;
+let neta;
+let us;
+if (id === ME) {
+tier = mine;
+neta = F.neta.second;
+us = myWobble(state, 2);
+} else {
+const d = drawsOf(state, id);
+tier = d.tier2;
+neta = d.second;
+us = d.u2;
+}
+const s = scoreWith(state, id, tier, us, null);
+scores[id] = { tier: tier.key, neta, judges: s.judges, total: s.total };
+}
+
+const cmp = (a, b) => {
+for (const k of V.tieBreak) {
+if (k === 'finalTotal') {
+const d = F.scores[b].total - F.scores[a].total;
+if (d) return d;
+} else if (k === 'finalRank') {
+const d = finalRank[a] - finalRank[b];
+if (d) return d;
+}
+}
+return 0;
+};
+const votes = state.panel.map((key, i) => {
+let best = order[0];
+for (const id of order.slice(1)) {
+const d = scores[id].judges[i] - scores[best].judges[i];
+if (d > 0 || (d === 0 && cmp(id, best) < 0)) best = id;
+}
+return { judge: key, id: best };
+});
+const counts = {};
+for (const id of order) counts[id] = 0;
+for (const v of votes) counts[v.id] += 1;
+const ranked = order.slice().sort((a, b) => counts[b] - counts[a] || cmp(a, b));
+const tie = counts[ranked[0]] === counts[ranked[1]];
+F.vote = { order, scores, votes, counts, ranking: ranked.map((id, i) => ({ id, votes: counts[id], rank: i + 1 })), tie };
+F.winner = ranked[0];
+F.runnerUp = ranked[1] || null;
+F.third = ranked[2] || null;
+
+if (F.winner !== ME && K().rivalById(state, F.winner)) K().ownRival(state, F.winner).won = state.year;
+if (F.runnerUp && F.runnerUp !== ME && K().rivalById(state, F.runnerUp)) K().ownRival(state, F.runnerUp).runnerUp = state.year;
+}
+
+
+final.resolveAll = function (state) {
+const season = state.season;
+if (!season || !state.panel) return;
+K().resolveSemis(state);
+const F = ensureFinal(state);
+if (F.vote) return;
+drawLots(state);
+for (const id of F.order) if (!F.scores[id] && id !== ME) performGroup(state, id);
+F.shown = F.order.length;
+if (!F.ranking) rankFinal(state);
+runVote(state);
+};
+
+
+
+
+
+function knownOf(j) {
+return j.revealed || j.bond >= C().judgePrefs.revealBond;
+}
+function reveal(state, events, keys) {
+const out = [];
+for (const key of keys) {
+const j = state.judges[judgeIndex(key)];
+const was = knownOf(j);
+j.revealed = true;
+if (was) continue;
+const display = R().judgeDisplay(key);
+const text = U().fill(C().text.prefsRevealed, { name: display });
+out.push({ judge: key, judgeDisplay: display, text });
+events.push({ type: 'prefsRevealed', judge: key, judgeDisplay: display, text });
+}
+return out;
+}
+
+
+
+
+
+
+final.enterLineup = function (state, events) {
+K().ownSeason(state);
+ensureFinal(state);
+state.phase = 'lineup';
+state.stage = null;
+if (R().hasTrait(K().playerTraits(state), C().judgePrefs.revealTrait)) reveal(state, events, C().judges.map((j) => j.key));
+events.push({ type: 'lineupOpened', lineup: final.lineupView(state) });
+};
+
+
+final.order = function (state, action, events) {
+K().ownSeason(state);
+const F = state.season.final;
+F.neta = { first: action.first, second: otherNeta(action.first) };
+drawLots(state);
+state.phase = 'final';
+events.push({ type: 'finalDrawn', neta: { first: netaView(F.neta.first), second: netaView(F.neta.second) }, order: orderView(state, 0) });
+const at = F.order.indexOf(ME);
+for (let i = 0; i < at; i += 1) {
+performGroup(state, F.order[i]);
+F.shown = i + 1;
+events.push({ type: 'finalScored', entry: scoredView(state, F.order[i]), standings: standingsView(state) });
+}
+};
+
+final.perform = function (state, events) {
+K().ownSeason(state);
+if (state.phase === 'final') performFinal(state, events);
+else performVote(state, events);
+};
+
+function performFinal(state, events) {
+const config = C();
+const t = config.text.finalText;
+const F = state.season.final;
+const tier = drawMine(state, F.neta.first);
+performGroup(state, ME, tier);
+const at = F.order.indexOf(ME);
+F.shown = at + 1;
+
+const mine = F.scores[ME];
+state.panel.forEach((key, i) => state.judges[judgeIndex(key)].finals.push({ year: state.year, score: mine.judges[i] }));
+const reveals = reveal(state, events, state.panel);
+events.push({ type: 'finalScored', entry: scoredView(state, ME), standings: standingsView(state), perform: performView(tier), reveals });
+for (let i = at + 1; i < F.order.length; i += 1) {
+performGroup(state, F.order[i]);
+F.shown = i + 1;
+events.push({ type: 'finalScored', entry: scoredView(state, F.order[i]), standings: standingsView(state) });
+}
+rankFinal(state);
+const me = F.ranking.find((x) => x.id === ME);
+const inTop = F.top.indexOf(ME) >= 0;
+state.contest.finalRank = me.rank;
+state.contest.place = inTop ? null : 'final';
+state.contest.log.push({
+round: config.stages.final.key,
+roundLabel: config.stages.final.label,
+score: me.total,
+resultLabel: inTop ? t.toVote : U().fill(t.out, { n: me.rank }),
+detail: U().fill(t.rank, { n: me.rank }),
+});
+events.push({ type: 'finalRanked', result: U().clone(resultView(state)) });
+}
+
+function performVote(state, events) {
+const config = C();
+const vt = config.text.voteText;
+const F = state.season.final;
+const tier = drawMine(state, F.neta.second);
+runVote(state, tier);
+const place = F.winner === ME ? 'won' : F.runnerUp === ME ? 'runnerUp' : 'third';
+state.contest.place = place;
+state.contest.log.push({
+round: config.stages.vote.key,
+roundLabel: config.stages.vote.label,
+score: F.vote.counts[ME],
+resultLabel: config.text.reach[place],
+detail: U().fill(vt.votes, { n: F.vote.counts[ME] }),
+});
+events.push({ type: 'votePerformed', perform: performView(tier), vote: final.voteView(state) });
+if (place === 'won') crown(state, events);
+}
+
+
+function crown(state, events) {
+const config = C();
+state.champion = true;
+state.winYear = state.year;
+const rng = Dopa.rng.create(state.rng.contest);
+Dopa.career.gainOneOf(state, rng, events, config.traits.filter((t) => t.color === config.traitGain.winColor).map((t) => t.key));
+state.rng.contest = rng.save();
+events.push({ type: 'crowned', year: state.year, name: state.combo.name, text: U().fill(config.text.voteText.champion, { name: state.combo.name }) });
+}
+
+
+final.next = function (state, events) {
+K().ownSeason(state);
+const F = state.season.final;
+if (state.phase === 'final') {
+if (F.top.indexOf(ME) >= 0) {
+state.phase = 'vote';
+events.push({ type: 'voteOpened', vote: final.voteView(state) });
+return false;
+}
+runVote(state);
+return true;
+}
+return true;
+};
+
+final.actions = function (state) {
+if (state.phase === 'lineup') return C().neta.slice().reverse().map((n) => ({ type: 'order', first: n.key }));
+if (state.phase === 'final') return state.season.final.scores[ME] ? [{ type: 'next' }] : [{ type: 'perform' }];
+if (state.phase === 'vote') return state.season.final.vote ? [{ type: 'next' }] : [{ type: 'perform' }];
+return [];
+};
+
+final.actionLabel = function (state, a) {
+const t = C().text.actions;
+if (a.type === 'order') return a.first === C().neta[0].key ? t.orderSteady : t.orderGamble;
+if (a.type === 'perform') return state.phase === 'vote' ? t.performVote : t.performFinal;
+if (a.type === 'next') {
+if (state.phase === 'final' && state.season.final.top && state.season.final.top.indexOf(ME) >= 0) return t.toVote;
+return t.toYearEnd;
+}
+return t[a.type] || a.type;
+};
+
+
+final.checkpoint = function (state) {
+if (state.phase === 'lineup') return true;
+if (state.phase === 'final') return !state.season.final.scores[ME];
+if (state.phase === 'vote') return !state.season.final.vote;
+return false;
+};
+
+
+
+
+
+
+function entryOf(state, id) {
+const t = C().text;
+const v = K().entryView(state, id);
+const F = state.season.final;
+let finals = null;
+if (id === ME) finals = K().myFinals(state);
+else {
+const r = K().rivalById(state, id);
+if (r) finals = r.finals;
+}
+if (id === ME) v.name = state.combo.name;
+return Object.assign(v, {
+finals,
+finalsLabel: finals ? K().finalsLabel(finals) : null,
+sfRank: sfRankOf(state, id),
+revival: F.revival === id,
+meLabel: id === ME ? t.lineup.me : null,
+});
+}
+
+function hiddenAt(state, id, shown) {
+const F = state.season.final;
+if (id !== F.revival || id === ME) return false;
+if (!F.order) return true;
+return F.order.indexOf(id) >= shown;
+}
+function hiddenEntry(state, id) {
+const t = C().text.lineup;
+return { id: null, me: false, filler: false, hidden: true, name: t.hiddenName, note: t.hiddenNote, style: null, styleLabel: null, yearN: null, yearLabel: null, nickname: null, nicknameLabel: null, finals: null, finalsLabel: null, sfRank: null, revival: true, meLabel: null };
+}
+function shownEntry(state, id, shown) {
+if (hiddenAt(state, id, shown)) return hiddenEntry(state, id);
+return Object.assign(entryOf(state, id), { hidden: false, note: null });
+}
+
+
+function expectedTotal(state, id) {
+const g = groupOf(state, id);
+let sum = 0;
+for (const j of panelJudges(state)) sum += R().finalScore(g, j, { delta: 0, slot: null, u: 0.5 }).parts.raw;
+return sum;
+}
+
+function judgesView(state) {
+const book = Dopa.engine.judgeBook(state);
+return state.panel.map((k) => {
+const c = book.find((x) => x.key === k);
+return { key: k, name: c.name, title: c.title, display: c.display, bond: c.bond, prefsKnown: c.prefsKnown, likeStyle: c.likeStyle, dislikeStyle: c.dislikeStyle, likeAbility: c.likeAbility };
+});
+}
+
+final.lineupView = function (state) {
+if (state.phase !== 'lineup' || !state.season || !state.season.final) return null;
+const config = C();
+const t = config.text.lineup;
+const F = state.season.final;
+const visible = F.finalists.filter((id) => !hiddenAt(state, id, 0));
+const exp = {};
+for (const id of visible) exp[id] = expectedTotal(state, id);
+const sorted = visible.slice().sort((a, b) => exp[b] - exp[a] || sfRankOf(state, a) - sfRankOf(state, b));
+const markOf = {};
+let k = 0;
+for (const m of config.final.marks) for (let i = 0; i < m.count && k < sorted.length; i += 1, k += 1) markOf[sorted[k]] = m;
+const entries = sorted.map((id) => {
+const m = markOf[id] || null;
+return Object.assign(shownEntry(state, id, 0), { mark: m ? m.mark : t.noMark, markKey: m ? m.key : null, markLabel: m ? m.label : null });
+});
+for (const id of F.finalists) if (hiddenAt(state, id, 0)) entries.push(Object.assign(hiddenEntry(state, id), { mark: t.noMark, markKey: null, markLabel: null }));
+return {
+year: state.year,
+yearLabel: yearLabelOf(state.year),
+title: t.title,
+text: t.text,
+entries,
+judges: judgesView(state),
+neta: config.neta.map((n) => netaView(n.key)),
+};
+};
+
+function slotLabel(n) {
+return U().fill(C().text.finalText.slot, { n });
+}
+function performView(tier) {
+return { key: tier.key, label: tier.label, delta: tier.delta };
+}
+function scoresView(state, judges) {
+return state.panel.map((k, i) => ({ judge: k, judgeDisplay: R().judgeDisplay(k), score: judges[i] }));
+}
+
+
+function orderView(state, shown) {
+const F = state.season.final;
+const st = standings(state, F.order.slice(0, shown));
+const rank = {};
+for (const x of st) rank[x.id] = x.rank;
+return F.order.map((id, i) => {
+const performed = i < shown;
+const sc = performed ? F.scores[id] : null;
+return Object.assign(shownEntry(state, id, shown), {
+slot: i + 1,
+slotLabel: slotLabel(i + 1),
+performed,
+perform: sc ? performView(tierOf(sc.tier)) : null,
+scores: sc ? scoresView(state, sc.judges) : null,
+total: sc ? sc.total : null,
+rank: performed ? rank[id] : null,
+inTop: performed ? rank[id] <= C().final.top : false,
+});
+});
+}
+
+function scoredView(state, id) {
+const F = state.season.final;
+const i = F.order.indexOf(id);
+const v = orderView(state, F.shown)[i];
+if (id === F.revival && id !== ME) v.revealedText = U().fill(C().text.finalText.revealed, { name: v.name });
+return v;
+}
+
+
+function standingsView(state) {
+const F = state.season.final;
+return standings(state, F.order.slice(0, F.shown))
+.slice(0, C().final.top)
+.map((x) => ({ id: x.id, me: x.id === ME, name: x.id === ME ? state.combo.name : shownEntry(state, x.id, F.shown).name, total: x.total, rank: x.rank, rankLabel: U().fill(C().text.finalText.provisional, { n: x.rank }) }));
+}
+
+function resultView(state) {
+const F = state.season.final;
+if (!F.ranking) return null;
+const t = C().text.finalText;
+const me = F.ranking.find((x) => x.id === ME);
+const toVote = !!me && F.top.indexOf(ME) >= 0;
+return {
+ranking: F.ranking.map((x) => Object.assign(entryOf(state, x.id), { total: x.total, rank: x.rank, rankLabel: U().fill(t.rank, { n: x.rank }), top: x.rank <= C().final.top })),
+top: F.top.slice(),
+meRank: me ? me.rank : null,
+meRankLabel: me ? U().fill(t.rank, { n: me.rank }) : null,
+toVote,
+resultLabel: me ? (toVote ? t.toVote : U().fill(t.out, { n: me.rank })) : null,
+};
+}
+
+final.finalView = function (state) {
+if (state.phase !== 'final' || !state.season || !state.season.final || !state.season.final.order) return null;
+const config = C();
+const t = config.text.finalText;
+const F = state.season.final;
+const order = orderView(state, F.shown);
+const mine = order.find((x) => x.me);
+const top = config.final.top;
+const st = standingsView(state);
+let gapText = null;
+if (!mine.performed) {
+if (st.length >= top) gapText = U().fill(t.topNow, { top, n: st[top - 1].total });
+} else if (mine.inTop) gapText = U().fill(t.inTop, { top });
+else {
+const third = st[top - 1];
+gapText = U().fill(t.toTop, { top, n: third.total - mine.total });
+}
+return {
+year: state.year,
+yearLabel: yearLabelOf(state.year),
+neta: { first: netaView(F.neta.first), second: netaView(F.neta.second) },
+judges: state.panel.map((k) => ({ key: k, display: R().judgeDisplay(k) })),
+order,
+shown: F.shown,
+size: F.order.length,
+standings: st,
+me: {
+slot: mine.slot,
+slotLabel: mine.slotLabel,
+performed: mine.performed,
+perform: mine.perform,
+scores: mine.scores,
+total: mine.total,
+rank: mine.rank,
+inTop: mine.inTop,
+gapText,
+},
+result: F.ranking ? resultView(state) : null,
+};
+};
+
+final.voteView = function (state) {
+if (state.phase !== 'vote' || !state.season || !state.season.final || !state.season.final.top) return null;
+const config = C();
+const vt = config.text.voteText;
+const F = state.season.final;
+const V = F.vote;
+const order = V ? V.order : F.top.slice().reverse();
+const finalRank = {};
+for (const x of F.ranking) finalRank[x.id] = x.rank;
+const groups = order.map((id) => {
+const sc = V ? V.scores[id] : null;
+return Object.assign(entryOf(state, id), {
+finalTotal: F.scores[id].total,
+finalRank: finalRank[id],
+performed: !!V,
+perform: sc ? performView(tierOf(sc.tier)) : null,
+scores: sc ? scoresView(state, sc.judges) : null,
+total: sc ? sc.total : null,
+votes: V ? V.counts[id] : null,
+votesLabel: V ? U().fill(vt.votes, { n: V.counts[id] }) : null,
+place: V ? V.ranking.find((x) => x.id === id).rank : null,
+});
+});
+const nameOf = (id) => (id === ME ? state.combo.name : groups.find((g) => g.id === id).name);
+let me = null;
+if (V) {
+const rank = V.ranking.find((x) => x.id === ME).rank;
+const key = rank === 1 ? 'won' : rank === 2 ? 'runnerUp' : 'third';
+me = { place: key, placeLabel: vt[key], votes: V.counts[ME], votesLabel: U().fill(vt.votes, { n: V.counts[ME] }) };
+}
+return {
+year: state.year,
+yearLabel: yearLabelOf(state.year),
+title: vt.title,
+neta: netaView(F.neta.second),
+judges: state.panel.map((k) => ({ key: k, display: R().judgeDisplay(k) })),
+groups,
+performed: !!V,
+votes: V ? V.votes.map((v) => ({ judge: v.judge, judgeDisplay: R().judgeDisplay(v.judge), id: v.id, me: v.id === ME, name: nameOf(v.id) })) : null,
+winner: V ? { id: F.winner, me: F.winner === ME, name: nameOf(F.winner) } : null,
+tie: V ? V.tie : false,
+resultText: V ? U().fill(V.tie ? vt.tie : vt.champion, { name: nameOf(F.winner) }) : null,
+me,
+};
+};
+
+
+final.yearEndFinal = function (state) {
+const F = state.season && state.season.final;
+if (!F || !F.ranking || !F.scores[ME]) return null;
+const t = C().text;
+const me = F.ranking.find((x) => x.id === ME);
+const place = state.contest.place || 'final';
+const nameOf = (id) => (id === ME ? state.combo.name : shownEntry(state, id, F.order.length).name);
+return {
+rank: me.rank,
+rankLabel: U().fill(t.finalText.rank, { n: me.rank }),
+total: me.total,
+place,
+placeLabel: t.reach[place],
+votes: F.vote && F.vote.counts[ME] !== undefined ? F.vote.counts[ME] : null,
+winner: F.winner ? { id: F.winner, me: F.winner === ME, name: nameOf(F.winner) } : null,
+};
+};
+
+
+final.breakdown = function (state, id) {
+const F = state.season && state.season.final;
+if (!F || !F.scores[id]) return null;
+const g = groupOf(state, id);
+const slot = F.order.indexOf(id) + 1;
+const us = id === ME ? myWobble(state, 1) : drawsOf(state, id).u1;
+const tier = tierOf(F.scores[id].tier);
+return panelJudges(state).map((j, i) => Object.assign({ judge: j.key }, R().finalScore(g, j, { delta: tier.delta, slot, u: us[i] })));
+};
+final.expectedTotal = expectedTotal;
+
+final.ME = ME;
+Dopa.final = final;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+//# sourceURL=src/engine/final.js
 </script>
 <script>
 /* ---- src/engine/career.js ---- */
@@ -2490,10 +3484,10 @@ if (kind === 'champion') return { table: config.activities.champion, fx: config.
 if (kind === 'offseason') return { table: config.activities.offseason, fx: {} };
 return { table: config.activities[state.policy.key], fx: config.policyEffects[state.policy.key] || {} };
 }
+
 function prefsKnownFor(state, j) {
 const p = C().judgePrefs;
-if (j.revealed || j.bond >= p.revealBond) return true;
-return has(state, p.revealTrait);
+return !!(j.revealed || j.bond >= p.revealBond);
 }
 
 function latchReveal(j) {
@@ -3034,6 +4028,10 @@ if (state.phase === 'stage') {
 if (Dopa.contest.next(state, events)) enterYearEnd(state, events);
 return;
 }
+if (state.phase === 'final' || state.phase === 'vote') {
+if (Dopa.final.next(state, events)) enterYearEnd(state, events);
+return;
+}
 if (state.phase === 'yearEnd') {
 enterEnding(state, events, 'full');
 return;
@@ -3052,7 +4050,7 @@ function reachOf(state) {
 const c = state.contest;
 if (!c) return 'champion';
 if (c.status === 'out') return c.reach;
-if (c.status === 'final') return 'final';
+if (c.status === 'final') return c.place || 'final';
 if (c.status === 'qualified') return 'qualified';
 if (c.status === 'barred') return 'barred';
 return 'champion';
@@ -3142,6 +4140,7 @@ return out;
 }
 if (state.phase === 'fork') return R().forkOf(state.fork.key).options.map((o, i) => ({ type: 'choose', index: i }));
 if (state.phase === 'stage') return Dopa.contest.actions(state);
+if (state.phase === 'lineup' || state.phase === 'final' || state.phase === 'vote') return Dopa.final.actions(state);
 if (state.phase === 'timeline' || state.phase === 'incident' || state.phase === 'ending') return [{ type: 'next' }];
 if (state.phase === 'yearEnd') return state.year < config.years ? [{ type: 'continue' }] : [{ type: 'next' }];
 if (state.phase === 'result') return state.finished ? [] : [{ type: 'finish' }];
@@ -3152,6 +4151,7 @@ career.actionLabel = function (state, a) {
 const config = C();
 const t = config.text.actions;
 if (a.type === 'policy') return R().policyOf(a.key).label;
+if (state.phase === 'lineup' || state.phase === 'final' || state.phase === 'vote') return Dopa.final.actionLabel(state, a);
 if (a.type === 'choose') return R().forkOf(state.fork.key).options[a.index].label;
 if (a.type === 'next') {
 if (state.phase === 'incident') return state.incident && state.incident.retire ? t.retire : t.incident;
@@ -3292,6 +4292,7 @@ bonds: U().clone(state.yearEnd.bonds),
 last: state.year >= C().years,
 },
 Dopa.contest.yearEndExtra(state),
+{ final: Dopa.final.yearEndFinal(state) },
 );
 };
 
@@ -3305,6 +4306,11 @@ if (['timeline', 'fork', 'incident'].indexOf(state.phase) < 0 || !state.cursor) 
 return state.cursor.month;
 };
 
+
+career.gainOneOf = function (state, rng, events, candidates) {
+addOneOf(state, rng, null, events, candidates);
+};
+
 Dopa.career = career;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 //# sourceURL=src/engine/career.js
@@ -3312,6 +4318,8 @@ Dopa.career = career;
 <script>
 /* ---- src/engine/engine.js ---- */
 'use strict';
+
+
 
 
 
@@ -3401,6 +4409,7 @@ policy: null,
 cursor: null,
 contest: null,
 champion: false,
+winYear: null,
 rest: 0,
 forks: 0,
 incidents: [],
@@ -3438,7 +4447,7 @@ return Dopa.career.actions(state);
 };
 
 
-const ACTION_FIELDS = ['key', 'judge', 'index'];
+const ACTION_FIELDS = ['key', 'judge', 'index', 'first'];
 function sameAction(allowed, action) {
 if (allowed.type !== action.type) return false;
 for (const f of ACTION_FIELDS) {
@@ -3571,7 +4580,10 @@ else if (action.type === 'commit') commit(state, events);
 else if (action.type === 'policy') K.policy(state, action, events);
 else if (action.type === 'choose') K.choose(state, action, events);
 else if (action.type === 'next') K.next(state, events);
-else if (action.type === 'perform') Dopa.contest.perform(state, events);
+else if (action.type === 'perform') {
+if (state.phase === 'stage') Dopa.contest.perform(state, events);
+else Dopa.final.perform(state, events);
+} else if (action.type === 'order') Dopa.final.order(state, action, events);
 else if (action.type === 'continue') K.continueYear(state, events);
 else if (action.type === 'finish') K.finish(state, events);
 else return reject(input, action, 'いまは出せない操作です');
@@ -3724,13 +4736,17 @@ gauges: gaugesView(state),
 judges: judgesView(state),
 actions: actionsView(state),
 
-checkpoint: state.phase === 'year' || state.phase === 'fork' || (state.phase === 'stage' && !!state.stage && !state.stage.performed),
+
+checkpoint: state.phase === 'year' || state.phase === 'fork' || (state.phase === 'stage' && !!state.stage && !state.stage.performed) || Dopa.final.checkpoint(state),
 gacha: gachaView(state),
 yearPlan: yearView(state),
 timeline: Dopa.career.timelineView(state),
 fork: Dopa.career.forkView(state),
 incident: Dopa.career.incidentView(state),
 stage: Dopa.contest.stageView(state),
+lineup: Dopa.final.lineupView(state),
+final: Dopa.final.finalView(state),
+vote: Dopa.final.voteView(state),
 yearEnd: Dopa.career.yearEndView(state),
 ending: Dopa.career.endingView(state),
 history: U().clone(state.history),
@@ -3745,10 +4761,8 @@ function prefsKnown(state, judge) {
 if (!state) return false;
 const p = C().judgePrefs;
 
-if (judge.revealed || judge.bond >= p.revealBond) return true;
 
-if (state.phase !== 'gacha' && state.combo) return state.combo.members.some((m) => m.traits.indexOf(p.revealTrait) >= 0);
-return false;
+return !!(judge.revealed || judge.bond >= p.revealBond);
 }
 
 function prefView(known, key, labelOf) {

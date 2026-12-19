@@ -8,7 +8,8 @@
 - 9.6節の見本の画面と名前は、PM が決めた（画面のタスクの完了条件と同じ）。局面の中身は T-415 で dev-engine が作る
 - T-401 で画面を title だけにし、T-411 で 0.1 のエンジン（型・札・1大会の流れ・0.1 の保存・sim・見本）を片付けた。T-411 のあとのエンジンは、結成ガチャから1年目の `year` に入るところまで（`Dopa.save`・`Dopa.sim`・`Dopa.presets` は T-415・T-416 で作る。それまでは名前空間がない）
 - T-412 で1年の流れ（方針・年表・1〜3回戦・分かれ道・事件・縁・持ち味の年の効き・接待）を足した。3回戦を通ったあとの準々決勝から先は T-413・T-414 で差し込む。それまでは年表の `next` で年末（仮）へ進み、10年目の年末と引退の事件のあとは、エンディング（仮）→ 結果（仮）で終わる（T-415 で作り直す）
-- T-413 でライバル40組（`src/engine/contest.js`、`Dopa.contest`）、準々決勝・準決勝・敗者復活戦の舞台（phase `stage`）、今年の審査員の発表、年末のニュースを足した。決勝はまだないので、準決勝で上位9組に入るか敗者復活戦を勝つと「決勝に進出」（到達 `final`）で年末へ進む（T-414 で決勝の顔ぶれを差し込む）
+- T-413 でライバル40組（`src/engine/contest.js`、`Dopa.contest`）、準々決勝・準決勝・敗者復活戦の舞台（phase `stage`）、今年の審査員の発表、年末のニュースを足した
+- T-414 で決勝の顔ぶれ（phase `lineup`）・決勝（`final`）・最終決戦（`vote`）・王者の年を足した（`src/engine/final.js`、`Dopa.final`）。準決勝で上位9組に入るか敗者復活戦を勝つと決勝の顔ぶれへ進む。10組すべてを企画書8節の同じ式で採点する（`Dopa.rules.finalScore`）。D-009 (4) でライバルの毎年の乱数をライバルごとの流れに分けた（3節。T-413 のライバルの値は変わった）。D-006 (2) で持ち味「場を読む」の明かしを決勝の顔ぶれからにした（7.2節）。D-009 (2) で二つ名の付き方を直した（7.4節）
 
 ## 1. 原則
 
@@ -38,6 +39,7 @@
 | `Dopa.rules` | 規則の小さな関数（地力、予選の点、決勝の点の式、事件の確率、見込み、エンディングの重み） | dev-engine |
 | `Dopa.career` | 1年の流れ（`src/engine/career.js`。T-412）。`Dopa.engine` の中から使う内部の名前空間で、画面は読まない | dev-engine |
 | `Dopa.contest` | ライバルと大会の舞台・今年の審査員の発表・年末のニュース（`src/engine/contest.js`。T-413）。`Dopa.engine` の中から使う内部の名前空間で、画面は読まない | dev-engine |
+| `Dopa.final` | 決勝の顔ぶれ・決勝・最終決戦（`src/engine/final.js`。T-414）。`Dopa.engine` の中から使う内部の名前空間で、画面は読まない（sim とテストは `breakdown`・`expectedTotal`・`resolveAll` を読む） | dev-engine |
 | `Dopa.engine` | 状態と操作、view、審査員の補足 | dev-engine |
 | `Dopa.save` | 保存の形（profile、続きから、v1 の引き継ぎ） | dev-engine |
 | `Dopa.sim` | 多数回の自動プレイ（`tools/sim.mjs` が使う） | dev-engine |
@@ -71,9 +73,16 @@ Dopa.engine.resultOf(state) -> result | null
 | 結成ガチャ | `stream(seed, 'gacha')` | `roll` のたびに続きから | `state.rng.gacha` | T-411 |
 | その年の自分の年表・分かれ道・事件 | `stream(seed, 'year', 年)` | `policy` で作り、止まるところまで続けて引く。分かれ道の `choose`・事件の `next` で続きから | `state.rng.year`（次の年の `policy` で作り直す） | T-412 |
 | はじめのライバル40組 | `stream(seed, 'rivals', 0)` | `commit` で1回だけ | 引いた結果を `state.rivals` に持つ（流れは残さない） | T-413 |
-| その年のライバル（事件・縁・大会の出来）と、年末のライバルの1年（伸び・新結成） | `stream(seed, 'rivals', 年)` | `policy` で作り、その年の分を全部引く。年末（`yearEnd` に入るとき）に続きから | `state.rng.rivals` | T-413 |
-| 自分の舞台の出来（準々決勝・準決勝・敗者復活戦） | `stream(seed, 'contest', 年)` | `policy` で作る。`perform` のたびに続きから | `state.rng.contest` | T-413（決勝・最終決戦は T-414 で決めて書く） |
+| その年のライバル1組（事件・縁・大会の出来） | `stream(seed, 'rivals', 年 + '/' + 組の id)`（例：`'3/r12'`） | `policy` で組ごとに作り、その組の分を全部引く | 引いた結果を `state.season`・`state.rivals` に持つ（流れは残さない） | T-414（D-009 (4)。T-413 は1本の流れ） |
+| 名前のない組の点 | `stream(seed, 'rivals', 年)` | `policy` で1回だけ | 引いた結果を `state.season.fillers` に持つ | T-414 |
+| 年末のライバル1組の伸び | `stream(seed, 'rivalGrow', 年 + '/' + 組の id)` | 年末（`yearEnd` に入るとき）に組ごとに1回 | 持たない | T-414（D-009 (4)） |
+| 年末の新結成の k 組目（0から） | `stream(seed, 'rivalNew', 結成の年 + '/' + k)` | 年末に1組ずつ | 持たない | T-414（D-009 (4)） |
+| ライバルの名前の並び | `stream(seed, 'names')` | 組を作るたびに同じ並びを作り直す（`shuffle` を1回） | 持たない | T-414（D-009 (4)） |
+| 自分の舞台の出来（準々決勝・準決勝・敗者復活戦・決勝・最終決戦）と、優勝の持ち味 | `stream(seed, 'contest', 年)` | `policy` で作る。`perform` のたびに続きから | `state.rng.contest` | T-413・T-414 |
 | 今年の審査員の発表 | `stream(seed, 'panel', 年)` | 発表のとき（準々決勝を通った `perform`、それ以外の年は年末）に1回だけ | 引いた結果を `state.panel` に持つ | T-413 |
+| 出番のくじ | `stream(seed, 'final', 年)` | `order`（自分が決勝に出た年）か年末（出ない年）に1回だけ | 引いた結果を `state.season.final.order` に持つ | T-414 |
+| 決勝・最終決戦の1組（ライバル・名前のない組） | `stream(seed, 'final', 年 + '/' + 組の id)` | その組が披露するとき。いつ作り直しても同じ値（続きを持たない） | 引いた結果を `state.season.final.scores`・`vote` に持つ | T-414 |
+| 決勝・最終決戦の自分の揺れ | `stream(seed, 'final', 年 + '/me')` | 自分が披露するとき（同じく作り直す） | 持たない | T-414 |
 | エンディング | `stream(seed, 'ending')` を予定 | — | — | T-415 で決めて書く |
 
 各流れの中で引く順（変えると、見本と基準画像が変わる。T-416 の合格で固める）：
@@ -86,15 +95,19 @@ Dopa.engine.resultOf(state) -> result | null
   - 予選の月（8〜10月）：出来のリール（`weighted`）
   - どの月も（休みの月と、敗退した予選の月を除く）、月の中身のあとに事件が起きるか（`chance(rules.incidentRate(...))`）→ 起きたら 重さ（`weighted`）→ 文（`int`）→ 炎上なら 赤の持ち味（`int`）→ 付く人（同じ数のとき `int(2)`）
   - 分かれ道を選んだとき（`choose`）：芸風の抽選の選択肢は 芸風（`int`。解放した芸風のうち今と違うもの）、持ち味が付く選択肢は 付く人（同じ数のとき `int(2)`）。そのあと、その月の事件の抽選から続ける
-- **はじめのライバル**（`commit`。T-413）：40組を並び順に、1組ずつ `newRival`（芸風 `weighted` → 伸びしろ `weighted`（同期は S・A の中から）→ 名前 上の語 `int` → 下の語 `int`（使った名前・自分の名前と重なったら、そこから順にずらした最初の空き。引く回数は2回で一定）→ 能力6つを config の順に（揺れ `between` → 上乗せ `between`）→ 破天荒（芸風の幅 `between` → 足し `between`）→ 人気 `between` → 持ち味の数 `weighted` → 持ち味ごとに（色 `weighted` → 持ち味 `int`））。結成2年目より上の組は、続けて（年数−1）回「縁を足す → 縁 −5 → 伸びる」（下の2つと同じ引き方）。並び順の i 番目は結成 (i mod 9)+1 年目で、0番目が同期
-- **その年のライバル**（`policy`。T-413）：(1) 事件：ライバルの並び順に、起きるか `chance`（毎月の確率 `rules.incidentRate`（通常のモード）を12か月分にしたもの）→ 重さ `weighted` → 文 `int`（同期の引退は炎上に読み替える）。(2) 縁：引退していない組を並び順に、人数 `weighted` → 1人ずつ審査員 `int`（まだ選んでいない人から）。(3) 大会：出られる組を並び順に、1回戦から出来 `weighted`（落ちたらそこまで）→ 準々決勝の出来 `weighted`。(4) 準々決勝を通った組を並び順に、準決勝の出来 → 敗者復活戦の出来 → 決勝（仮）の出来（どれも `weighted`）。(5) 名前のない組：30 −（準々決勝を通ったライバルの数）組ぶん、点 `between`。自分の操作で引く回数が変わらないので、ライバルの結果は自分の方針や舞台の結果によらない（テスト）
-- **年末のライバルの1年**（`yearEnd` に入るとき。'rivals' 年の続き。10年目は引かない）：卒業・優勝・引退の組を外し、残った組の縁 −5（引かない）→ 並び順に伸びる（能力6つを config の順に（伸び `between` → 芸風の重みの大きい能力なら足し `between`）→ 人気 `between` → 売れる `chance` →（当たれば）伸び `between` → 破天荒 `between`）→ 新結成 max(2, 40 − 残った数) 組を `newRival` で
-- **自分の舞台**（`perform`。T-413）：出来のリール `weighted` を1回（準々決勝・準決勝・敗者復活戦の順に、出たラウンドだけ）
+- **はじめのライバル**（`commit`。T-413、T-414 で名前の引き方を変えた）：40組を並び順に、1組ずつ `newRival`（芸風 `weighted` → 伸びしろ `weighted`（同期は S・A の中から）→ 能力6つを config の順に（揺れ `between` → 上乗せ `between`）→ 破天荒（芸風の幅 `between` → 足し `between`）→ 人気 `between` → 持ち味の数 `weighted` → 持ち味ごとに（色 `weighted` → 持ち味 `int`））。結成2年目より上の組は、続けて「伸びる → 縁を足す → 縁 −5」（`growYears`・`gainBonds`）。並び順の i 番目は結成 (i mod 9)+1 年目で、0番目が同期。id は `'r' + (i + 1)`
+- **ライバルの名前**（T-414。D-009 (4)）：上の語＋下の語の全部（600）から自分のコンビ名を除き、流れ `'names'` で `shuffle` した並びの、組を作った枠の番目の名前。枠は、はじめの組が i（0〜39）、結成 n 年目（n ≥ 2）に新しく結成した k 組目が `40 × (n − 1) + k`。枠ごとに決まるので、ライバルどうしでも自分とも重ならず、ほかの組が残る・外れるで名前がずれない（乱数は引かない。`rivalNames` は使った名前の記録で、重なりの確かめには使わない）
+- **その年のライバル1組**（`policy`。流れ `'rivals'` 年/組の id。T-414 で組ごとの流れに分けた）：ライバルの並び順に組ごとに、(1) 事件：起きるか `chance`（毎月の確率 `rules.incidentRate`（通常のモード）を12か月分にしたもの）→ 起きたら 重さ `weighted` → 文 `int`（同期の引退は炎上に読み替える）。(2) 縁：引退していなければ、人数 `weighted` → 1人ずつ審査員 `int`（まだ選んでいない人から）。(3) 大会：出られるなら、1回戦から出来 `weighted`（落ちたらそこまで）→ 準々決勝の出来 `weighted` →（準々決勝を通ったら）準決勝の出来 `weighted` → 敗者復活戦の出来 `weighted`。そのあと流れ `'rivals'` 年で (4) 名前のない組：30 −（準々決勝を通ったライバルの数）組ぶん、点 `between`。自分の操作で引く回数が変わらないので、ライバルの結果は自分の方針や舞台の結果によらない。組ごとの流れなので、ほかの組がいる・いない（自分の優勝で、優勝するはずだった組が残るなど）でも変わらない（テスト。D-009 (4)）
+- **年末のライバルの1年**（`yearEnd` に入るとき。10年目は引かない）：卒業・優勝・引退の組を外し、残った組の縁 −5（引かない）→ 並び順に組ごとの流れ `'rivalGrow'` 年/組の id で伸びる（能力6つを config の順に（伸び `between` → 芸風の重みの大きい能力なら足し `between`）→ 人気 `between` → 売れる `chance` →（当たれば）伸び `between` → 破天荒 `between`）→ 新結成 max(2, 40 − 残った数) 組を、k 組目（0から）ごとに流れ `'rivalNew'` 次の年/k で `newRival`。新しい組の id は `'r' + (結成の年 × 1000 + k + 1)`（例：3年目に結成した1組目は `r3001`。`config.rivals.idBlock`）
+- **自分の舞台**（`perform`。T-413・T-414）：出来のリール `weighted` を1回（準々決勝・準決勝・敗者復活戦・決勝・最終決戦の順に、出たラウンドだけ。決勝は1本目のネタ、最終決戦は2本目のネタの形）。最終決戦で優勝したら続けて 持ち味（青のうちコンビが持っていないもの）`int` → 付く人 `int(2)`（2人の持ち味の数が同じときだけ）
+- **出番のくじ**（T-414）：決勝の10組（`season.final.finalists` の並び）を `shuffle`
+- **決勝・最終決戦の1組**（ライバル・名前のない組。T-414）：勝負を1本目に出すか `chance`（破天荒 × `config.rivalGambleFirst`）→ 決勝の出来 `weighted`（1本目のネタの形）→ 揺れ `next` ×7（今年の審査員の並び）→ 最終決戦の出来 `weighted`（2本目のネタの形）→ 揺れ `next` ×7。最終決戦に残らない組も同じ数を引く（流れを作り直すので、引く回数は結果に効かない）
+- **決勝・最終決戦の自分の揺れ**（T-414）：揺れ `next` ×7（決勝）→ 揺れ `next` ×7（最終決戦）
 - **今年の審査員**（発表のとき。T-413）：前の年の顔ぶれがなければ 12人を `shuffle` して前から7人。あれば 入れ替わる人数 `weighted`（1か2）→ 抜ける人を1人ずつ `int`（前の年の7人から）→ 入る人を1人ずつ `int`（ほかの5人から）。並びは config の審査員の順
 
 ### create が返す state（T-411 の範囲）
 
-`{ v: 2, seed, mode, unlocked, phase: 'gacha', rng: { gacha }, gacha: { rolls, reels }, combo, abilities, chaos, popularity, yearStart, year, judges, panel, history, policy, cursor, contest, champion, rest, forks, incidents, timeline, stop, fork, incident, yearEnd, end, finished }`（`policy` から後ろは T-412 で足した1年の流れの持ち物。`rng.year` は `policy` で足す）。`create` はまだガチャを引かない（`combo` は null、`actions` は `roll` だけ）。画面は「結成する」で `create` → `roll` を続けて呼ぶ。中身の名前は画面が読まない（画面は `view` と `judgeBook` だけを読む）。
+`{ v: 2, seed, mode, unlocked, phase: 'gacha', rng: { gacha }, gacha: { rolls, reels }, combo, abilities, chaos, popularity, yearStart, year, judges, panel, history, policy, cursor, contest, champion, winYear, rest, forks, incidents, timeline, stop, fork, incident, yearEnd, end, finished, rivals, rivalSeq, rivalNames, season, stage, prevPanel, panelYear, panelChange }`（`winYear` は T-414）（`policy` から後ろは T-412 で足した1年の流れの持ち物。`rng.year` は `policy` で足す）。`create` はまだガチャを引かない（`combo` は null、`actions` は `roll` だけ）。画面は「結成する」で `create` → `roll` を続けて呼ぶ。中身の名前は画面が読まない（画面は `view` と `judgeBook` だけを読む）。
 
 - `combo`：`{ name, style, members: [{ role, look, traits }], look, stars }`（2人の見た目からコンビの見た目を決める。Q-11）
 - `judges`：12人ぶん `{ key, likeStyle, dislikeStyle（null あり）, likeAbility, bond, revealed, finals: [{ year, score }] }`
@@ -103,11 +116,12 @@ Dopa.engine.resultOf(state) -> result | null
 - `history`：年ごとの要約（7.1節の `history`）。年末と引退で1行ずつ足す
 - `policy`：今年の方針 `{ key, judge }`（`judge` は先輩と飲み歩くだけ。年のはじめは null）
 - `contest`：今年の大会 `{ status, round, reach }`。`status` は `pending`（エントリー前）／`entered`／`out`（敗退。`reach` に敗退したラウンドの key）／`qualified`（3回戦を通過）／`barred`（活動自粛で出られない）／`none`（王者の年）
-- `champion`：優勝したあとの王者の年か（立てるのは T-414。立っていると、その年は大会に出ず、8〜12月は王者の仕事の表。Q-07）
+- `champion`：優勝したか（T-414。最終決戦で優勝したときに立てる。立っていると、次の年から大会に出ず、7月に「王者は大会に出ない」、8〜12月は王者の仕事の表。Q-07）。`winYear`：優勝した年（なければ null。T-414）
 - `rest`：活動自粛の残りの月（年をまたいで持ち越す）
 - `cursor`：年表の続きの位置 `{ month, step, kind }`、`timeline`：今年の年表の行（7.3節）、`stop`：年表が止まった理由 `{ reason }`、`fork`：分かれ道 `{ key, judge, month }`、`incident`：事件の中身、`forks`・`incidents`：今年の分かれ道の数と事件の重さ
 - `yearEnd`・`end`・`finished`：年末のまとめ（仮）、終わり方 `{ reason, year, month }`（仮）、結果を閉じたか（T-415 で作り直す）
-- T-413 で足した持ち物（画面は読まない。`view` を読む）：`rivals`（いまいるライバル。1組は `{ id, name, style, growth, formed, abilities, chaos, popularity, traits, bonds, finals, lastFinal, runnerUp, revival, won, sync }`。`formed` は結成した年を自分の年の数え方で（自分の結成が1。結成何年目＝今の年 − formed + 1）、`bonds` は縁のある審査員だけの `{ key: 1〜100 }`、`finals` は決勝に出た回数、`lastFinal`・`runnerUp`・`revival`・`won` はそれぞれ最近の決勝・決勝（仮）の2位・敗者復活から上がった・優勝の年、`sync` は同期）、`rivalSeq`・`rivalNames`（id の通し番号と、このプレイで使った名前）、`season`（今年のライバルの事件・大会の出来と、準決勝・敗者復活戦・決勝（仮）の決まり、年末のニュース。年のはじめに片付ける）、`stage`（自分の舞台 `{ round, performed, result }`）、`prevPanel`・`panelYear`・`panelChange`（前の年の7人、発表した年、今年の入れ替わり `{ joined, left, at }`）。`contest` に `qf`・`sf`・`sfTier`・`revival`・`revivalTier`・`log`（自分の舞台の点と、年末に見せるラウンドの結果）を足し、`status` に `final`（決勝に進出）を足した。`out` の `reach` は `r1`〜`r3` に `qf`・`sf`・`revival` を足した
+- T-413 で足した持ち物（画面は読まない。`view` を読む）：`rivals`（いまいるライバル。1組は `{ id, name, style, growth, formed, abilities, chaos, popularity, traits, bonds, finals, lastFinal, runnerUp, revival, won, sync }`。`formed` は結成した年を自分の年の数え方で（自分の結成が1。結成何年目＝今の年 − formed + 1）、`bonds` は縁のある審査員だけの `{ key: 1〜100 }`、`finals` は決勝に出た回数、`lastFinal`・`runnerUp`・`revival`・`won` はそれぞれ最近の決勝・最終決戦の2位（T-414）・敗者復活から上がった・優勝の年、`sync` は同期。id は3節「はじめのライバル」「年末のライバルの1年」）、`rivalSeq`・`rivalNames`（作った組の数と、このプレイで使った名前）、`season`（今年のライバルの事件・大会の出来と、準決勝・敗者復活戦・決勝・最終決戦の決まり、年末のニュース。年のはじめに片付ける）、`stage`（自分の舞台 `{ round, performed, result }`）、`prevPanel`・`panelYear`・`panelChange`（前の年の7人、発表した年、今年の入れ替わり `{ joined, left, at }`）。`contest` に `qf`・`sf`・`sfTier`・`revival`・`revivalTier`・`log`（自分の舞台の点と、年末に見せるラウンドの結果）を足し、`status` に `final`（決勝に進出）を足した。`out` の `reach` は `r1`〜`r3` に `qf`・`sf`・`revival` を足した
+- T-414 で足した持ち物（画面は読まない）：`contest.finalRank`（決勝の自分の順位）・`contest.place`（`final` 決勝で4〜10位／`third`／`runnerUp`／`won`。最終決戦の前は null）。`season.final`：`{ finalists, revival, neta, order, shown, scores, ranking, top, vote, winner, runnerUp, third }`。`finalists` は決勝の10組（準決勝の上位9組を準決勝の順に＋敗者復活の1組）、`revival` は敗者復活の組の id（自分なら `'me'`）、`neta` は自分のネタの順 `{ first, second }`、`order` は出番の順（くじ）、`shown` は出番の順の前から披露した組の数、`scores` は組の id → `{ tier, neta, judges: [今年の審査員の並びの7人の点], total }`、`ranking` は10組が披露し終わったら `[{ id, total, rank }]`、`top` は上位3組、`vote` は最終決戦 `{ order, scores, votes: [{ judge, id }], counts: { id: 票 }, ranking: [{ id, votes, rank }], tie }`、`winner`・`runnerUp`・`third` は最終決戦の1〜3位（自分は `'me'`）。自分が決勝に出ない年は、年末（`yearEnd` に入るとき）に `Dopa.final.resolveAll` がライバルと名前のない組だけで決める（王者の年もライバルの大会は進む）
 
 ### create の options
 
@@ -132,9 +146,9 @@ Dopa.engine.resultOf(state) -> result | null
 | `fork` | 分かれ道 | `choose`（2〜3択の添字） | `fork` |
 | `incident` | 事件 | `next` | `incident` |
 | `stage` | 準々決勝・準決勝・敗者復活戦（T-413） | `perform`（披露の前）、`next`（披露のあと） | `stage` |
-| `lineup` | 決勝の顔ぶれ | `order`（1本目に出すネタ：鉄板／勝負） | `lineup` |
-| `final` | 決勝（出番のくじのあと） | `perform`、`next` | `final` |
-| `vote` | 最終決戦 | `perform`、`next` | `vote` |
+| `lineup` | 決勝の顔ぶれ（T-414） | `order`（1本目に出すネタ：鉄板／勝負） | `lineup` |
+| `final` | 決勝（出番のくじのあと。T-414） | `perform`、`next` | `final` |
+| `vote` | 最終決戦（T-414） | `perform`、`next` | `vote` |
 | `yearEnd` | 年末のまとめ | `continue`、`disband`（10年目と引退のあとはなく `next`） | `yearEnd` |
 | `ending` | その後の人生 | `next` | `ending` |
 | `result` | 結果 | `finish`（1回だけ） | `result` |
@@ -152,13 +166,23 @@ Dopa.engine.resultOf(state) -> result | null
 - **gacha（T-411）**：`create` の直後は `roll` だけ（ボタンの文字「結成する」）。1回以上引いたら `roll`（「引き直す」）と `commit`（「この2人でいく」。1回押しの主ボタン。Q-12）。`roll` は何度でも出せる。`commit` で `phase: 'year'`、`year: 1` に入る
 - **year（T-412）**：`actions` は方針の操作。先輩と飲み歩く以外の4つは1つずつ `{ type: 'policy', key }`、先輩と飲み歩くは審査員12人ぶん `{ type: 'policy', key: 'drink', judge }`（config の審査員の順）で、全部で16。どれも `apply` にそのまま渡せる。`view.actions` の policy には `primary` を付けない（札と審査員を選ぶのは UI の選びかけの状態で、選んだあとの決めるボタンを UI が主ボタンにする。文字は `view.yearPlan.decideLabel`「この方針でいく」）。先輩と飲み歩くの操作には `judgeDisplay` を足す
 - **timeline・incident・ending（T-412）**：`next` だけ（主ボタン）。**fork**：選択肢ごとに `{ type: 'choose', index }`（並びの最後が主ボタン。分かれ道の最後の選択肢は、いちばん安全なもの）。**yearEnd（仮）**：1〜9年目は `continue`（「次の年へ」）、10年目は `next`（「その後の人生へ」）。`disband` は T-415。**result（仮）**：`finish`（1回だけ。閉じたら `actions` は空）
-- **stage（T-413）**：準々決勝（11月、ボーダー58）→ 準決勝（12月、30組の順位で上位9組が決勝）→ 敗者復活戦（12月、準決勝の10〜20位の11組から1組）。どのラウンドも、披露の前は `perform`（「ネタを披露する」。主ボタン）だけ、披露のあとは `next` だけ。`next` の行き先と文字：準々決勝を通った →「準決勝へ」（準決勝の舞台）／準決勝で10〜20位 →「敗者復活戦へ」／それ以外（準々決勝・準決勝・敗者復活戦の敗退、準決勝で9位以内、敗者復活戦のあと）→「年末へ」（`yearEnd`。T-414 で、決勝に進出したら決勝の顔ぶれ `lineup` へ変える）
+- **stage（T-413）**：準々決勝（11月、ボーダー58）→ 準決勝（12月、30組の順位で上位9組が決勝）→ 敗者復活戦（12月、準決勝の10〜20位の11組から1組）。どのラウンドも、披露の前は `perform`（「ネタを披露する」。主ボタン）だけ、披露のあとは `next` だけ。`next` の行き先と文字：準々決勝を通った →「準決勝へ」（準決勝の舞台）／準決勝で10〜20位 →「敗者復活戦へ」／準決勝で9位以内・敗者復活戦で勝った →「決勝の顔ぶれへ」（`lineup`。T-414）／それ以外（準々決勝・準決勝・敗者復活戦の敗退）→「年末へ」（`yearEnd`）
   - 準々決勝の「通過」は、点がボーダー以上で、かつ準々決勝の点の上位30組（ライバルを含む）に入ったとき。ボーダー以上でも30組に入れなければ敗退（`result.cut` が true）
   - 予選＝ボーダーのあるラウンド（1〜3回戦と準々決勝）。予選だけの効き（見た目「強烈」の下の役、持ち味「影絵で分かる」、通好みの地力 +3）と、ネタ作りにこもるの「予選の出来 +1段」は準々決勝まで効く。準決勝・敗者復活戦は「予選と同じ式」（地力＋出来）だが予選だけの効きはなく、12月の効き（持ち味「息切れ」）が効く
   - 準決勝の顔ぶれ：準々決勝を通った組（ライバルと自分）を準々決勝の点の上位から30組。足りなければ名前のない組（`filler`）で埋める。準決勝の順位は準決勝の点の順（同じ点なら 準々決勝の点 → 自分 → ライバルの並び順）
   - 敗者復活戦：点＝敗者復活戦の出来の点＋投票（`round(人気 × 0.3 × 持ち味の倍率 ＋ 持ち味の足し)`。応援される人柄 ×1.5・+3、通好み ×0.5・−3）。いちばん上の1組が決勝へ（同じ点なら準決勝の順位が上の組）
   - 今年の審査員の発表（Q-21）：準々決勝を通ったら、その `perform` で（イベント `panelAnnounced`、`view.stage.panel`）。それ以外の年（予選・準々決勝で敗退、出場できない、王者の年）は年末に入るときに（`view.yearEnd.panel`）。年のはじめ（`continue`）で「発表前」に戻る
-- `checkpoint`（T-412・T-413）：`year`（年のはじめ）と `fork`（分かれ道）と、`stage` の披露の前（大会のラウンドの区切り）で true
+- **lineup・final・vote（T-414。企画書8節「決勝：10組がどう戦うか」・Q-02・Q-03）**：
+  - 決勝の顔ぶれ（`lineup`）：準決勝の上位9組と敗者復活の1組の10組。敗者復活の組は、自分でなければ「敗者復活の1組（決勝の当日に発表）」の枠にし、くじで呼ばれて披露するまで名前と id を出さない（自分が復活したら自分の行）。自分が準決勝で9位以内のときは、決勝の顔ぶれに入るときに敗者復活戦を決める（乱数は引かない。ライバルの出来は年のはじめに引いてある）。`actions` は `{ type: 'order', first: 'gamble' }`（「勝負を1本目に出す」）と `{ type: 'order', first: 'steady' }`（「鉄板を1本目に出す」。主ボタン）。もう1本は最終決戦用
+  - `order` で出番のくじ（1〜10番）を引き、自分より前の組が順に披露する（イベント `finalDrawn` → `finalScored` × 組の数）。phase は `final`。`final` の `actions` は、自分の披露の前は `perform`（「ネタを披露する」）、披露のあとは `next`
+  - `final` の `perform`：自分の出来のリール → 自分の7人の点 → 自分より後の組が順に披露 → 10組の順位（`finalScored` × 組の数 → `finalRanked`）。審査員ごとに、自分に付けた点を記録する（7.2節の `finals`）。今年の審査員7人の好みを明かす（企画書7節「その人が審査員の年に決勝に出る」。`prefsRevealed`）
+  - `final` の `next`：自分が上位3組なら「最終決戦へ」（`vote`。`voteOpened`）、それ以外は「年末へ」（最終決戦はライバルと名前のない組だけで決まる）
+  - `vote`：上位3組が決勝の順位の下から（3位 → 2位 → 1位）もう1本ずつ披露する（相手も出来のリール）。`perform`（「2本目を披露する」）で3組の7人の点と7票（審査員の並び順）を一度に出し（`votePerformed`）、自分が優勝したら `crowned`（と持ち味の `traitGained`）。`next`（「年末へ」）で年末へ
+  - **最終決戦の決まり**：審査員1人が1票を、その審査員の目での点（決勝と同じ式。出番の不利はない）がいちばん高い組に入れる。1人の審査員の中で点が並んだら、決勝の合計点が高い組、それも同じなら決勝の順位が上の組に入れる。**票が並んだら**（7票なので 3・3・1 のとき）、決勝の合計点が高い組、それも同じなら決勝の順位が上の組が優勝（`config.vote.tieBreak` = `['finalTotal', 'finalRank']`）。決勝の順位は合計点の高い順で、合計点が同じなら準決勝の順位が上の組が上（`config.final.tieBreak` = `'sfRank'`）
+  - 優勝したら `state.champion` を立てる（次の年から王者の年。Q-07）。持ち味（青）を1つ得る（Q-08 (2)）。ライバルの優勝した組は `won`（その年の年末に外れる）、最終決戦の2位のライバルは `runnerUp`（次の年の二つ名「前年の準優勝」）
+  - 持ち味「場を読む」：決勝の顔ぶれに入ったときに、12人全員の好みの明かした印を立てる（D-006 (2)。`prefsRevealed`。一度立てたら下ろさない）。出番の不利もなくなる
+- **王者の年（Q-07。T-414 で `state.champion` を立てた）**：ふつうの年と同じく方針を選ぶ。7月に「王者は大会に出ない」の行、8〜12月は王者の仕事の表（T-412）。大会の舞台・決勝には出ない。今年の審査員の発表は年末（Q-21）。ライバルの大会（予選から最終決戦まで）は年末に決まり、ニュースに出る
+- `checkpoint`（T-412・T-413・T-414）：`year`（年のはじめ）と `fork`（分かれ道）と、`stage` の披露の前（大会のラウンドの区切り）、`lineup`、`final` の自分の披露の前、`vote` の披露の前で true
 - 「続きから」で保存してよい区切り（年のはじめ、分かれ道、大会のラウンドの区切り。企画書12節）を `view.checkpoint` で示す（T-415）
 - ライバルの組の扱い：決勝・最終決戦で相手の組の点は、自分と**同じ式**で、エンジンが出す（UI は止まり方の演出だけ。T-414）
 
@@ -170,14 +194,14 @@ Dopa.engine.resultOf(state) -> result | null
 { type: 'policy', key: 'theater' }             // 今年の方針。key は config の方針の key
 { type: 'policy', key: 'drink', judge: 'gonda' }   // 先輩と飲み歩く（会に顔を出す審査員）
 { type: 'choose', index: 0 }                   // 分かれ道の選択
-{ type: 'order', first: 'steady' }             // 決勝の1本目（'steady' 鉄板 / 'gamble' 勝負）。もう1本は最終決戦用
-{ type: 'perform' }                            // 舞台・決勝・最終決戦でネタを披露（T-413：stage の披露の前だけ出せる）
+{ type: 'order', first: 'steady' }             // 決勝の1本目（'steady' 鉄板 / 'gamble' 勝負）。もう1本は最終決戦用（T-414）
+{ type: 'perform' }                            // 舞台・決勝・最終決戦でネタを披露（stage・final・vote の披露の前だけ出せる）
 { type: 'next' }                               // 進む
 { type: 'continue' } / { type: 'disband' }     // 年末：続ける／解散する
 { type: 'finish' }                             // 結果を閉じる
 ```
 
-- T-412：`apply` は、`actions(state)` の1つと type・`key`・`judge`・`index` がそろう操作だけを受け付ける（`confirm`・`label`・`primary` は読まない）。方針の形が違うときの `reason`：知らない方針「知らない方針です」、先輩と飲み歩くで審査員がない・知らない審査員「先輩と飲み歩くは、会に顔を出す審査員を1人選んでください」、ほかの方針に審査員を添えた「審査員を選ぶのは「先輩と飲み歩く」だけです」。分かれ道にない選択肢は「その選択肢はありません」
+- T-412：`apply` は、`actions(state)` の1つと type・`key`・`judge`・`index`・`first`（T-414）がそろう操作だけを受け付ける（`confirm`・`label`・`primary` は読まない）。方針の形が違うときの `reason`：知らない方針「知らない方針です」、先輩と飲み歩くで審査員がない・知らない審査員「先輩と飲み歩くは、会に顔を出す審査員を1人選んでください」、ほかの方針に審査員を添えた「審査員を選ぶのは「先輩と飲み歩く」だけです」。分かれ道にない選択肢は「その選択肢はありません」
 
 key の名前（T-411 で config に決めた。`config.js` の表の並び順）：
 
@@ -189,6 +213,8 @@ key の名前（T-411 で config に決めた。`config.js` の表の並び順�
 | 持ち味・青 | `goodwill`（好感度の盾）、`tightrope`（綱渡り上手）、`self_mock`（自分から落とす）、`flash`（一閃ツッコミ）、`leadoff`（一番手でも平気）、`silhouette`（影絵で分かる）、`soft_tough`（こわもて優しい）、`swap`（入れ替わり） |
 | 持ち味・赤 | `tinder`（火種持ち）、`night_post`（深夜の投稿癖）、`divisive`（賛否両論）、`niche`（通好み）、`too_pretty`（顔が良すぎる）、`short_breath`（息切れ） |
 | 持ち味の色 `config.traitColors` | `gold`（金）、`blue`（青）、`red`（赤） |
+| ネタ `config.neta`（T-414） | `steady`（鉄板）、`gamble`（勝負） |
+| 前評判の印 `config.final.marks`（T-414） | `favorite`（◎ 本命）、`rival`（○ 対抗）、`dark`（▲ 穴）。無印は `markKey` が null |
 | 方針 `config.policies` | `theater`（劇場で叩き上げ）、`writing`（ネタ作りにこもる）、`tv`（テレビで売る）、`underground`（地下ライブで尖る）、`drink`（先輩と飲み歩く。`judge` を添える） |
 | 審査員 `config.judges` | `gonda`（権田 鉄心）、`makabe`（真壁 論）、`onimaru`（鬼丸 しぶき）、`yunohana`（湯ノ花 ぬくみ）、`hayase`（早瀬 キララ）、`daimon`（大門 寿一）、`nomita`（鑿田 匠）、`fudesaka`（筆坂 ペン太）、`tomoshibi`（灯 もぎり）、`makuai`（幕間 ゆらぎ）、`kamenoya`（亀の家 長寿）、`anizaki`（兄崎 ハジメ） |
 | 役 `config.roles` | `boke`（ボケ）、`tsukkomi`（ツッコミ） |
@@ -255,6 +281,18 @@ T-413 で決めたイベント（起きた順に並ぶ）：
 
 `yearEnded` の中身は T-412 のまま（ニュースと発表は別のイベントにした）。
 
+T-414 で決めたイベント（起きた順に並ぶ。`prefsRevealed`・`traitGained`・`traitLost` は T-412 と同じ形で、決勝の顔ぶれ（場を読む）・決勝の披露（今年の審査員7人）・優勝の持ち味でも出る）：
+
+| type | いつ | 中身 |
+| --- | --- | --- |
+| `lineupOpened` | 決勝の顔ぶれに入った（舞台の `next`） | `lineup`（7.4節の `view.lineup` と同じ形） |
+| `finalDrawn` | `order`（出番のくじ） | `neta`（`{ first, second }`。それぞれ `{ key, label, note }`）、`order`（10組の出番の順。7.4節の `view.final.order` の形で、まだ誰も披露していない） |
+| `finalScored` | 1組が決勝で披露した（`order` で自分より前の組、`perform` で自分と後の組） | `entry`（その組の `view.final.order` の1行。披露したあと。敗者復活の組ならここで名前が出て `revealedText`「◯◯が、敗者復活から決勝へ」が付く）、`standings`（その時点の暫定の上位3組）。自分の行だけ `perform`（出来のリールの役 `{ key, label, delta }`）と `reveals`（好みが分かった審査員 `[{ judge, judgeDisplay, text }]`）が付く |
+| `finalRanked` | `perform` で10組が披露し終わった | `result`（7.4節の `view.final.result`） |
+| `voteOpened` | `final` の `next`（自分が上位3組） | `vote`（7.4節の `view.vote`。披露の前） |
+| `votePerformed` | `vote` の `perform` | `perform`（自分の2本目の出来の役）、`vote`（7.4節の `view.vote`。披露のあと） |
+| `crowned` | 自分が優勝した（`votePerformed` のあと） | `year`、`name`（コンビ名）、`text`（「◯◯が優勝」） |
+
 ## 7. view（画面が読む形）（骨組み）
 
 ### 7.1 上の段
@@ -283,14 +321,15 @@ T-411 で決めた名前（gacha と year のはじめの範囲。ほかの phas
 | `gauges` | 引く前は null。`{ chaos: { label, value, band, bandLabel, incidentRate, incidentText, dangerNear, dangerText }, popularity: { label, value }, look: { key, label } }`。`incidentText` は毎月の事件の確率の％の文字列（D-006 (1)：1%未満は小数2桁、1%以上は小数1桁、末尾の0は付けない。「0.25%」「0.5%」「6%」「10.5%」。接待は半分。丸めは四捨五入で、ちょうど半分は上へ（8.25%→「8.3%」、10.05%→「10.1%」。浮動小数のずれは `config.percent.guardDigits` の桁で整数にそろえて消す。D-007 (3)））。T-412 から、`incidentRate` には持ち味（綱渡り上手は半分、火種持ちは帯の確率が低くても下限）と、年表の途中（`timeline`・`fork`・`incident`）なら今年の方針（地下ライブで尖る・先輩と飲み歩くは上がる）の効きが入る。`dangerNear` は破天荒が `config.gauges.chaos.warnAt`（70）以上で80未満のとき true、`dangerText` は「危険水域が近い」（そうでなければ null） |
 | `judges` | 12人 `[{ key, name, title, display, bond, panel, panelLabel }]`。`panel` は `'before'`（発表前）／`'in'`（今年の審査員）／`'out'` |
 | `actions` | `actions(state)` の操作に `label`（ボタンの文字）と `primary`（主ボタン）を足したもの。2回押しは `confirm: true`。year の policy は `primary` が付かず、先輩と飲み歩くには `judgeDisplay` が付く（4節） |
-| `checkpoint` | `year`（年のはじめ）と `fork`（分かれ道）と、`stage` の披露の前（大会のラウンドの区切り。T-413）で true（決勝の区切りは T-414） |
+| `checkpoint` | `year`（年のはじめ）と `fork`（分かれ道）と、`stage` の披露の前（大会のラウンドの区切り。T-413）、`lineup`、`final` の自分の披露の前、`vote` の披露の前（T-414）で true |
 | `gacha` | phase が `gacha` のときだけ。`{ rolls, reels }`。`reels` は引く前は null、引いたあとは `{ style: { index, items }, upper: { index, items }, lower: { index, items } }`（`items` はリールに並べる文字の配列、`index` は止まる位置） |
 | `yearPlan` | phase が `year` のときだけ（`year` は年の数に使うので、方針の札はこの名前）。`{ policies: [{ key, label, growsText, gaugeText, costText, needsJudge }], decideLabel, outlook, contestText, lastYear, warning }`。`decideLabel`：決めるボタンの文字「この方針でいく」。`outlook`：今の能力のままで3回戦まで通る見込み `{ key: 'high'/'even'/'hard', label: '高い'/'五分'/'厳しい', text: '3回戦まで通る見込み：高い' }`（Q-18。方針ごとには出さない。王者の年は null）。`contestText`：王者の年は「今年は大会に出ない」、ほかは null。`lastYear`：去年の `history` の1行（1年目は null）。`warning`：破天荒が70〜79で `{ level: 'near', text }`（「危険水域が近い。破天荒が80以上になると、引退の事件が起きうる」。80 は `config.gauges.chaos.retireFrom`。D-007 (3)）、80以上で `{ level: 'danger', text }`、ほかは null |
-| `history` | 年ごとの要約の配列（年末と引退で1行ずつ足す。Q-20：「これまでの年表」で読み返す）。1行は `{ year, yearLabel, policy, policyLabel, judge, judgeDisplay, reach, reachLabel, forks, incidents, highlights }`。`reach` は `r1`・`r2`・`r3`（その回戦で敗退）／`qf`「準々決勝で敗退」／`sf`「準決勝で敗退」／`revival`「敗者復活戦で敗退」／`final`「決勝に進出」（T-413。決勝の中の到達は T-414 で足す）／`qualified`（3回戦を通過。T-413 からは年末の到達には出ない。準々決勝の舞台へ進むため）／`barred`（活動自粛で出場できず）／`champion`（王者の年）／`retired`（事件で引退）。`incidents` はその年の事件の重さの key、`highlights` は大当たり・事件・芸風の変化・持ち味を得たことの短い文 |
+| `history` | 年ごとの要約の配列（年末と引退で1行ずつ足す。Q-20：「これまでの年表」で読み返す）。1行は `{ year, yearLabel, policy, policyLabel, judge, judgeDisplay, reach, reachLabel, forks, incidents, highlights }`。`reach` は `r1`・`r2`・`r3`（その回戦で敗退）／`qf`「準々決勝で敗退」／`sf`「準決勝で敗退」／`revival`「敗者復活戦で敗退」／`final`「決勝に進出」（決勝で4〜10位）／`third`「最終決戦で3位」／`runnerUp`「準優勝」／`won`「優勝」（T-414）／`qualified`（3回戦を通過。T-413 からは年末の到達には出ない。準々決勝の舞台へ進むため）／`barred`（活動自粛で出場できず）／`champion`（王者の年）／`retired`（事件で引退）。`incidents` はその年の事件の重さの key、`highlights` は大当たり・事件・芸風の変化・持ち味を得たことの短い文 |
 | `timeline` | phase が `timeline`・`fork`・`incident` のときだけ。`{ year, yearLabel, policy: { key, label, judge, judgeDisplay }, rows, stop }`。`rows` は今年の行（7.3節）、`stop` は phase が `timeline` のときだけ `{ reason, label }`（`miss`「予選で敗退」／`qualified`「3回戦を通過」／`yearDone`「1年が終わった」） |
 | `fork`・`incident` | その phase のときだけ（7.4節） |
-| `yearEnd` | phase が `yearEnd` のときだけ（T-414・T-415 で足す）。`{ year, yearLabel, reach, reachLabel, bonds, last, rounds, news, panel, panelLabel }`。`bonds` は年末の縁の −5 の変化、`last` は10年目か。T-413：`rounds` は今年の自分のラウンドの結果 `[{ round, roundLabel, score, resultLabel, detail }]`（1〜3回戦と舞台。出た順。`detail` は「ボーダー 58点」「15位」）、`news` は年末のニュース3〜5行 `[{ key, text, rival }]`（`key` は `winner` 優勝／`sync` 同期の決勝／`flame` 活動自粛／`retire` 引退／`graduate` 卒業／`revival` 敗者復活から決勝／`firstFinal` 初の決勝／`formed` 新結成／`finalist` そのほかの決勝の組。`rival` は名前を出した組の id か null。事件の中身はぼかす：企画書13節）、`panel` は年末に今年の審査員を発表した年だけ発表の形（7.4節）、ほかは null。`panelLabel` は「今年の審査員」 |
+| `yearEnd` | phase が `yearEnd` のときだけ（T-414・T-415 で足す）。`{ year, yearLabel, reach, reachLabel, bonds, last, rounds, news, panel, panelLabel }`。`bonds` は年末の縁の −5 の変化、`last` は10年目か。T-413：`rounds` は今年の自分のラウンドの結果 `[{ round, roundLabel, score, resultLabel, detail }]`（1〜3回戦と舞台。出た順。`detail` は「ボーダー 58点」「15位」）、`news` は年末のニュース3〜5行 `[{ key, text, rival }]`（`key` は `winner` 優勝／`sync` 同期の決勝／`flame` 活動自粛／`retire` 引退／`graduate` 卒業／`revival` 敗者復活から決勝／`firstFinal` 初の決勝／`formed` 新結成／`finalist` そのほかの決勝の組。`rival` は名前を出した組の id か null。事件の中身はぼかす：企画書13節）、`panel` は年末に今年の審査員を発表した年だけ発表の形（7.4節）、ほかは null。`panelLabel` は「今年の審査員」。T-414：`rounds` に決勝（`final`。`score` は7人の合計、`detail`「4位」、`resultLabel`「最終決戦に進出」／「決勝4位」）と最終決戦（`vote`。`score` は票の数、`detail`「3票」、`resultLabel`「優勝」／「準優勝」／「最終決戦で3位」）が続く。`news` の行に `me`（自分の行か。自分が優勝した年の `winner` の行だけ true で、`rival` は null）を足した。自分が優勝した年は `winner` の行が自分の優勝（「◯◯が、初の決勝で優勝」）。`final`：自分が決勝に出た年だけ `{ rank, rankLabel, total, place, placeLabel, votes, winner: { id, me, name } }`（`place` は `final`／`third`／`runnerUp`／`won`、`votes` は最終決戦の自分の票（出ていなければ null））、ほかの年は null |
 | `stage` | phase が `stage` のときだけ（T-413。7.4節） |
+| `lineup`・`final`・`vote` | その phase のときだけ（T-414。7.4節）。ほかは null |
 | `ending` | phase が `ending`・`result` のときだけ（仮。T-415 で作り直す）。`{ reason, reasonLabel, year, provisional: true }`（`full`「10年の満了」／`retire`「事件で引退」） |
 
 ### 7.2 審査員の補足（judgeCard）
@@ -311,12 +350,12 @@ judgeCard の名前（T-411 で決めた。`judgeBook` は config の審査員�
 | `key`・`name`・`kana`・`title`・`display`・`about` | 企画書7節の表のまま。`display` は「権田 鉄心（重鎮）」 |
 | `stance` | `{ key, label, note }`（品格／ふつう／型破り。`note` は「破天荒が高いと減点」など） |
 | `scoring` | `{ keys, label }`（`label` は「辛め・ばらつき大」のように「・」でつないだ文字） |
-| `prefsKnown` | 好みが明かされているか：明かした印 `state.judges[i].revealed` が立っている（縁が `config.judgePrefs.revealBond`（30）以上になったときに立てる（T-412）。その人が審査員の年に決勝に出たときも立てる（T-414））／縁が今 30 以上／結成したコンビ（2人のどちらか）が持ち味「場を読む」を持つ。**印は一度立てたら下ろさないので、あとで縁が30を割っても「？」に戻らない**（D-007 (2)）。ガチャの途中と `judgeBook(null)` では false |
+| `prefsKnown` | 好みが明かされているか：明かした印 `state.judges[i].revealed` が立っている／縁が今 30 以上。印を立てるのは、縁が `config.judgePrefs.revealBond`（30）以上になったとき（T-412）、その人が審査員の年に自分が決勝で披露したとき（T-414）、持ち味「場を読む」を持つコンビが決勝の顔ぶれに入ったとき（12人全員。D-006 (2)。T-414。**持っているだけでは明かさない**）。**印は一度立てたら下ろさないので、あとで縁が30を割っても「？」に戻らない**（D-007 (2)）。ガチャの途中と `judgeBook(null)` では false |
 | `likeStyle`・`dislikeStyle`・`likeAbility` | `{ known, key, label }`。分からなければ `{ known: false, key: null, label: '？' }`。苦手な芸風がない人は、分かったら `{ known: true, key: null, label: 'なし' }` |
 | `hint` | 分かっていないときの「縁が30以上になる／その人が審査員の年に決勝に出る／持ち味「場を読む」で分かる」。分かっていれば null |
 | `bond`・`bondMax` | 縁（0〜100）と上限（100） |
 | `panel`・`panelLabel` | `'before'`「発表前」／`'in'`「今年の審査員」／`'out'`「今年は審査員ではない」 |
-| `finals` | `[{ year, yearLabel, score }]`（決勝で自分に付けた点。T-414 で積む） |
+| `finals` | `[{ year, yearLabel, score }]`（決勝（10組の披露）で自分に付けた点。自分が決勝で披露したときに、今年の審査員7人に1つずつ積む。最終決戦の点は積まない。T-414） |
 
 `judgeBook(null)`（プレイの外の名簿）は、好みが全部「？」とヒント、縁0、「発表前」、`finals` は空。
 
@@ -356,9 +395,9 @@ judgeCard の名前（T-411 で決めた。`judgeBook` は config の審査員�
 | `fork` | 文（部品の形）、2〜3の選択肢と、それぞれの増減の目安（T-412 で埋めた。下の表） | T-412 |
 | `incident` | 重さ、文、増減、休む月、大会に出られるか（T-412 で埋めた。下の表） | T-412 |
 | `stage` | ラウンド（準々決勝・準決勝・敗者復活戦）、披露の前の見込み、披露のあとの点・ボーダーか順位・差・通過か。準決勝の順位表、敗者復活の投票、今年の審査員の発表（T-413 で埋めた。下の表） | T-413 |
-| `lineup` | 10組の一覧（前評判、コンビ名、芸風、結成何年目、決勝何回目、二つ名、自分の印）、今年の審査員7人（好み、縁）、ネタ2本の説明 | T-414 |
-| `final` | 出番順の10組（披露したか、7人の点、合計、順位）、暫定の上位3組、自分の点（7人）、「あと◯点」 | T-414 |
-| `vote` | 3組、7票（1票ずつ開く順）、票の数、優勝 | T-414 |
+| `lineup` | 10組の一覧（前評判、コンビ名、芸風、結成何年目、決勝何回目、二つ名、自分の印）、今年の審査員7人（好み、縁）、ネタ2本の説明（T-414 で埋めた。下の表） | T-414 |
+| `final` | 出番順の10組（披露したか、7人の点、合計、順位）、暫定の上位3組、自分の点（7人）、「あと◯点」（T-414 で埋めた。下の表） | T-414 |
+| `vote` | 3組、7票（1票ずつ開く順）、票の数、優勝（T-414 で埋めた。下の表） | T-414 |
 | `yearEnd` | 自分の到達、ライバルのニュース、縁の変化、続ける／解散（王者の年の知らせ、10年目はエンディングへ） | T-413・T-414・T-415 |
 | `ending` | エンディングの題名、その後の人生の3〜4行、10年の年表の要約 | T-415 |
 | `result` | 実績（何年目で優勝、なければ最高の到達、決勝の回数、終わり方、称号）、コピーの文面（URL・ハッシュタグなし）、新しく解放した芸風、新しく見たエンディング・持ち味 | T-415 |
@@ -374,7 +413,28 @@ judgeCard の名前（T-411 で決めた。`judgeBook` は config の審査員�
 
 今年の審査員の発表の形（`view.stage.panel`・`view.yearEnd.panel`・`panelAnnounced` の `panel`。T-413）：`{ year, yearLabel, title, text, at, judges, joined, left }`。`title` は「今年の審査員」、`text` は「今年の審査員7人が発表された」、`at` は `stage`／`yearEnd`。`judges` は7人（config の審査員の順）`[{ key, name, title, display, bond, isNew, newLabel, prefsKnown, likeStyle, dislikeStyle, likeAbility }]`（好みは 7.2節の judgeCard と同じ形で、分かっていなければ「？」。`isNew` は前の年から入れ替わって入った人、`newLabel` は「新しく入った」か null）。`joined`・`left` は入った人・外れた人 `[{ key, display }]`（1年目は空）。発表のあと、`view.judges` と judgeCard の `panel` は `in`／`out` になる
 
-二つ名（`nickname`。企画書9節の表の上から見て最初に当てはまる1つ）：`runner_up` 前年の準優勝（去年の決勝（仮）で2位。T-414 で最終決戦の2位に）／`regular` 決勝の常連（決勝に3回以上）／`first_final` 初の決勝（今年の決勝が初めて）／`last_year` 最後の年（結成10年目）／`sync` 同期の宿敵／`tv_star` テレビの人気者（人気80以上）／`monster` 地下の怪物（破天荒70以上で人気40未満）／`craftsman` 劇場の職人（構成とツッコミが70以上）／`revival` 敗者復活から（今年、敗者復活戦から決勝へ）。T-414 の決勝の顔ぶれでも同じものを使う
+二つ名（`nickname`。企画書9節の表の9つ）：`runner_up` 前年の準優勝（去年の最終決戦で2位）／`regular` 決勝の常連（決勝に3回以上）／`first_final` 初の決勝（今年の決勝が初めて）／`last_year` 最後の年（結成10年目）／`sync` 同期の宿敵／`tv_star` テレビの人気者（人気80以上）／`monster` 地下の怪物（破天荒70以上で人気40未満）／`craftsman` 劇場の職人（構成とツッコミが70以上で、しかもその2つがその組のいちばん得意な2つ＝ほかの4つの能力より低くない。D-009 (2)。T-414）／`revival` 敗者復活から（今年、敗者復活戦から決勝へ）。当てはまるものが2つ以上なら、`config.nicknamePriority` の順（`runner_up` → `revival` → `last_year` → `sync` → `tv_star` → `monster` → `craftsman` → `regular` → `first_final`）で最初の1つ（D-009 (2)。T-414。決勝の顔ぶれには「決勝」の列（初／◯回目）があるので、回数で決まる2つをいちばん後ろにした。T-413 は表の上から）。舞台の顔ぶれと決勝の顔ぶれで同じものを使う
+
+`view.lineup`（T-414。phase `lineup` のときだけ）：`{ year, yearLabel, title, text, entries, judges, neta }`。
+- `title`「決勝の顔ぶれ」、`text`「10組が決勝に進んだ。1本目に出すネタを選ぶ（もう1本は最終決戦用）」
+- `entries`：10組。前評判の目安の高い順（印の順）で、敗者復活の枠（自分でないとき）がいちばん後ろ。組の形は 7.4節の `view.stage` の組の形（`id, me, filler, name, style, styleLabel, yearN, yearLabel, nickname, nicknameLabel`）に `finals`（決勝の回数。今年を含む）・`finalsLabel`（「初」「3回目」）・`sfRank`（準決勝の順位）・`revival`（敗者復活の組か）・`meLabel`（自分の行は「（自分）」、ほかは null）・`hidden`（false）・`note`（null）・`mark`（「◎」「○」「▲」か空の文字）・`markKey`（`favorite`／`rival`／`dark`／null）・`markLabel`（「本命」「対抗」「穴」か null）を足したもの。敗者復活の枠は `{ id: null, hidden: true, name: '敗者復活の1組', note: '決勝の当日に発表', revival: true, mark: '', markKey: null, ... }`（ほかの名前は null）
+- 前評判の印（企画書9節）：今年の審査員7人の目での、出来・揺れ・出番を除いた決勝の点（式の残り）の合計を目安に、上から ◎1組・○2組・▲2組、ほかは無印（`config.final.marks`）。敗者復活の枠には付けない。乱数は引かない
+- `judges`：今年の審査員7人（config の順）`[{ key, name, title, display, bond, prefsKnown, likeStyle, dislikeStyle, likeAbility }]`（好みは 7.2節の judgeCard と同じ形。`bond` は自分との縁）
+- `neta`：`[{ key, label, note }]`（`steady`「鉄板」・`gamble`「勝負」。`note` は短い説明）
+
+`view.final`（T-414。phase `final` のときだけ）：`{ year, yearLabel, neta, judges, order, shown, size, standings, me, result }`。
+- `neta`：`{ first, second }`（自分のネタの順。それぞれ `{ key, label, note }`）、`judges`：今年の審査員7人 `[{ key, display }]`（点の並びと同じ順）
+- `order`：出番の順の10行。組の形（`view.lineup` の組の形から印を除いたもの）に `slot`（1〜10）・`slotLabel`（「3番」）・`performed`・`perform`（出来の役 `{ key, label, delta }`。披露の前は null）・`scores`（`[{ judge, judgeDisplay, score }]` の7人。披露の前は null）・`total`（披露の前は null）・`rank`（披露した組の中の暫定の順位。披露の前は null）・`inTop`（暫定の上位3組か）。**披露の前の組の点は出さない**。敗者復活の組は、自分でなければ披露するまで `hidden: true` の枠（`id` は null）
+- `shown`：披露した組の数（出番の順の前から）、`size`：10
+- `standings`：暫定の上位3組 `[{ id, me, name, total, rank, rankLabel }]`（`rankLabel`「暫定1位」）
+- `me`：`{ slot, slotLabel, performed, perform, scores, total, rank, inTop, gapText }`。`gapText` は、披露の前は「暫定3位の点 612点」（披露した組が3組に満たなければ null）、披露のあとは「暫定3位以内」か「暫定3位まで あと12点」
+- `result`：10組が披露し終わったら `{ ranking, top, meRank, meRankLabel, toVote, resultLabel }`（`ranking` は10組の組の形に `total`・`rank`・`rankLabel`・`top`。`resultLabel`「最終決戦に進出」／「決勝4位」）、その前は null
+
+`view.vote`（T-414。phase `vote` のときだけ）：`{ year, yearLabel, title, neta, judges, groups, performed, votes, winner, tie, resultText, me }`。
+- `title`「最終決戦」、`neta`：自分の2本目のネタ `{ key, label, note }`、`judges`：今年の審査員7人 `[{ key, display }]`
+- `groups`：披露の順（決勝の3位 → 2位 → 1位）の3組。組の形に `finalTotal`（決勝の合計点）・`finalRank`・`performed`・`perform`・`scores`（7人の点。この点で票が決まる）・`total`・`votes`・`votesLabel`（「3票」）・`place`（最終決戦の順位）。披露の前は `perform` から後ろが null
+- `votes`：披露のあと、審査員の並び順の7票 `[{ judge, judgeDisplay, id, me, name }]`（この順に1票ずつ開く）。披露の前は null
+- `winner`：`{ id, me, name }`、`tie`：票が並んで決まりで決めたか、`resultText`「◯◯が優勝」／「票が並び、決勝の点の高い◯◯が優勝」、`me`：`{ place, placeLabel, votes, votesLabel }`（`place` は `won`「優勝」／`runnerUp`「準優勝」／`third`「3位」）。披露の前はどれも null（`tie` は false）
 
 `view.incident`（T-412）：`{ key, label, month, monthLabel, text, deltas, traits, rateText, rest, contest, retire }`。`key` は `small`（小さなボヤ）／`flame`（炎上・活動自粛）／`retire`（引退）、`text` は文の部品（中身はぼかす。企画書13節）、`deltas`・`traits` は7.3節と同じ形、`rateText` はその月の事件の確率（％の文字列）、`rest` は炎上のとき `{ months: [5, 6, 7], text: '5月・6月・7月は休む' }`（ほかは null）、`contest` は `{ barred, text }`（`text`：「今年の大会には出られない」／「今年の大会には出られる」／「今年の大会は終わっている」。引退と王者の年は null）、`retire` は引退か（`next` の文字が「その後の人生へ」になる）。
 

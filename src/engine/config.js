@@ -11,7 +11,9 @@
 // T-411 で置いたのは土台（能力・ゲージ・芸風・持ち味・審査員・方針・結成ガチャ）。
 // T-412 で1年の流れ（年表・月の出来事の表・予選の1〜3回戦・出来のリール・見込み・持ち味の効き・分かれ道・事件・確率の見せ方）を足した。
 // 「（仮）」「仮・T-412」と書いたものは、企画書に数がなく T-412 で dev-engine が置いた値（T-416 で測って動かす）。
-// 大会とライバル（T-413・T-414）、エンディング・称号・保存（T-415）の表は、そのタスクで足す。
+// T-413 で大会の舞台とライバル、T-414 で決勝・最終決戦（決勝の点の式・ネタ・前評判・最終決戦の票）を足した。
+// 「仮・T-414」と書いたものは、企画書に数がなく T-414 で dev-engine が置いた値（T-416 で測って動かす）。
+// エンディング・称号・保存（T-415）の表は、そのタスクで足す。
 //
 // モジュールではなく普通のスクリプト。globalThis.Dopa に登録する（docs/dev-plan.md 8節）。
 
@@ -402,9 +404,9 @@
     // 応援される人柄：縁が1.5倍で貯まる（増えるときだけ）。敗者復活戦の投票に強い（投票の点に voteMult を掛け、voteBonus を足す。仮・T-413）
     beloved: { bondMult: 1.5, voteMult: 1.5, voteBonus: 3 },
     word_demon: { growMult: { boke: 1.5 } }, // 言葉の鬼：ボケの伸びが1.5倍
-    flash: { growMult: { tsukkomi: 1.5 } }, // 一閃ツッコミ：ツッコミの伸びが1.5倍（決勝の +1 は T-414）
+    flash: { growMult: { tsukkomi: 1.5 }, finalBonus: 1 }, // 一閃ツッコミ：ツッコミの伸びが1.5倍。決勝（と最終決戦）で全員から +1（T-414）
     soft_tough: { tvPopularityMult: 2 }, // こわもて優しい：テレビの仕事で人気が2倍伸びる
-    too_pretty: { popularityMult: 1.5 }, // 顔が良すぎる：人気の伸び +50%（決勝の −1 は T-414）
+    too_pretty: { popularityMult: 1.5, finalBonus: -1 }, // 顔が良すぎる：人気の伸び +50%。決勝（と最終決戦）で全員から −1（T-414）
     goodwill: { keepTop: true }, // 好感度の盾：優等生の帯でも、出来のリールの上の役が減らない
     silhouette: { prelimFlopMult: 0 }, // 影絵で分かる：予選の出来で「すべった」が出ない
     // 通好み：予選の地力 +3（1〜3回戦と準々決勝。T-413 で「予選」＝ボーダーのあるラウンドと決めた）。
@@ -415,19 +417,24 @@
     // 理屈抜き：演技と圧が、地力に1.5倍で効く（T-413）。地力の重み付きの平均で、その能力の値を powerMult 倍にして足す
     // （割る数＝重みの合計は変えない。演技と圧が高いほど地力が上がる）
     raw_power: { powerMult: { acting: 1.5, presence: 1.5 } },
+    // 賛否両論：審査員の点のばらつきが2倍（決勝・最終決戦の揺れの幅を wobbleMult 倍。T-414）
+    divisive: { wobbleMult: 2 },
+    // 自分から落とす：毒舌でも「品格」の審査員に減点されない（決勝・最終決戦の破天荒の相性で、品格の減点を受けない。rules.chaosFit。T-414）
+    // 一番手でも平気・場を読む：出番の不利がなくなる（final.slot.freeTraits。T-414）
   };
   // 見た目の効き（企画書3節）。コンビの見た目で決まる（Q-11）
   const lookEffects = {
-    flashy: { popularityMult: 1.2 }, // 華あり：人気が伸びやすい（仮）
+    flashy: { popularityMult: 1.2, finalBonus: -0.5 }, // 華あり：人気が伸びやすい（仮）。決勝（と最終決戦）で「顔で笑われている」と少し割り引かれる（審査員1人あたり。仮・T-414）
     striking: { prelimBottomMult: 0.7 }, // 強烈：予選の出来の下の役が出にくい（仮）
   };
   // 持ち味があとから付く・外れる（Q-08）。
   // (1) 大当たり（表の trait: true の段）で、青か赤を1つ得る抽選（金は出ない）。(3) 炎上で赤を1つ（incidents の flame.redTraits から）。
   // (4) 分かれ道の一部の選択肢（forks の traitAdd・traitRemove）。1人 traitRules.maxPerMember 個まで（超えたら古いものと入れ替え）。
-  // 付く人は、持ち味の少ないほう（同じならくじ）。(2) 優勝で青を1つは T-414
+  // 付く人は、持ち味の少ないほう（同じならくじ）。(2) 優勝で青を1つ（winColor の色から、コンビがまだ持っていないもの。T-414）
   const traitGain = {
     jackpotChance: 0.5, // 大当たりで持ち味を得る確率（仮）
     colorWeights: { blue: 70, red: 30 },
+    winColor: 'blue', // Q-08 (2)：優勝で青を1つ
   };
 
   // ネタの能力（企画書5節「ネタの能力の伸びが半分」「ネタの能力がほぼ伸びない」の「ネタの能力」。対応以外の5つ）
@@ -649,11 +656,72 @@
     revival: { key: 'revival', label: '敗者復活戦', month: 12, from: 10, to: 20, popularityCoef: 0.3 }, // 係数は仮・T-413
     // 名前のない組（準決勝が size に足りないとき）の準決勝の点（一様。両端を含む。仮・T-413）。敗者復活戦の点も同じ値（人気0）
     fillerScore: [44, 56],
+    // 決勝・最終決戦（T-414。ラウンドの名前と月。年末に見せるラウンドの結果と、自分の舞台の出来の流れで使う）
+    final: { key: 'final', label: '決勝', month: 12 },
+    vote: { key: 'vote', label: '最終決戦', month: 12 },
+  };
+
+  // =========================================================================
+  // 決勝の点（企画書8節「決勝の点（審査員1人ずつ）」。T-414）。自分もライバルも名前のない組も同じ式（rules.finalScore）：
+  //   点 = base
+  //      + (その審査員の目での地力 − power.center) × power.coef    … 好きな能力の重み judgePrefs.likeAbilityWeight 倍
+  //      + 出来 × performCoef                                        … 出来のリールの役の delta
+  //      + 芸風の相性（好きな芸風 style.like、苦手な芸風 style.dislike）
+  //      + 縁（その組の縁 0〜100 を 0〜bondMax に）
+  //      + 破天荒の相性（品格：破天荒 chaosFit.from 以上で −min〜−max、型破り：+min〜+max）
+  //        … 芸風の相性・縁・破天荒の相性は、合わせて1人あたり affinityMax まで（企画書8節「縁と相性は、合わせても最大 +5 前後」）
+  //      + 持ち味（一閃ツッコミ +1、顔が良すぎる −1）・見た目（華あり −0.5）
+  //      + 出番（slot.penalties の出番だけ。×（1 − 対応 / slot.adlibDiv）。slot.freeTraits の持ち味で0）
+  //      + 揺れ（−wobble.range〜+wobble.range。採点の傾向で shift だけずらし、spreadMult 倍に広げる。賛否両論は2倍）
+  //   → 四捨五入して clamp.min〜clamp.max に収める（企画書8節：70〜99）
+  // 基準・係数・相性の数は企画書8節のまま。出番の対応の効き、揺れの傾向ごとの形、上限の切り方、名前のない組の形は仮・T-414
+  // =========================================================================
+  const final = {
+    base: 85,
+    power: { center: 60, coef: 0.3 },
+    performCoef: 0.5,
+    style: { like: 3, dislike: -3 },
+    bondMax: 2,
+    chaosFit: { from: 60, min: 1, max: 3, stances: { dignity: -1, neutral: 0, wild: 1 } },
+    affinityMax: 5,
+    slot: { penalties: [-3], adlibDiv: 150, freeTraits: ['leadoff', 'read_room'] },
+    wobble: { range: 2, shift: { lenient: 1, harsh: -1 }, spreadMult: { wide: 2 } },
+    clamp: { min: 70, max: 99 },
+    // 名前のない組（準決勝が30組に足りないときに埋めた組）が決勝に残ったときの形（仮・T-414）：能力はどれも ability、芸風なし、破天荒 chaos、
+    // 持ち味・縁なし。出来のリールはライバルと同じ（通常のモード）
+    filler: { ability: 50, chaos: 40 },
+    top: 3, // 暫定の上位3組が最終決戦（企画書8節）
+    // 決勝の合計点が同じなら、準決勝の順位が上の組を上にする（敗者復活の組は準決勝の10〜20位なので、上位9組より下）
+    tieBreak: 'sfRank',
+    // 前評判の印（企画書9節：◎ 本命、○ 対抗、▲ 穴、無印）。地力と今年の審査員との相性から、出来・揺れ・出番を除いた決勝の点の合計
+    // （乱数を引かない目安）の上から count 組ずつ。敗者復活の組（当日に発表）は印を付けない（仮・T-414）
+    marks: [
+      { key: 'favorite', mark: '◎', label: '本命', count: 1 },
+      { key: 'rival', mark: '○', label: '対抗', count: 2 },
+      { key: 'dark', mark: '▲', label: '穴', count: 2 },
+    ],
+  };
+
+  // ネタ2本（企画書8節「決勝」・Q-03）。能力は同じで、出来のリールの形だけが違う。top・bottom は上の役・下の役（すべったを含む）の重みに掛ける倍率（仮・T-414）。
+  // 自分は lineup で1本目を選び、もう1本は最終決戦用。ライバル（と名前のない組）も2本持ち、
+  // 破天荒 × rivalGambleFirst の確率で「勝負」を1本目に出す（Q-03「破天荒が高いほど勝負を先に出す」。仮・T-414）
+  const neta = [
+    { key: 'steady', label: '鉄板', note: '安定する。大ウケも、すべるのも少ない', top: 0.6, bottom: 0.6 },
+    { key: 'gamble', label: '勝負', note: '上振れが大きい。爆笑も、すべるのも多い', top: 1.6, bottom: 1.6 },
+  ];
+  const rivalGambleFirst = 0.01;
+
+  // 最終決戦（企画書8節）。上位3組がもう1本ずつ披露（相手も出来のリール）。出番は決勝の順位の下から（3位 → 2位 → 1位）。
+  // 審査員7人が1票ずつ：その審査員の目での点（決勝と同じ式。出番の不利はない）がいちばん高い組。
+  // 1人の審査員の中で点が並んだら、決勝の合計点が高い組、それも同じなら決勝の順位が上の組に入れる。
+  // 票が並んだら（7票なので 3・3・1 のとき）tieBreak の順に比べる：決勝の合計点が高い組 → 決勝の順位が上の組
+  const vote = {
+    tieBreak: ['finalTotal', 'finalRank'],
   };
 
   // =========================================================================
   // ライバル（企画書9節。Q-04。T-413）。数値はすべて仮・T-413（T-416 で測って動かす）
-  // 毎年：はじめ（policy）に事件・縁・大会（1〜3回戦・準々決勝・準決勝・敗者復活戦・決勝（仮）の出来）を引き、
+  // 毎年：はじめ（policy）に組ごとの流れで事件・縁・大会（1〜3回戦・準々決勝・準決勝・敗者復活戦の出来）を引き（D-009 (4)）、
   //       年末に卒業・優勝・引退の組を外し、縁を −5、伸びしろに応じて1年分伸び、減った分を新しく結成して count 組に戻す
   // =========================================================================
   const rivals = {
@@ -682,23 +750,36 @@
     initBondYears: 3, // はじめの組の縁：結成からの年数ぶん（この年数まで）まとめて足す
     incidentMonths: 12, // 事件：毎月の確率（rules.incidentRate。通常のモード）を1年分にして、1年に1回抽選する
     incidentCauses: ['生放送の発言', '書き込み', '週刊誌の報道'], // ニュースの文（企画書13節：中身はぼかす）
+    // 新しく結成した組の id：'r' ＋（結成の年 × idBlock ＋ 何組目（1から））。はじめの組は 'r1'〜'r40'。
+    // 結成の年と何組目で決まるので、ほかの組が残る・外れるで id がずれない（D-009 (4)。T-414）
+    idBlock: 1000,
   };
 
-  // 二つ名（企画書9節の表。上から見て最初に当てはまる1つ）。cond の中身は contest.js が読む
+  // 二つ名（企画書9節の表。並びは企画書の表のまま）。cond の中身は contest.js が読む。
+  // 当てはまるものが2つ以上なら、nicknamePriority の順で最初の1つ（D-009 (2)。T-414）
   const nicknames = [
-    { key: 'runner_up', label: '前年の準優勝', cond: 'runnerUpLastYear' }, // 去年の最終決戦で2位（T-413 は決勝（仮）の2位）
+    { key: 'runner_up', label: '前年の準優勝', cond: 'runnerUpLastYear' }, // 去年の最終決戦で2位（T-414）
     { key: 'regular', label: '決勝の常連', cond: 'finals', min: 3 }, // 決勝に3回以上
     { key: 'first_final', label: '初の決勝', cond: 'firstFinal' }, // 今年が初めての決勝
     { key: 'last_year', label: '最後の年', cond: 'lastYear' }, // 結成10年目
     { key: 'sync', label: '同期の宿敵', cond: 'sync' }, // 自分と同じ年に結成
     { key: 'tv_star', label: 'テレビの人気者', cond: 'popularity', min: 80 }, // 人気が80以上
     { key: 'monster', label: '地下の怪物', cond: 'underground', chaosMin: 70, popularityBelow: 40 }, // 破天荒が70以上で、人気が40未満
-    { key: 'craftsman', label: '劇場の職人', cond: 'abilities', keys: ['structure', 'tsukkomi'], min: 70 }, // 構成とツッコミが A 以上
+    // 構成とツッコミが A 以上で、しかもその2つがその組のいちばん得意な2つ（ほかの4つより低くない）。
+    // A 以上だけだと、年数を重ねた組のほとんどに付いてしまう（準決勝の顔ぶれの28%）ので絞った（D-009 (2)。T-414）
+    { key: 'craftsman', label: '劇場の職人', cond: 'abilities', keys: ['structure', 'tsukkomi'], min: 70, top: true },
     { key: 'revival', label: '敗者復活から', cond: 'revival' }, // 敗者復活戦で上がってきた（今年）
   ];
+  // 二つ名の優先の順（D-009 (2)。T-414）。決勝の顔ぶれには「決勝」の列（初／◯回目）があるので、
+  // 回数で決まる「決勝の常連」「初の決勝」はいちばん後ろにし、組の性格が分かるものを先にする（企画書9節の画面の例と同じ付き方）
+  const nicknamePriority = ['runner_up', 'revival', 'last_year', 'sync', 'tv_star', 'monster', 'craftsman', 'regular', 'first_final'];
+
+  // 決勝に出た年の到達（history の reach。決勝で4〜10位・最終決戦で3位・準優勝・優勝。T-414）。自分の決勝の回数を数えるのに使う
+  const finalReaches = ['final', 'third', 'runnerUp', 'won'];
 
   // 年末のニュース（企画書9節「年末のニュース」。3〜5行）。上から順に、当てはまるものを max 行まで並べる。
-  // 新結成の行（10年目のほかはいつもある）と、決勝に出たほかの組の行（finalist）で、3行に届かせる
+  // 新結成の行（10年目のほかはいつもある）と、決勝に出たほかの組の行（finalist）で、3行に届かせる。
+// winner は優勝した組（自分が優勝した年は自分の行。T-414）
   const news = {
     min: 3,
     max: 5,
@@ -745,6 +826,13 @@
       perform: 'ネタを披露する',
       toSemi: '準決勝へ',
       toRevival: '敗者復活戦へ',
+      // T-414：決勝・最終決戦
+      toLineup: '決勝の顔ぶれへ', // 準決勝で9位以内・敗者復活戦で勝った舞台から
+      orderSteady: '鉄板を1本目に出す',
+      orderGamble: '勝負を1本目に出す',
+      performFinal: 'ネタを披露する',
+      performVote: '2本目を披露する',
+      toVote: '最終決戦へ',
     },
     // ---- T-412：1年の流れ（企画書5節・6節・8節） ----
     decide: 'この方針でいく', // year：札（と審査員）を選んだあとに押す主ボタン（UI が持つ選びかけの状態を決める）
@@ -807,7 +895,11 @@
       qf: '準々決勝で敗退',
       sf: '準決勝で敗退',
       revival: '敗者復活戦で敗退',
-      final: '決勝に進出',
+      final: '決勝に進出', // 決勝で4〜10位（T-414 で最終決戦の到達を足した）
+      // T-414：最終決戦
+      third: '最終決戦で3位',
+      runnerUp: '準優勝',
+      won: '優勝',
     },
     // ---- T-413：大会の舞台・ライバル・今年の審査員・年末のニュース（企画書7〜9節） ----
     stage: {
@@ -853,6 +945,38 @@
       formed: '来年に向けて、{n}組が新しく結成',
       joinName: '・',
     },
+    // ---- T-414：決勝の顔ぶれ・決勝・最終決戦（企画書8節・9節） ----
+    lineup: {
+      title: '決勝の顔ぶれ',
+      text: '10組が決勝に進んだ。1本目に出すネタを選ぶ（もう1本は最終決戦用）',
+      hiddenName: '敗者復活の1組',
+      hiddenNote: '決勝の当日に発表',
+      me: '（自分）',
+      noMark: '',
+    },
+    finalText: {
+      drawn: '出番のくじが決まった',
+      slot: '{n}番',
+      performed: '{name}の点',
+      total: '合計 {n}点',
+      rank: '{n}位',
+      provisional: '暫定{n}位',
+      toTop: '暫定{top}位まで あと{n}点',
+      inTop: '暫定{top}位以内',
+      topNow: '暫定{top}位の点 {n}点',
+      toVote: '最終決戦に進出',
+      out: '決勝{n}位',
+      revealed: '{name}が、敗者復活から決勝へ',
+    },
+    voteText: {
+      title: '最終決戦',
+      votes: '{n}票',
+      won: '優勝',
+      runnerUp: '準優勝',
+      third: '3位',
+      champion: '{name}が優勝',
+      tie: '票が並び、決勝の点の高い{name}が優勝',
+    },
     endReasons: {
       full: '10年の満了',
       retire: '事件で引退',
@@ -885,8 +1009,14 @@
     judgePrefs,
     panel,
     stages,
+    final,
+    neta,
+    rivalGambleFirst,
+    vote,
     rivals,
     nicknames,
+    nicknamePriority,
+    finalReaches,
     news,
     policies,
     modes,

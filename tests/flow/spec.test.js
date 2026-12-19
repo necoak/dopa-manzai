@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { loadEngine, ROOT } = require('../helpers/engine.js');
-const { plain, startYear, act, lcg } = require('../helpers/play.js');
+const { plain, startYear, act, lcg, playUntil } = require('../helpers/play.js');
 
 const Dopa = loadEngine();
 const E = Dopa.engine;
@@ -483,7 +483,7 @@ test('judgeBook(state)：ガチャのあいだは「？」のまま。縁30以�
   assert.equal(plain(E.judgeBook(mod2))[5].prefsKnown, true);
 });
 
-test('judgeBook(state)：持ち味「場を読む」を持つコンビなら、結成したら（commit のあと）12人全員の好みが見える', () => {
+test('judgeBook(state)：持ち味「場を読む」は、結成しただけでは好みを明かさない。決勝の顔ぶれに入ったとき12人全員の好みが見える（企画書4節「決勝で」・D-006 (2)）。持っていないコンビは顔ぶれに入っても明かされない', () => {
   let found = null;
   for (let seed = 1; seed <= 400 && !found; seed += 1) {
     let s = E.create({ seed });
@@ -493,11 +493,35 @@ test('judgeBook(state)：持ち味「場を読む」を持つコンビなら、�
     }
   }
   assert.ok(found, '場を読む を持つ引きが見つかる（金の持ち味の出やすさが0でない）');
-  // ガチャの途中はまだ結成していない（docs/api.md 7.2節：false）。commit のあとで見える
+  // ガチャの途中はまだ結成していない（docs/api.md 7.2節：false）
   assert.ok(plain(E.judgeBook(found)).every((c) => !c.prefsKnown), 'ガチャの途中は見えない（api.md 7.2節）');
   const formed = E.apply(found, { type: 'commit' }).state;
-  const book = plain(E.judgeBook(formed));
-  assert.ok(book.every((c) => c.prefsKnown && c.likeStyle.known && c.likeAbility.known), '全員の好みが見える');
+  // D-006 (2)：持っているだけでは明かさない。結成の直後は、縁0なので1人も見えない
+  const book0 = plain(E.judgeBook(formed));
+  assert.equal(book0.length, 12);
+  assert.ok(book0.every((c) => !c.prefsKnown && !c.likeStyle.known && !c.likeAbility.known), '結成の直後に場を読むで明かしてはいけない（決勝の顔ぶれから）');
+  // 強くして決勝の顔ぶれまで進める（能力100。ほぼ決勝に残る）
+  const toLineup = (st) => {
+    const s = clone(st);
+    for (const k of ABILITY_KEYS) s.abilities[k] = 100;
+    s.yearStart = { abilities: clone(s.abilities), chaos: s.chaos, popularity: s.popularity };
+    const r = act(Dopa, s, policyAction('theater'));
+    return playUntil(Dopa, r.state, ['lineup', 'yearEnd', 'ending', 'result']);
+  };
+  const withTrait = toLineup(formed);
+  assert.equal(withTrait.state.phase, 'lineup', '能力100なら決勝の顔ぶれに着く');
+  const book = plain(E.judgeBook(withTrait.state));
+  assert.ok(book.every((c) => c.prefsKnown && c.likeStyle.known && c.likeAbility.known && c.hint === null), '決勝の顔ぶれで、12人全員の好みが見える');
+  const lv = plain(E.view(withTrait.state)).lineup;
+  assert.ok(lv.judges.every((j) => j.prefsKnown && j.likeStyle.known && j.likeAbility.known), '顔ぶれの画面の審査員7人の好みも見える');
+  // 場を読むを持たない同じ引き：顔ぶれに入っただけでは、縁30未満の審査員は「？」のまま
+  const control = clone(formed);
+  for (const m of control.combo.members) m.traits = m.traits.filter((t) => t !== 'read_room');
+  const without = toLineup(control);
+  assert.equal(without.state.phase, 'lineup');
+  const bookC = plain(E.judgeBook(without.state));
+  for (const c of bookC) assert.equal(c.prefsKnown, c.bond >= 30, c.display + '：縁 ' + c.bond + ' で好みが見えるのは30以上だけ');
+  assert.ok(bookC.some((c) => !c.prefsKnown), '持っていないコンビは、顔ぶれに入っただけで全員は見えない');
   // ほかの引きでは見えない
   const s2 = E.create({ seed: 1 });
   assert.ok(plain(E.judgeBook(s2)).every((c) => !c.prefsKnown));
@@ -2089,25 +2113,33 @@ test('apply は渡した state を書き換えない（方針・分かれ道の�
   }
 });
 
-test('checkpoint（続きから保存してよい区切り）：年のはじめ（year）・分かれ道（fork）・舞台の披露の前（stage）で true、年表の流れている途中・事件・披露のあと・年末では false（企画書12節）', () => {
+test('checkpoint（続きから保存してよい区切り）：年のはじめ（year）・分かれ道（fork）・舞台の披露の前（stage）・決勝の顔ぶれ（lineup）・決勝の自分の披露の前（final）・最終決戦の披露の前（vote）で true、年表の流れている途中・事件・披露のあと・年末では false（企画書12節・api.md 4節）', () => {
   const seen = new Set();
   let stagesBefore = 0;
   let stagesAfter = 0;
-  for (let seed = 1; seed <= 100; seed += 1) {
+  const cnt = { lineup: 0, finalBefore: 0, finalAfter: 0, voteBefore: 0, voteAfter: 0 };
+  for (let seed = 1; seed <= 300; seed += 1) {
     // 能力を高くして、準々決勝以降の舞台まで確実に進む年を作る（シードによって舞台に着かない年があっても落ちない書き方）
     let st = made(seed, (s) => { s.chaos = 70; for (const k of ABILITY_KEYS) s.abilities[k] = 80; });
-    for (let i = 0; i < 80 && !END_PHASES.includes(st.phase); i += 1) {
+    for (let i = 0; i < 120 && !END_PHASES.includes(st.phase); i += 1) {
       const v = E.view(st);
-      const expected = v.phase === 'year' || v.phase === 'fork' || (v.phase === 'stage' && v.stage.performed === false);
+      const expected = v.phase === 'year' || v.phase === 'fork' || v.phase === 'lineup'
+        || (v.phase === 'stage' && v.stage.performed === false)
+        || (v.phase === 'final' && v.final.me.performed === false)
+        || (v.phase === 'vote' && v.vote.performed === false);
       assert.equal(v.checkpoint, expected, v.phase + (v.stage ? ' performed=' + v.stage.performed : ''));
       seen.add(v.phase);
       if (v.phase === 'stage') { if (v.stage.performed) stagesAfter += 1; else stagesBefore += 1; }
+      if (v.phase === 'lineup') cnt.lineup += 1;
+      if (v.phase === 'final') cnt[v.final.me.performed ? 'finalAfter' : 'finalBefore'] += 1;
+      if (v.phase === 'vote') cnt[v.vote.performed ? 'voteAfter' : 'voteBefore'] += 1;
       st = act(Dopa, st, E.actions(st)[E.actions(st).length - 1]).state;
     }
     assert.equal(E.view(st).checkpoint, false, '年末・終わりは区切りではない');
   }
-  for (const p of ['year', 'fork', 'incident', 'timeline', 'stage']) assert.ok(seen.has(p), p);
+  for (const p of ['year', 'fork', 'incident', 'timeline', 'stage', 'lineup', 'final', 'vote']) assert.ok(seen.has(p), p);
   assert.ok(stagesBefore > 50 && stagesAfter > 50, '舞台の披露の前と後の両方を見た：' + stagesBefore + '/' + stagesAfter);
+  for (const k of Object.keys(cnt)) assert.ok(cnt[k] > 5, '見ていない局面：' + k + ' ' + JSON.stringify(cnt));
 });
 
 // ---- 権利（企画書13節）：実際に画面に出る文を集めて、禁止語・「添付の表の元」の名前に当てる ----------------------
@@ -2545,7 +2577,7 @@ test('準決勝（企画書8節・Q-01）：30組が順位を争い、上位9組
   assert.ok(n >= 120 && withFiller >= 10, '準決勝まで進んだ年 ' + n + '、名前のない組が入った年 ' + withFiller);
 });
 
-test('準決勝のあと：上位9組は決勝へ。10〜20位は敗者復活戦の舞台へ（next の文字「敗者復活戦へ」）、それ以外は年末（「年末へ」）へ', () => {
+test('準決勝のあと：上位9組は決勝の顔ぶれ（lineup）へ（next の文字「決勝の顔ぶれへ」）。10〜20位は敗者復活戦の舞台へ（「敗者復活戦へ」）、それ以外は年末（「年末へ」）へ（Q-02）', () => {
   const seen = { final: 0, revival: 0, out: 0 };
   for (const v of [45, 55, 60, 65, 100]) {
     for (let seed = 1; seed <= 60; seed += 1) {
@@ -2564,11 +2596,18 @@ test('準決勝のあと：上位9組は決勝へ。10〜20位は敗者復活戦
         assert.equal(r.state.phase, 'stage');
         assert.equal(E.view(r.state).stage.round, 'revival');
         seen.revival += 1;
+      } else if (res.passed) {
+        assert.equal(next.label, '決勝の顔ぶれへ');
+        assert.equal(r.state.phase, 'lineup', '上位9組は決勝の顔ぶれへ');
+        assert.ok(E.view(r.state).lineup, 'view.lineup がある');
+        assert.ok(plain(r.events).some((e) => e.type === 'lineupOpened'), 'lineupOpened');
+        assert.ok(E.view(r.state).lineup.entries.some((e) => e.me), '自分の行がある');
+        seen.final += 1;
       } else {
         assert.equal(next.label, '年末へ');
         assert.equal(r.state.phase, 'yearEnd');
-        assert.equal(E.view(r.state).yearEnd.reach, res.passed ? 'final' : 'sf');
-        seen[res.passed ? 'final' : 'out'] += 1;
+        assert.equal(E.view(r.state).yearEnd.reach, 'sf');
+        seen.out += 1;
       }
     }
   }
@@ -2630,11 +2669,26 @@ test('敗者復活戦（Q-01）：準決勝の10〜20位の11組が披露し、�
       if (pa > pb) assert.ok(a.vote >= b.vote, '人気が高いほど投票が高い');
     }
     const next = act(Dopa, r.state, { type: 'next' });
-    assert.equal(next.state.phase, 'yearEnd');
-    const ye = E.view(next.state).yearEnd;
-    assert.equal(ye.reach, res.passed ? 'final' : 'revival');
-    assert.equal(ye.reachLabel, res.passed ? '決勝に進出' : '敗者復活戦で敗退');
-    if (res.passed) won += 1; else lost += 1;
+    if (res.passed) {
+      // 勝てば決勝の顔ぶれへ（Q-02）。自分が復活した組なので、自分の行が名前つきで出る
+      assert.equal(next.state.phase, 'lineup');
+      assert.equal(plain(E.view(r.state).actions)[0].label, '決勝の顔ぶれへ');
+      const lv = plain(E.view(next.state).lineup);
+      assert.equal(lv.entries.filter((x) => x.revival).length, 1, '敗者復活の1組');
+      const mine = lv.entries.find((x) => x.me);
+      assert.ok(mine && mine.revival && !mine.hidden && mine.name, '自分が復活したら自分の行（名前つき）');
+      const rest = playUntil(Dopa, next.state, END_PHASES);
+      assert.equal(rest.state.phase, 'yearEnd');
+      const ye = E.view(rest.state).yearEnd;
+      assert.ok(['final', 'third', 'runnerUp', 'won'].includes(ye.reach), '到達は決勝以降：' + ye.reach);
+      won += 1;
+    } else {
+      assert.equal(next.state.phase, 'yearEnd');
+      const ye = E.view(next.state).yearEnd;
+      assert.equal(ye.reach, 'revival');
+      assert.equal(ye.reachLabel, '敗者復活戦で敗退');
+      lost += 1;
+    }
   }
   assert.ok(n >= 20 && won >= 5 && lost >= 15, '敗者復活戦まで進んだ年 ' + n + '（勝ち ' + won + '・負け ' + lost + '）');
 });
@@ -2844,11 +2898,17 @@ test('今年の審査員の発表：活動自粛で出場できない年も、�
   assert.ok(n >= 8, '出場できない年：' + n);
 });
 
-test('二つ名（企画書9節の表）：9つが企画書の表と1対1。付いた二つ名は、その組の状態が条件を満たしている。条件を満たす組には何かが付く', () => {
+test('二つ名（企画書9節の表）：9つが企画書の表と1対1。付いた二つ名は、その組の状態が条件を満たし、順番が前の二つ名の条件は満たしていない（D-009 (2)・D-010 (3)：劇場の職人は構成とツッコミが A 以上で、しかもその2つがいちばん得意な2つ）。条件を満たす組には何かが付く', () => {
   const table = rows(section('### 二つ名')).map((r) => r[0]);
   assert.equal(table.length, 9);
   assert.deepEqual(plain(config.nicknames).map((n) => n.label), table, '二つ名の名前と並びが企画書の表のとおり');
   const label = Object.fromEntries(plain(config.nicknames).map((n) => [n.key, n.label]));
+  // 付ける順（D-009 (2)・D-010 (3)。docs/api.md 7.4節の文）：前の二つ名の条件を満たす組には、後ろの二つ名は付かない
+  const PRIORITY = ['runner_up', 'revival', 'last_year', 'sync', 'tv_star', 'monster', 'craftsman', 'regular', 'first_final'];
+  assert.deepEqual(plain(config.nicknamePriority), PRIORITY, '二つ名の付ける順');
+  assert.ok(api.includes(PRIORITY.map((k) => '`' + k + '`').join(' → ')), 'api.md の順と同じ');
+  // 劇場の職人（D-009 (2)）：構成とツッコミが A（70）以上で、その2つが、ほかの4つの能力より低くない
+  const isCraftsman = (a) => a.structure >= 70 && a.tsukkomi >= 70 && Math.min(a.structure, a.tsukkomi) >= Math.max(a.boke, a.acting, a.adlib, a.presence);
   const seen = {};
   let checked = 0;
   const checkEntry = (e, state, where) => {
@@ -2864,13 +2924,15 @@ test('二つ名（企画書9節の表）：9つが企画書の表と1対1。付�
       [label.sync]: !!r.sync && r.formed === 1,
       [label.tv_star]: r.popularity >= 80,
       [label.monster]: r.chaos >= 70 && r.popularity < 40,
-      [label.craftsman]: r.abilities.structure >= 70 && r.abilities.tsukkomi >= 70,
+      [label.craftsman]: isCraftsman(r.abilities),
       [label.revival]: r.revival === Y,
       [label.runner_up]: r.runnerUp === Y - 1,
     };
     if (e.nicknameLabel) {
       assert.ok(e.nicknameLabel in cond, '知らない二つ名：' + e.nicknameLabel);
       assert.ok(cond[e.nicknameLabel], where + '：' + e.name + ' に「' + e.nicknameLabel + '」が付いているが条件を満たさない');
+      const at = PRIORITY.findIndex((k) => label[k] === e.nicknameLabel);
+      for (const k of PRIORITY.slice(0, at)) assert.ok(!cond[label[k]], where + '：' + e.name + ' は順番が前の「' + label[k] + '」の条件を満たすのに「' + e.nicknameLabel + '」が付いている');
       seen[e.nicknameLabel] = (seen[e.nicknameLabel] || 0) + 1;
     } else {
       // 結果で決まる3つ（初の決勝・敗者復活から・前年の準優勝）以外の条件を満たす組には、何かが付く
@@ -2904,7 +2966,7 @@ test('二つ名（企画書9節の表）：9つが企画書の表と1対1。付�
         const hit = new Set(y.end.season.incidents.map((i) => i.id)); // 小さなボヤで人気・破天荒が動いた組は、年のはじめの写しと値が違う
         for (const e of sv.field || []) if (!e.me && !e.filler && !hit.has(e.id) && e.nicknameLabel && ![label.first_final, label.revival, label.runner_up].includes(e.nicknameLabel)) {
           const r = startState.rivals.find((q) => q.id === e.id);
-          const ok = { [label.regular]: r.finals >= 3, [label.last_year]: yearNOf(r, y.year) === 10, [label.sync]: !!r.sync, [label.tv_star]: r.popularity >= 80, [label.monster]: r.chaos >= 70 && r.popularity < 40, [label.craftsman]: r.abilities.structure >= 70 && r.abilities.tsukkomi >= 70 }[e.nicknameLabel];
+          const ok = { [label.regular]: r.finals >= 3, [label.last_year]: yearNOf(r, y.year) === 10, [label.sync]: !!r.sync, [label.tv_star]: r.popularity >= 80, [label.monster]: r.chaos >= 70 && r.popularity < 40, [label.craftsman]: isCraftsman(r.abilities) }[e.nicknameLabel];
           assert.ok(ok, '10年の通しで二つ名の条件：' + e.nicknameLabel + ' ' + r.name);
           seen[e.nicknameLabel] = (seen[e.nicknameLabel] || 0) + 1;
         }
@@ -2921,6 +2983,7 @@ test('年末のニュース（企画書9節）：3〜5行。優勝・活動自�
   assert.deepEqual(plain(config.rivals.incidentCauses), CAUSES, '事件の原因の文は3つだけ（企画書13節）');
   const keys = new Set();
   let lines = 0;
+  let meWon = 0;
   for (const [seed, v] of [[1, 60], [2, 60], [3, 100], [4, 100], [5, 30], [6, 30], [7, 80], [8, 80], [9, 50], [10, 50], [11, 70], [12, 70], [13, 40], [14, 40], [15, 90], [16, 90], [17, 60], [18, 100], [19, 30], [20, 80]]) {
     const d = decade(seed, v);
     const nameOf = {};
@@ -2957,33 +3020,48 @@ test('年末のニュース（企画書9節）：3〜5行。優勝・活動自�
           for (const w of ['不倫', '逮捕', '薬物', '暴行', '盗', '詐欺', '脱税', '賭博', '差別', '暴言', '飲酒', '運転']) assert.ok(!rest.includes(w), '事件の中身を書かない：' + line.text);
         }
       }
-      // 優勝した組のニュースは、優勝した組（決勝に出た組）
+      // 優勝した組のニュースは、優勝した組（決勝に出た組）。自分が優勝した年は自分の行（me が true、rival は null。api.md 7.1節）
       const w = news.find((x) => x.key === 'winner');
-      if (w) assert.equal(w.rival, y.end.season.final.winner);
+      assert.ok(news.every((x) => typeof x.me === 'boolean'), '行に me がある');
+      assert.equal(news.filter((x) => x.me).length, y.end.season.final.winner === 'me' ? 1 : 0, 'me の行は、自分が優勝した年の winner の行だけ');
+      assert.ok(w, '優勝のニュースは毎年ある（決勝は毎年開かれる）：seed ' + seed + ' 年 ' + y.year);
+      if (y.end.season.final.winner === 'me') {
+        assert.equal(w.me, true);
+        assert.equal(w.rival, null);
+        assert.ok(w.text.includes(y.end.combo.name) && /優勝/.test(w.text), '自分の優勝の文：' + w.text);
+        meWon += 1;
+      } else {
+        assert.equal(w.me, false);
+        assert.equal(w.rival, y.end.season.final.winner);
+      }
     });
   }
   for (const k of ['winner', 'flame', 'graduate', 'sync', 'revival', 'firstFinal']) assert.ok(keys.has(k), 'ニュースの種類が出ない：' + k + ' ' + [...keys].join(','));
   assert.ok(lines > 500, '見たニュースの行 ' + lines);
+  assert.ok(meWon >= 1, '自分が優勝した年の行も見た：' + meWon);
 });
 
-test('年末の view（T-413）：自分のラウンドの結果（rounds）が出た順に並び、到達（reach）と history と合う。縁の変化（年末 −5）がある', () => {
+test('年末の view（T-413・T-414）：自分のラウンドの結果（rounds）が出た順（1〜3回戦・準々決勝・準決勝・敗者復活戦・決勝・最終決戦）に並び、到達（reach）と history と合う。縁の変化（年末 −5）がある', () => {
   const seenReach = {};
-  for (const [seed, v] of [[1, 5], [2, 5], [3, 40], [4, 40], [5, 52], [6, 52], [7, 60], [8, 60], [9, 70], [10, 100], [11, 100], [12, 55], [13, 45], [14, 60], [15, 65]]) {
+  for (const [seed, v] of [[1, 5], [2, 5], [3, 40], [4, 40], [5, 52], [6, 52], [7, 60], [8, 60], [9, 70], [10, 100], [11, 100], [12, 55], [13, 45], [14, 60], [15, 65], [16, 90], [17, 90], [18, 100], [19, 80], [20, 80]]) {
     const d = decade(seed, v);
     d.years.forEach((y) => {
       const ye = y.endView.yearEnd;
       const hist = y.endView.history[y.endView.history.length - 1];
       assert.equal(hist.reach, ye.reach, '年末の到達と history');
       seenReach[ye.reach] = (seenReach[ye.reach] || 0) + 1;
-      const order = ['r1', 'r2', 'r3', 'qf', 'sf', 'revival'];
+      const order = ['r1', 'r2', 'r3', 'qf', 'sf', 'revival', 'final', 'vote'];
       const got = ye.rounds.map((r) => r.round);
       assert.deepEqual(got, order.filter((k) => got.includes(k)), 'ラウンドは出た順');
       for (const r of ye.rounds) { assert.ok(typeof r.score === 'number' && r.resultLabel && r.detail && r.roundLabel); }
       // 到達は、最後に出たラウンドの結果から決まる
       const last = ye.rounds[ye.rounds.length - 1];
       if (ye.reach === 'barred') assert.equal(ye.rounds.length, 0);
-      else if (ye.reach === 'final') assert.ok(['決勝に進出', '敗者復活で決勝へ'].includes(last.resultLabel), last.resultLabel);
+      else if (ye.reach === 'final') { assert.equal(last.round, 'final'); assert.match(last.resultLabel, /^決勝([4-9]|10)位$/, '決勝で4〜10位：' + last.resultLabel); }
+      else if (['third', 'runnerUp', 'won'].includes(ye.reach)) { assert.equal(last.round, 'vote'); assert.equal(ye.rounds[ye.rounds.length - 2].round, 'final'); assert.equal(ye.rounds[ye.rounds.length - 2].resultLabel, '最終決戦に進出'); assert.equal(last.resultLabel, { third: '最終決戦で3位', runnerUp: '準優勝', won: '優勝' }[ye.reach]); }
       else if (['r1', 'r2', 'r3', 'qf', 'sf', 'revival'].includes(ye.reach)) assert.equal(last.round, ye.reach);
+      // 決勝に出た年だけ yearEnd.final がある（api.md 7.1節）
+      assert.equal(ye.final !== null, ['final', 'third', 'runnerUp', 'won'].includes(ye.reach), 'yearEnd.final は決勝に出た年だけ：' + ye.reach);
       assert.ok(Array.isArray(ye.bonds));
       // 舞台のイベントと rounds の点が合う
       for (const e of typed(y.events, 'stagePerformed')) { const r = ye.rounds.find((x) => x.round === e.round); assert.ok(r, e.round); assert.equal(r.score, e.result.score); }
@@ -2993,7 +3071,7 @@ test('年末の view（T-413）：自分のラウンドの結果（rounds）が�
   for (const k of ['r1', 'r3', 'qf', 'sf', 'revival', 'final']) assert.ok(seenReach[k] > 0, '到達 ' + k + ' が出ない：' + JSON.stringify(seenReach));
 });
 
-test('ライバルの結果は自分の選択で変わらない：同じシードなら、方針・分かれ道の選択・自分の強さ・モード（通常／接待）が違っても、その年のライバルの事件・大会の出来・縁・伸びは同じ（自分が決勝の枠を取る分の finals だけが変わる）', () => {
+test('ライバルの結果は自分の選択で変わらない（D-009 (4)）：同じシードなら、方針・分かれ道の選択・自分の強さ・モード（通常／接待）が違っても、その年のライバルの事件・大会の出来・縁・伸びは同じ（違ってよいのは、決勝の結果で決まる値と、優勝で減った分の新結成だけ）', () => {
   const variants = [
     { v: 100, policy: policyAction('theater') },
     { v: 5, policy: policyAction('tv') },
@@ -3001,8 +3079,13 @@ test('ライバルの結果は自分の選択で変わらない：同じシー�
     { v: 60, policy: policyAction('underground'), create: { mode: 'easy' } },
     { v: 70, policy: policyAction('writing'), pickFirst: true },
   ];
+  // 決勝の結果（自分が決勝の枠を取る・勝つ）で変わってよい値：決勝の回数・最後の決勝・準優勝・敗者復活・優勝
+  const FINAL_FIELDS = ['finals', 'lastFinal', 'runnerUp', 'revival', 'won'];
+  const strip = (r) => { const x = { ...r }; for (const k of FINAL_FIELDS) delete x[k]; return x; };
   let compared = 0;
-  let sameWinner = 0;
+  let pairs = 0;
+  let compOverlap = 0;
+  let winnerDiffers = 0;
   for (let seed = 1; seed <= 60; seed += 1) {
     const ends = variants.map((vt) => {
       const y = runYear(made(seed, setAbilities(vt.v), vt.create), vt.policy, vt.pickFirst ? (v, acts) => acts[0].type === 'choose' ? acts[0] : acts[acts.length - 1] : undefined);
@@ -3017,16 +3100,23 @@ test('ライバルの結果は自分の選択で変わらない：同じシー�
       assert.deepEqual(plain(e.season.fillers), plain(base.season.fillers), '名前のない組の点');
       assert.deepEqual(plain(e.season.out), plain(base.season.out));
       assert.deepEqual(plain(e.season.sf.ranking.filter((x) => x.id !== 'me').slice(0, 5)).length, 5);
-      // 年末の伸び・新結成まで同じ（優勝した組が同じ年。自分が決勝の枠を取る分の finals・lastFinal は変わる）
-      if (e.season.final.winner === base.season.final.winner) {
-        sameWinner += 1;
-        const strip = (rs) => plain(rs).map((r) => { const x = { ...r }; for (const k of ['finals', 'lastFinal', 'runnerUp', 'revival', 'won']) delete x[k]; return x; });
-        assert.deepEqual(strip(e.rivals), strip(base.rivals), '年末のライバルの伸び・新結成が自分の選択で変わった：seed ' + seed);
-      }
+      // 年末の伸び・新結成まで同じ。両方に残っているライバルは、決勝の結果の値を除いて1つ残らず同じ（優勝した組が違っても）
+      const A = new Map(plain(base.rivals).map((r) => [r.id, r]));
+      const B = new Map(plain(e.rivals).map((r) => [r.id, r]));
+      for (const [id, r] of A) if (B.has(id)) { assert.deepEqual(strip(B.get(id)), strip(r), '年末のライバルの伸び・新結成が自分の選択で変わった：' + id + ' seed ' + seed); compOverlap += 1; }
+      // 片方にしかいない組は、もう片方の優勝した組（そこで外れた）か、優勝で減った分の新結成（結成は次の年）だけ
+      const onlyA = [...A.keys()].filter((id) => !B.has(id));
+      const onlyB = [...B.keys()].filter((id) => !A.has(id));
+      for (const id of onlyA) assert.ok(id === e.season.final.winner || A.get(id).formed === base.year + 1, 'base にだけいる組が説明できない：' + id + ' seed ' + seed);
+      for (const id of onlyB) assert.ok(id === base.season.final.winner || B.get(id).formed === e.year + 1, 'variant にだけいる組が説明できない：' + id + ' seed ' + seed);
+      assert.ok(onlyA.length + onlyB.length <= 4, '食い違う組が多すぎる：' + (onlyA.length + onlyB.length));
+      if (e.season.final.winner !== base.season.final.winner) winnerDiffers += 1;
+      pairs += 1;
     }
   }
   assert.ok(compared >= 45, '比べた年 ' + compared);
-  assert.ok(sameWinner >= (compared * (variants.length - 1)) * 0.9, '優勝が同じ年が大半：' + sameWinner);
+  assert.ok(compOverlap >= pairs * 30, '残っている組を比べた数 ' + compOverlap);
+  assert.ok(winnerDiffers >= 5, '優勝が違う組み合わせも比べた：' + winnerDiffers + '/' + pairs);
 });
 
 test('同じシードと同じ操作なら、ライバル・大会・審査員・ニュースを含めて同じ結果。シードが違えば違う。途中で state を JSON に直して読み戻しても（舞台の途中も）同じ', () => {
@@ -3230,12 +3320,1236 @@ test('api.md の T-413 の項目：view.stage・view.yearEnd・今年の審査�
   const y = runYear(made(3, setAbilities(100)), policyAction('theater'));
   const ye = plain(E.view(y.state).yearEnd);
   const yeKeys = keysOf(api, '`{ year, yearLabel, reach, reachLabel, bonds, last, rounds, news, panel, panelLabel }`');
+  // T-414：api.md は、波かっこの一覧のあとの文で `final`（自分が決勝に出た年だけ）を足している
+  assert.ok(api.includes('`final`：自分が決勝に出た年だけ `{ rank, rankLabel, total, place, placeLabel, votes, winner: { id, me, name } }`'), 'api.md に yearEnd.final の約束がある');
+  yeKeys.push('final');
   assert.deepEqual(Object.keys(ye).sort(), yeKeys.slice().sort(), 'view.yearEnd の項目');
   assert.deepEqual(Object.keys(ye.rounds[0]).sort(), ['round', 'roundLabel', 'score', 'resultLabel', 'detail'].sort());
-  assert.deepEqual(Object.keys(ye.news[0]).sort(), ['key', 'rival', 'text']);
+  assert.deepEqual(Object.keys(ye.news[0]).sort(), ['key', 'me', 'rival', 'text'], 'ニュースの行に me（T-414）');
+  assert.ok(api.includes('`news` の行に `me`'), 'api.md に news の me の約束がある');
   const nr = typed(y.events, 'newsReported')[0];
   assert.deepEqual(Object.keys(nr).sort(), ['news', 'type', 'year']);
   // news の key は api.md が約束した9つだけ
   const promised = ['winner', 'sync', 'flame', 'retire', 'graduate', 'revival', 'firstFinal', 'formed', 'finalist'];
   for (const k of promised) assert.ok(api.includes('`' + k + '`'), 'api.md に news の key がない：' + k);
+});
+
+// ======================================================================================
+// T-414（回14）：決勝の顔ぶれ・ネタの順番・出番のくじ・決勝（10組を同じ式で採点）・最終決戦・王者の年
+// 期待は企画書の8節（決勝：10組がどう戦うか・決勝の点）・7節（好みを明かす）・4節（持ち味）・5節（王者の年）・9節（二つ名）と、
+// docs/backlog.md の T-414 の完了条件1〜8、PO の決定 Q-02・Q-03・Q-07・D-006・D-007・D-009・D-010 から先に決め、
+// エンジンの中身（final.js・rules.js）を読んで合わせていない。
+// 決勝の式（scoreCenter）は企画書8節の式から、このファイルの中で書き直した（エンジンの Dopa.rules は使わない）。
+// 使うのは view・events・actions・config の表の名前（docs/api.md）と、api.md 3節が持ち物と決めた state の項目だけ。
+// 点の大きさ・勝ちやすさ（バランス）は T-416（D-010 (1)(2)(6)）。ここでは「式が全組に同じに使われているか」「決まりが約束どおりか」だけを見る。
+// ======================================================================================
+
+const PANEL_SIZE = 7;
+const FIN_SIZE = 10;
+
+// 決勝の1年（顔ぶれ → 順番を選ぶ → くじと披露 → 最終決戦 → 年末）を、1歩ずつ写して残す
+function snap(r) {
+  return { state: clone(r.state), view: plain(E.view(r.state)), events: plain(r.events || []) };
+}
+function lineupFor(seed, v, edit, create) {
+  const st = made(seed, (s) => {
+    setAbilities(v)(s);
+    for (const m of s.combo.members) { m.traits = []; m.look = 'plain'; }
+    s.combo.look = 'plain';
+    s.chaos = 40;
+    if (edit) edit(s);
+  }, create);
+  const r = act(Dopa, st, policyAction('theater'));
+  const to = playUntil(Dopa, r.state, ['lineup', ...END_PHASES]);
+  return { state: to.state, events: plain(r.events.concat(to.events)) };
+}
+function finalRecord(seed, v, first, edit, create) {
+  const L = lineupFor(seed, v, edit, create);
+  if (L.state.phase !== 'lineup') return null;
+  const rec = { seed, v, first, lineup: { state: clone(L.state), view: plain(E.view(L.state)), events: L.events } };
+  let r = act(Dopa, L.state, { type: 'order', first });
+  rec.order = snap(r);
+  r = act(Dopa, r.state, { type: 'perform' });
+  rec.perform = snap(r);
+  // 同じ顔ぶれで、自分の能力を下げた場合（点が上限の99で切れず、式との差が見える。自分の能力は決勝の顔ぶれのあとに書き換える）
+  {
+    const low = clone(L.state);
+    const lv = 35 + ((seed * 7) % 36);
+    for (const k of ABILITY_KEYS) low.abilities[k] = lv;
+    const lo = act(Dopa, act(Dopa, low, { type: 'order', first }).state, { type: 'perform' });
+    rec.low = snap(lo);
+  }
+  r = act(Dopa, r.state, { type: 'next' });
+  rec.next = snap(r);
+  if (r.state.phase === 'vote') {
+    r = act(Dopa, r.state, { type: 'perform' });
+    rec.votePerf = snap(r);
+    r = act(Dopa, r.state, { type: 'next' });
+  }
+  rec.yearEnd = snap(r);
+  assert.equal(r.state.phase, 'yearEnd', '決勝の年は年末で終わる：seed ' + seed);
+  return rec;
+}
+let corpusCache = null;
+function corpus() {
+  if (corpusCache) return corpusCache;
+  const vals = [60, 70, 80, 90, 100, 100, 85, 95];
+  corpusCache = [];
+  for (let seed = 1; seed <= 280; seed += 1) {
+    const rec = finalRecord(seed, vals[seed % vals.length], seed % 2 ? 'steady' : 'gamble');
+    if (rec) corpusCache.push(rec);
+  }
+  return corpusCache;
+}
+// 弱い自分で10年遊ぶ：自分は決勝に出ない年が大半で、ライバルと名前のない組だけで決勝・最終決戦が決まる（resolveAll）。
+// 年末に入る操作の前の state（ライバルが決勝のときの値）と、年末の state を残す
+let weakCache = null;
+function weakYears() {
+  if (weakCache) return weakCache;
+  weakCache = [];
+  for (let seed = 1; seed <= 40; seed += 1) {
+    let st = made(seed, setAbilities(5));
+    for (let i = 0; i < 4000 && st.phase !== 'ending' && st.phase !== 'result'; i += 1) {
+      const before = st;
+      const a = st.phase === 'year' ? policyAction('theater') : E.actions(st)[E.actions(st).length - 1];
+      st = act(Dopa, st, a).state;
+      if (st.phase === 'yearEnd') weakCache.push({ seed, year: st.year, before: clone(before), after: clone(st) });
+    }
+  }
+  return weakCache;
+}
+
+// ---- 決勝の点の式を企画書8節から書き直したもの（Dopa.rules を使わない） ----------------------------
+const STANCE = Object.fromEntries(config.judges.map((j) => [j.key, j.stance]));
+const SCORING = Object.fromEntries(config.judges.map((j) => [j.key, j.scoring]));
+const TIER_DELTA = Object.fromEntries(config.performReel.tiers.map((t) => [t.key, t.delta]));
+// 組の写し：自分（state の能力・ゲージ・2人の持ち味・見た目・縁）と、ライバル（state.rivals）
+function groupOf(state, id) {
+  if (id === 'me') {
+    const bonds = {};
+    for (const j of state.judges) bonds[j.key] = j.bond;
+    return { id, abilities: state.abilities, style: state.combo.style, chaos: state.chaos, traits: state.combo.members.flatMap((m) => m.traits), look: state.combo.look, bonds, adlib: state.abilities.adlib };
+  }
+  const r = state.rivals.find((q) => q.id === id);
+  if (!r) return null;
+  return { id, abilities: r.abilities, style: r.style, chaos: r.chaos, traits: r.traits, look: null, bonds: r.bonds || {}, adlib: r.abilities.adlib };
+}
+// その審査員の目での地力（企画書8節：好きな能力の重み2。芸風の重みは重い能力2・ほか1。ダブルボケはボケ4・ツッコミ0（入れ替わりがあれば1））
+function specPower(g, judge) {
+  const style = config.styles.find((s) => s.key === g.style);
+  let sum = 0;
+  let total = 0;
+  for (const k of ABILITY_KEYS) {
+    let w = style.heavy.includes(k) ? 2 : 1;
+    if (g.style === 'double') { if (k === 'boke') w = 4; if (k === 'tsukkomi') w = g.traits.includes('swap') ? 1 : 0; }
+    if (k === judge.likeAbility) w *= 2;
+    const mult = g.traits.includes('raw_power') && (k === 'acting' || k === 'presence') ? 1.5 : 1;
+    sum += g.abilities[k] * w * mult;
+    total += w;
+  }
+  return sum / total;
+}
+// 揺れと出番を除いた点（企画書8節の式の残り）。パーツも返す
+function scoreCenter(g, judge, delta) {
+  const power = (specPower(g, judge) - 60) * 0.3;
+  const perform = delta * 0.5;
+  let style = 0;
+  if (g.style === judge.likeStyle) style = 3;
+  else if (g.style === judge.dislikeStyle) style = -3;
+  const bond = ((g.bonds[judge.key] || 0) / 100) * 2;
+  let chaos = 0;
+  if (g.chaos >= 60) {
+    const amount = 1 + 2 * ((g.chaos - 60) / 40);
+    if (STANCE[judge.key] === 'dignity' && !g.traits.includes('self_mock')) chaos = -amount;
+    if (STANCE[judge.key] === 'wild') chaos = amount;
+  }
+  const aff = Math.min(5, style + bond + chaos); // 縁と相性は上だけ +5 で切る（D-010 (4)）
+  const trait = (g.traits.includes('flash') ? 1 : 0) - (g.traits.includes('too_pretty') ? 1 : 0);
+  const look = g.look === 'flashy' ? -0.5 : 0;
+  return { power, perform, style, bond, chaos, aff, trait, look, center: 85 + power + perform + aff + trait + look };
+}
+const panelJudges = (state) => state.panel.map((k) => state.judges.find((j) => j.key === k));
+const groupCount = (state) => state.season.final.finalists.length;
+
+test('決勝の点の式の数値：企画書8節の式のとおり（基準85・地力−60を×0.3・出来×0.5・芸風±3・縁0〜+2・1番目−3・揺れ±2・70〜99・縁と相性は1人あたり +5 で切る）。最終決戦は上位3組', () => {
+  const block = section('### 決勝の点（審査員1人ずつ）');
+  for (const piece of ['基準 85', '地力 − 60) × 0.3', '出来 × 0.5', '好きな芸風 +3、苦手な芸風 −3', '0〜+2', '1番目 −3', '揺れ −2〜+2', '70〜99 に収める']) assert.ok(block.includes(piece), '企画書8節の式にない：' + piece);
+  const F = config.final;
+  assert.equal(F.base, 85);
+  assert.deepEqual([F.power.center, F.power.coef, F.performCoef], [60, 0.3, 0.5]);
+  assert.deepEqual([F.style.like, F.style.dislike, F.bondMax], [3, -3, 2]);
+  assert.deepEqual(plain(F.slot.penalties), [-3]);
+  assert.equal(F.wobble.range, 2);
+  assert.deepEqual([F.clamp.min, F.clamp.max], [70, 99]);
+  assert.equal(F.affinityMax, 5, '縁と相性は合わせて1人あたり +5');
+  assert.equal(F.top, 3, '最終決戦は上位3組');
+  assert.ok(block.includes('+5 前後'), '企画書の「最大 +5 前後」');
+  assert.deepEqual(plain(F.chaosFit.stances), { dignity: -1, neutral: 0, wild: 1 });
+  assert.deepEqual([F.chaosFit.from, F.chaosFit.min, F.chaosFit.max], [60, 1, 3]);
+  assert.deepEqual(plain(config.performReel.tiers).map((t) => t.key), ['flop', 'meh', 'ok', 'good', 'great', 'roar']);
+  // 決定 D-010 が書いてある（(4) 縁と相性の上だけ +5、(5) 好みを明かすのは決勝の披露）
+  const dec = fs.readFileSync(path.join(ROOT, 'docs', 'decisions.md'), 'utf8');
+  assert.ok(dec.includes('| D-010 |') && dec.includes('上だけ +5 で切り、下は切らない'));
+});
+
+test('決勝の顔ぶれ（lineup。Q-02）：10組、前評判の印は ◎1・○2・▲2、芸風・結成何年目・決勝何回目・二つ名、今年の審査員7人（好み・縁）、ネタ2本。敗者復活の枠は自分でなければ「決勝の当日に発表」', () => {
+  const recs = corpus();
+  assert.ok(recs.length >= 120, '決勝の顔ぶれに着いた年 ' + recs.length);
+  const styleLabels = config.styles.map((s) => s.label);
+  const nickKeys = config.nicknames.map((n) => n.key);
+  const nickLabel = Object.fromEntries(config.nicknames.map((n) => [n.key, n.label]));
+  let hiddenSeen = 0;
+  let meRevival = 0;
+  for (const rec of recs) {
+    const st = rec.lineup.state;
+    const lv = rec.lineup.view.lineup;
+    assert.equal(rec.lineup.view.phase, 'lineup');
+    assert.equal(lv.title, '決勝の顔ぶれ');
+    assert.equal(lv.entries.length, FIN_SIZE, '決勝は10組');
+    assert.equal(lv.entries.filter((e) => e.revival).length, 1, '敗者復活の1組');
+    assert.equal(lv.entries.filter((e) => e.me).length, 1, '自分の行');
+    const shown = lv.entries.filter((e) => !e.hidden);
+    const hidden = lv.entries.filter((e) => e.hidden);
+    // 敗者復活の1組：自分なら自分の行。ほかの組なら名前も id も出さない
+    const revivalId = st.season.final.revival;
+    if (revivalId === 'me') {
+      meRevival += 1;
+      assert.equal(hidden.length, 0);
+      assert.ok(lv.entries.find((e) => e.me).revival);
+    } else {
+      hiddenSeen += 1;
+      assert.equal(hidden.length, 1);
+      const h = hidden[0];
+      assert.equal(h.id, null, '敗者復活の組の id を出さない');
+      assert.equal(h.revival, true);
+      assert.equal(h.name, '敗者復活の1組');
+      assert.equal(h.note, '決勝の当日に発表');
+      assert.equal(h.mark, '', '敗者復活の枠には印を付けない');
+      assert.equal(h.markKey, null);
+      for (const k of ['style', 'styleLabel', 'yearN', 'yearLabel', 'nickname', 'nicknameLabel']) assert.equal(h[k], null, '敗者復活の枠は ' + k + ' を出さない');
+      assert.equal(lv.entries[lv.entries.length - 1], h, '敗者復活の枠はいちばん後ろ');
+      const rr = st.rivals.find((r) => r.id === revivalId);
+      const dump = JSON.stringify(rec.lineup.view) + JSON.stringify(rec.lineup.events.filter((e) => e.type === 'lineupOpened'));
+      assert.ok(!dump.includes('"' + revivalId + '"'), '顔ぶれに敗者復活の組の id が漏れている：' + revivalId);
+      assert.ok(!dump.includes(rr.name), '顔ぶれに敗者復活の組の名前が漏れている：' + rr.name);
+    }
+    // 顔ぶれの10組は、決勝の10組（state）と同じ
+    assert.deepEqual(plain(shown.map((e) => e.id)).sort(), st.season.final.finalists.filter((id) => id !== revivalId || revivalId === 'me').slice().sort());
+    assert.equal(new Set(shown.map((e) => e.name)).size, shown.length, '名前が重ならない');
+    for (const e of shown) {
+      assert.ok(styleLabels.includes(e.styleLabel), e.styleLabel);
+      assert.equal(e.styleLabel, config.styles.find((s) => s.key === e.style).label);
+      assert.match(e.yearLabel, /^結成([1-9]|10)年目$/);
+      assert.equal(e.yearLabel, '結成' + e.yearN + '年目');
+      assert.ok(e.finals >= 1 && Number.isInteger(e.finals), '決勝の回数（今年を含む）');
+      assert.equal(e.finalsLabel, e.finals === 1 ? '初' : e.finals + '回目');
+      assert.ok(e.nickname === null || nickKeys.includes(e.nickname));
+      assert.equal(e.nicknameLabel, e.nickname ? nickLabel[e.nickname] : null);
+      assert.equal(e.meLabel, e.me ? '（自分）' : null);
+      assert.ok(Number.isInteger(e.sfRank) && e.sfRank >= 1 && e.sfRank <= 30);
+      if (e.me) { assert.equal(e.name, st.combo.name); assert.equal(e.style, st.combo.style); assert.equal(e.nickname, null, '自分に二つ名は付かない'); }
+    }
+    // 前評判の印：◎1組・○2組・▲2組・ほかは無印。印の順に並ぶ
+    const marks = shown.map((e) => e.mark);
+    assert.equal(marks.filter((m) => m === '◎').length, 1);
+    assert.equal(marks.filter((m) => m === '○').length, 2);
+    assert.equal(marks.filter((m) => m === '▲').length, 2);
+    const rankOf = { '◎': 0, '○': 1, '▲': 2, '': 3 };
+    for (let i = 1; i < shown.length; i += 1) assert.ok(rankOf[shown[i - 1].mark] <= rankOf[shown[i].mark], '印の順に並ぶ');
+    for (const e of shown) {
+      const m = { '◎': ['favorite', '本命'], '○': ['rival', '対抗'], '▲': ['dark', '穴'], '': [null, null] }[e.mark];
+      assert.deepEqual([e.markKey, e.markLabel], m);
+    }
+    // 前評判は「地力と今年の審査員との相性」から付く（出来・揺れ・出番を除いた式の合計の高い組が上）：自分の式で見積もっても、印のある5組は無印より低くない
+    const est = (e) => {
+      const g = groupOf(st, e.id);
+      let sum = 0;
+      for (const j of panelJudges(st)) sum += Math.min(99, Math.max(70, scoreCenter(g, j, 0).center));
+      return sum;
+    };
+    const marked = shown.filter((e) => e.mark).map(est);
+    const plainOnes = shown.filter((e) => !e.mark).map(est);
+    assert.ok(Math.min(...marked) >= Math.max(...plainOnes) - 3, '前評判は地力と審査員との相性の順：印のある組の最低 ' + Math.min(...marked) + ' ＜ 無印の最高 ' + Math.max(...plainOnes) + ' seed ' + rec.seed);
+    // 今年の審査員7人（state の panel の順）：好みは分かっている分だけ。縁は自分の縁
+    assert.equal(lv.judges.length, PANEL_SIZE);
+    assert.deepEqual(plain(lv.judges.map((j) => j.key)), plain(st.panel));
+    for (const j of lv.judges) {
+      const sj = st.judges.find((x) => x.key === j.key);
+      assert.equal(j.bond, sj.bond);
+      const known = sj.revealed || sj.bond >= 30 || st.combo.members.some((m) => m.traits.includes('read_room'));
+      assert.equal(j.prefsKnown, known, j.display + ' の好みが見えるのは、明かした印か縁30以上のときだけ（決勝の披露の前）');
+      assert.equal(j.likeStyle.known, known);
+      if (known) assert.equal(j.likeStyle.key, sj.likeStyle);
+      else assert.equal(j.likeStyle.label, '？');
+    }
+    // ネタ2本（Q-03）：鉄板（安定）・勝負（上振れが大きい）。1本目を選ぶ。2つの操作、鉄板が主ボタン
+    assert.deepEqual(plain(lv.neta.map((n) => [n.key, n.label])), [['steady', '鉄板'], ['gamble', '勝負']]);
+    assert.ok(lv.neta.every((n) => typeof n.note === 'string' && n.note.length > 3));
+    const acts = plain(E.view(rec.lineup.state).actions);
+    assert.deepEqual(acts.map((a) => a.type + ':' + a.first), ['order:gamble', 'order:steady']);
+    assert.equal(acts[1].primary, true, '鉄板を1本目に出すが主ボタン');
+    assert.ok(!acts[0].primary);
+    assert.deepEqual(plain(E.actions(rec.lineup.state)), [{ type: 'order', first: 'gamble' }, { type: 'order', first: 'steady' }]);
+  }
+  assert.ok(hiddenSeen >= 60 && meRevival >= 1, '敗者復活の枠が隠れる年 ' + hiddenSeen + '、自分が復活した年 ' + meRevival);
+  // 二つ名がばらける（D-009 (2)）：1年目の組は全員「初の決勝」になるので、10年続けて遊んだ年（2〜10年目）の顔ぶれで見る。
+  // 1つの二つ名が顔ぶれの半分以上を占めない。劇場の職人は多すぎない
+  const decNick = {};
+  let decEntries = 0;
+  for (let seed = 1; seed <= 14; seed += 1) {
+    const d = decade(seed, 95);
+    for (const y of d.years) {
+      if (y.year < 2) continue;
+      for (const ev of typed(y.events, 'lineupOpened')) {
+        for (const e of ev.lineup.entries) {
+          if (e.hidden || e.me) continue;
+          decEntries += 1;
+          const k = e.nickname || 'none';
+          decNick[k] = (decNick[k] || 0) + 1;
+        }
+      }
+    }
+  }
+  assert.ok(decEntries >= 150, '10年の通しで見た顔ぶれの組数 ' + decEntries);
+  const kinds = Object.keys(decNick).filter((k) => k !== 'none');
+  assert.ok(kinds.length >= 5, '顔ぶれに出た二つ名の種類 ' + JSON.stringify(decNick));
+  for (const k of kinds) assert.ok(decNick[k] / decEntries <= 0.4, '二つ名が偏りすぎ：' + k + ' ' + JSON.stringify(decNick));
+  assert.ok((decNick.craftsman || 0) / decEntries <= 0.25, '劇場の職人が多すぎる（D-009 (2)）：' + JSON.stringify(decNick));
+  // lineup で出せない操作は rejected
+  const L = recs[0].lineup.state;
+  for (const bad of [{ type: 'perform' }, { type: 'next' }, { type: 'order' }, { type: 'order', first: 'both' }, { type: 'policy', key: 'theater' }, { type: 'choose', index: 0 }]) {
+    const r = E.apply(L, bad);
+    assert.equal(r.events[0].type, 'rejected', JSON.stringify(bad));
+    assert.equal(r.state, L);
+  }
+});
+
+test('出番のくじ（企画書8節の3）：order で1〜10番が決まる。自分より前の組が先に披露（finalScored）。敗者復活の組は、くじで呼ばれて披露するまで名前も id も出ない。自分は1本目に選んだネタを披露する（Q-03）', () => {
+  const recs = corpus();
+  const slotCount = {};
+  let slotSum = 0;
+  let hiddenBefore = 0;
+  let hiddenAfter = 0;
+  let revealedBeforeMe = 0;
+  for (const rec of recs) {
+    const st0 = rec.lineup.state;
+    const fin = rec.order.state.season.final;
+    const ov = rec.order.view.final;
+    const evs = rec.order.events;
+    assert.equal(rec.order.view.phase, 'final');
+    assert.deepEqual(evs.map((e) => e.type).slice(0, 1), ['finalDrawn']);
+    assert.ok(!evs.some((e) => e.type === 'prefsRevealed'), '順番を選んだだけでは好みは明かさない（披露したとき）');
+    // 出番は1〜10番の並べ替え
+    assert.equal(ov.order.length, FIN_SIZE);
+    assert.deepEqual(plain(ov.order.map((o) => o.slot)), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert.deepEqual(plain(ov.order.map((o) => o.slotLabel)), ['1番', '2番', '3番', '4番', '5番', '6番', '7番', '8番', '9番', '10番']);
+    assert.equal(ov.size, FIN_SIZE);
+    const mySlot = ov.order.find((o) => o.me).slot;
+    slotCount[mySlot] = (slotCount[mySlot] || 0) + 1;
+    slotSum += mySlot;
+    assert.equal(ov.shown, mySlot - 1, '自分より前の組が先に披露している');
+    assert.equal(evs.filter((e) => e.type === 'finalScored').length, mySlot - 1, '自分より前の組の披露だけ');
+    assert.deepEqual(plain(ov.order.map((o) => o.performed)), ov.order.map((o) => o.slot < mySlot));
+    // 披露の前の組の点は出さない。披露した組は7人の点と合計・暫定順位がある
+    for (const o of ov.order) {
+      if (o.performed) { assert.equal(o.scores.length, PANEL_SIZE); assert.equal(o.total, o.scores.reduce((a, b) => a + b.score, 0)); assert.ok(o.perform && o.perform.label); assert.ok(Number.isInteger(o.rank)); }
+      else { assert.equal(o.scores, null); assert.equal(o.total, null); assert.equal(o.perform, null); assert.equal(o.rank, null); assert.equal(o.inTop, false); }
+    }
+    // 暫定の上位3組：披露した組の中の合計点の高い順（披露した組が3組以上なら3つ）
+    const done = ov.order.filter((o) => o.performed);
+    assert.equal(ov.standings.length, Math.min(3, done.length));
+    for (let i = 1; i < ov.standings.length; i += 1) assert.ok(ov.standings[i - 1].total >= ov.standings[i].total);
+    if (done.length) assert.equal(ov.standings[0].total, Math.max(...done.map((o) => o.total)));
+    assert.deepEqual(plain(ov.standings.map((s) => s.rankLabel)), ['暫定1位', '暫定2位', '暫定3位'].slice(0, ov.standings.length));
+    // 敗者復活の組：くじで呼ばれるまで隠れる
+    const revivalId = fin.revival;
+    if (revivalId !== 'me') {
+      const rr = st0.rivals.find((r) => r.id === revivalId);
+      const slotOfRevival = fin.order.indexOf(revivalId) + 1;
+      const drawn = evs.find((e) => e.type === 'finalDrawn');
+      assert.equal(drawn.order.length, FIN_SIZE);
+      assert.ok(drawn.order.every((o) => o.performed === false), 'くじの時点では誰も披露していない');
+      const dh = drawn.order.find((o) => o.hidden);
+      assert.ok(dh && dh.id === null, 'くじの時点で、敗者復活の組は隠れている');
+      assert.equal(drawn.order[slotOfRevival - 1].hidden, true, '敗者復活の組の出番に隠れた枠');
+      assert.ok(!JSON.stringify(drawn).includes(rr.name) && !JSON.stringify(drawn).includes('"' + revivalId + '"'), 'くじのイベントに敗者復活の組が漏れている');
+      if (slotOfRevival < mySlot) {
+        // 自分より前：このとき呼ばれて名前が出る
+        revealedBeforeMe += 1;
+        const row = ov.order[slotOfRevival - 1];
+        assert.equal(row.hidden, false);
+        assert.equal(row.id, revivalId);
+        assert.equal(row.name, rr.name);
+        const ev = evs.filter((e) => e.type === 'finalScored')[slotOfRevival - 1];
+        assert.equal(ev.entry.name, rr.name);
+        assert.ok(typeof ev.entry.revealedText === 'string' && ev.entry.revealedText.includes(rr.name) && ev.entry.revealedText.includes('敗者復活'), '披露で名前が出る：' + ev.entry.revealedText);
+        // それより前に呼ばれた組のイベント・暫定の順位には名前がない
+        for (const e2 of evs.slice(0, 1 + slotOfRevival - 1)) assert.ok(!JSON.stringify(e2).includes(rr.name), '披露の前に名前が出ている');
+      } else {
+        // 自分より後：自分が披露するまで、画面にもイベントにも出ない
+        hiddenBefore += 1;
+        const row = ov.order[slotOfRevival - 1];
+        assert.equal(row.hidden, true);
+        assert.equal(row.id, null);
+        assert.ok(!JSON.stringify(rec.order.view).includes(rr.name) && !JSON.stringify(rec.order.view).includes('"' + revivalId + '"'), '自分が披露するまで敗者復活の組が見える');
+        assert.ok(!JSON.stringify(evs).includes(rr.name), 'イベントに漏れている');
+        // 自分の披露のあと（perform）で呼ばれる
+        const pv = rec.perform.view.final;
+        const prow = pv.order[slotOfRevival - 1];
+        assert.equal(prow.hidden, false);
+        assert.equal(prow.name, rr.name);
+        hiddenAfter += 1;
+      }
+    } else {
+      assert.ok(!ov.order.some((o) => o.hidden), '自分が復活したなら隠れる枠はない');
+    }
+    // 自分の行は披露の前：perform だけ出せる
+    assert.deepEqual(plain(E.actions(rec.order.state)), [{ type: 'perform' }]);
+    assert.equal(plain(E.view(rec.order.state).actions)[0].primary, true);
+    assert.equal(rec.order.view.checkpoint, true);
+    // 1本目に選んだネタ（Q-03）
+    assert.equal(ov.neta.first.key, rec.first);
+    assert.equal(ov.neta.second.key, rec.first === 'steady' ? 'gamble' : 'steady');
+    assert.equal(fin.neta.first, rec.first);
+    assert.equal(rec.perform.state.season.final.scores.me.neta, rec.first, '自分の決勝の披露は1本目のネタ');
+    // もう一度 order は出せない
+    assert.equal(E.apply(rec.order.state, { type: 'order', first: 'steady' }).events[0].type, 'rejected');
+    assert.equal(E.apply(rec.order.state, { type: 'next' }).events[0].type, 'rejected');
+  }
+  // くじは偏らない：10個の出番が全部出る。平均は5.5ぐらい
+  for (let n = 1; n <= FIN_SIZE; n += 1) assert.ok(slotCount[n] >= 1, n + '番が一度も出ない：' + JSON.stringify(slotCount));
+  const mean = slotSum / recs.length;
+  assert.ok(mean > 4.3 && mean < 6.7, '出番の平均 ' + mean.toFixed(2));
+  assert.ok(hiddenBefore >= 40 && revealedBeforeMe >= 20, '敗者復活の組が自分より後・前の年 ' + hiddenBefore + '/' + revealedBeforeMe);
+});
+
+test('決勝の点（企画書8節）：10組すべてを同じ式で採点する。自分の組も、ライバルの組も、決勝に残った名前のない組も、企画書の式（このファイルで書き直したもの）から外れない。点は70〜99の整数、合計は7人の和', () => {
+  // 揺れは「−2〜+2。採点の傾向で変わる」（企画書8節。甘め・辛め・ばらつき大。値は T-416 で調整）。式から外れていないかは、
+  // 「揺れと出番を除いた式」との差（dev）で見る：どの組・どの審査員でも ±5.5 の内、組ごとの平均は 0 のまわり、甘め ＞ 辛め、ばらつき大は差が広い
+  const devs = { me: [], rival: [] };
+  const byTend = { lenient: [], harsh: [], wide: [], normal: [] };
+  let groupsChecked = 0;
+  let fillers = 0;
+  const check = (state, fin, where) => {
+    assert.equal(fin.finalists.length, FIN_SIZE, where);
+    assert.equal(Object.keys(fin.scores).length, FIN_SIZE, '10組すべてに点がある：' + where);
+    assert.deepEqual(plain(fin.order).sort(), plain(fin.finalists).sort(), '出番の順は10組の並べ替え');
+    const judges = panelJudges(state);
+    for (const id of fin.finalists) {
+      const sc = fin.scores[id];
+      assert.ok(sc, '点がない組：' + id + ' ' + where);
+      assert.equal(sc.judges.length, PANEL_SIZE);
+      assert.equal(sc.total, sc.judges.reduce((a, b) => a + b, 0));
+      for (const p of sc.judges) assert.ok(Number.isInteger(p) && p >= 70 && p <= 99, '70〜99：' + p);
+      const g = groupOf(state, id);
+      if (!g) { fillers += 1; continue; } // 名前のない組（ライバルの一覧にない）：式の入力が分からないので範囲だけ見る
+      groupsChecked += 1;
+      const slot = fin.order.indexOf(id) + 1;
+      if (slot === 1) continue; // 出番1番目の不利は、別の確かめ（出番）で見る
+      const delta = TIER_DELTA[sc.tier];
+      assert.ok(delta !== undefined, '出来の役：' + sc.tier);
+      judges.forEach((j, i) => {
+        const c = scoreCenter(g, j, delta).center;
+        if (c < 77 || c > 93) return; // 70・99 で切れるところは比べない
+        const dev = sc.judges[i] - c;
+        assert.ok(Math.abs(dev) <= (g.traits.includes('divisive') ? 11 : 5.5), where + '：' + id + ' ' + j.key + ' の点 ' + sc.judges[i] + ' が式（' + c.toFixed(1) + '）から離れすぎ。traits ' + JSON.stringify(g.traits));
+        (id === 'me' ? devs.me : devs.rival).push(dev);
+        const t = SCORING[j.key].includes('wide') ? 'wide' : SCORING[j.key].includes('lenient') ? 'lenient' : SCORING[j.key].includes('harsh') ? 'harsh' : 'normal';
+        if (!g.traits.includes('divisive')) byTend[t].push(dev);
+      });
+    }
+  };
+  for (const rec of corpus()) { check(rec.perform.state, rec.perform.state.season.final, 'seed ' + rec.seed); check(rec.low.state, rec.low.state.season.final, 'low seed ' + rec.seed); }
+  // 自分が決勝に出ない年：決勝は年末に入る操作の中で決まる。ライバルの値はその操作の前の state、今年の審査員（発表も年末）は年末の state から
+  for (const w of weakYears()) check(Object.assign({}, w.before, { panel: w.after.panel }), w.after.season.final, 'weak seed ' + w.seed + ' 年 ' + w.year);
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const sd = (a) => { const m = mean(a); return Math.sqrt(mean(a.map((x) => (x - m) ** 2))); };
+  assert.ok(devs.me.length > 500 && devs.rival.length > 5000, '比べた点の数 ' + devs.me.length + '/' + devs.rival.length);
+  assert.ok(Math.abs(mean(devs.me)) < 0.6, '自分の点が式から片寄っている：平均の差 ' + mean(devs.me).toFixed(2));
+  assert.ok(Math.abs(mean(devs.rival)) < 0.6, 'ライバルの点が式から片寄っている：平均の差 ' + mean(devs.rival).toFixed(2));
+  assert.ok(Math.abs(mean(devs.me) - mean(devs.rival)) < 0.8, '自分とライバルで式が違う：' + mean(devs.me).toFixed(2) + ' vs ' + mean(devs.rival).toFixed(2));
+  assert.ok(mean(byTend.lenient) - mean(byTend.harsh) >= 0.8, '甘めの審査員は辛めより点が高い：' + mean(byTend.lenient).toFixed(2) + ' vs ' + mean(byTend.harsh).toFixed(2));
+  assert.ok(sd(byTend.wide) > sd(byTend.normal) * 1.3, 'ばらつき大の審査員は点の揺れが大きい：' + sd(byTend.wide).toFixed(2) + ' vs ' + sd(byTend.normal).toFixed(2));
+  console.log('# 決勝の式との差（平均）：自分 ' + mean(devs.me).toFixed(2) + '、ライバル ' + mean(devs.rival).toFixed(2) + '、甘め ' + mean(byTend.lenient).toFixed(2) + '、辛め ' + mean(byTend.harsh).toFixed(2) + '、ばらつき大 sd ' + sd(byTend.wide).toFixed(2) + '、ふつう sd ' + sd(byTend.normal).toFixed(2) + '、名前のない組 ' + fillers + '、見た組 ' + groupsChecked);
+});
+
+// ---- 1つだけ違う2本の決勝を比べる（同じ顔ぶれ・同じシード。揺れも出来のリールの乱数も同じなので、点の差は式の1項の差だけ） --------
+function finalWith(lineupState, edit, first) {
+  const s = clone(lineupState);
+  edit(s);
+  const o = act(Dopa, s, { type: 'order', first: first || 'steady' });
+  const p = act(Dopa, o.state, { type: 'perform' });
+  const fin = p.state.season.final;
+  return { state: p.state, fin, me: fin.scores.me, slot: fin.order.indexOf('me') + 1, events: plain(o.events.concat(p.events)) };
+}
+const lowAbilities = (v) => (s) => { for (const k of ABILITY_KEYS) s.abilities[k] = v; };
+const sameTier = (a, b) => a.me.tier === b.me.tier;
+const NO_CLAMP = (a, b) => a.me.judges.every((x) => x > 71 && x < 98) && b.me.judges.every((x) => x > 71 && x < 98);
+
+test('出番（企画書8節）：1番目だけ −3 の不利がある。対応が高いほど減る（対応の高いほうが不利が小さい）。持ち味「一番手でも平気」「場を読む」で0。2番目以降は不利がない', () => {
+  let slot1 = 0;
+  let other = 0;
+  const full = [];
+  const high = [];
+  for (const rec of corpus()) {
+    const base = (adlib) => (s) => { lowAbilities(45)(s); s.abilities.adlib = adlib; for (const m of s.combo.members) m.traits = []; };
+    const withTrait = (adlib, key) => (s) => { base(adlib)(s); s.combo.members[0].traits = [key]; };
+    for (const key of ['leadoff', 'read_room']) {
+      const a = finalWith(rec.lineup.state, base(0));
+      const b = finalWith(rec.lineup.state, withTrait(0, key));
+      if (!sameTier(a, b) || !NO_CLAMP(a, b) || a.slot !== b.slot) continue;
+      // 場を読むは、顔ぶれに入ったときに全員の好みを明かすので、点そのものは好みの印と関係しない
+      const diff = b.me.judges.map((x, i) => x - a.me.judges[i]);
+      if (a.slot === 1) {
+        if (key === 'leadoff') slot1 += 1;
+        assert.ok(diff.every((d) => d === 3), '1番目、対応0：持ち味で不利（−3）がなくなる（全員の点が +3）：' + JSON.stringify(diff) + ' ' + key);
+        if (key === 'leadoff') full.push(diff.reduce((x, y) => x + y, 0));
+      } else {
+        if (key === 'leadoff') other += 1;
+        assert.ok(diff.every((d) => d === 0), '2番目以降は不利がない（持ち味を持っても点は同じ）：' + a.slot + '番 ' + JSON.stringify(diff));
+      }
+    }
+    if (rec.order.view.final.order.find((o) => o.me).slot === 1) {
+      // 対応が高いほど不利が小さい（1番目のときだけ見る）
+      const a100 = finalWith(rec.lineup.state, base(100));
+      const b100 = finalWith(rec.lineup.state, withTrait(100, 'leadoff'));
+      if (sameTier(a100, b100) && NO_CLAMP(a100, b100) && a100.slot === 1) {
+        const diff100 = b100.me.judges.reduce((x, y, i) => x + y - a100.me.judges[i], 0);
+        high.push(diff100);
+        assert.ok(b100.me.judges.every((x, i) => x - a100.me.judges[i] >= 0), '持ち味で点が下がることはない');
+      }
+    }
+  }
+  assert.ok(slot1 >= 6 && other >= 100, '1番目の年 ' + slot1 + '、それ以外の年 ' + other);
+  assert.ok(full.every((x) => x === 21), '対応0・1番目の不利は7人で21点（−3 × 7）：' + full.join(','));
+  assert.ok(high.length >= 3, '対応100の1番目の年 ' + high.length);
+  assert.ok(high.every((d) => d < 21 && d >= 0), '対応が高いと不利が減る：' + high.join(','));
+  assert.ok(high.every((d) => d <= 14), '対応100では不利が小さい：' + high.join(','));
+});
+
+test('縁と相性（企画書8節・D-010 (4)）：芸風の相性＋縁＋破天荒の相性は1人あたり +5 で切る。下は切らない。品格の審査員は破天荒で減点、型破りは加点（自分から落とすで減点なし）', () => {
+  const stance = (k) => STANCE[k];
+  let up = 0;
+  let down = 0;
+  let selfMock = 0;
+  const likeMine = (bond, chaos) => (s) => {
+    lowAbilities(40)(s);
+    for (const m of s.combo.members) m.traits = [];
+    s.chaos = chaos;
+    for (const j of s.judges) { j.bond = bond; j.likeStyle = s.combo.style; if (j.dislikeStyle === s.combo.style) j.dislikeStyle = null; }
+  };
+  const dislikeMine = (chaos) => (s) => {
+    lowAbilities(40)(s);
+    for (const m of s.combo.members) m.traits = [];
+    s.chaos = chaos;
+    for (const j of s.judges) {
+      j.bond = 0;
+      j.dislikeStyle = s.combo.style;
+      if (j.likeStyle === s.combo.style) j.likeStyle = config.styles.find((x) => x.key !== s.combo.style).key;
+    }
+  };
+  for (const rec of corpus()) {
+    const L = rec.lineup.state;
+    const panel = L.panel;
+    // 上：芸風 +3、縁 +2 で 5 に届いたうえで、破天荒100の型破りは +3 を足しても 5 のまま。品格は −3 で 2
+    const B = finalWith(L, likeMine(100, 40));
+    const C = finalWith(L, likeMine(100, 100));
+    if (sameTier(B, C) && NO_CLAMP(B, C) && B.slot !== 1) {
+      panel.forEach((k, i) => {
+        const d = C.me.judges[i] - B.me.judges[i];
+        if (stance(k) === 'dignity') assert.equal(d, -3, k + '（品格）：+5 → 2 で、差は −3');
+        else assert.equal(d, 0, k + '（' + stance(k) + '）：+5 で切るので、破天荒100の型破りの +3 は点にならない');
+      });
+      up += 1;
+    }
+    // 下：芸風 −3 に、破天荒100の品格 −3 を足した −6 は切らない（−3 との差が −3）。型破りは −3 → 0（差 +3）
+    const D = finalWith(L, dislikeMine(100));
+    const E0 = finalWith(L, dislikeMine(40));
+    if (sameTier(D, E0) && NO_CLAMP(D, E0) && D.slot !== 1) {
+      panel.forEach((k, i) => {
+        const d = D.me.judges[i] - E0.me.judges[i];
+        assert.equal(d, { dignity: -3, wild: 3, neutral: 0 }[stance(k)], k + '（' + stance(k) + '）：下は切らない');
+      });
+      down += 1;
+    }
+    // 自分から落とす：品格の審査員の破天荒の減点がなくなる
+    const noTrait = finalWith(L, (s) => { dislikeMine(100)(s); for (const j of s.judges) { j.dislikeStyle = null; } });
+    const mock = finalWith(L, (s) => { dislikeMine(100)(s); for (const j of s.judges) { j.dislikeStyle = null; } s.combo.members[0].traits = ['self_mock']; });
+    if (sameTier(noTrait, mock) && NO_CLAMP(noTrait, mock) && noTrait.slot !== 1) {
+      panel.forEach((k, i) => assert.equal(mock.me.judges[i] - noTrait.me.judges[i], stance(k) === 'dignity' ? 3 : 0, k + ' 自分から落とす'));
+      selfMock += 1;
+    }
+  }
+  assert.ok(up >= 6 && down >= 6 && selfMock >= 6, '見た年 ' + up + '/' + down + '/' + selfMock);
+});
+
+test('決勝に効く持ち味と見た目（企画書4節）：一閃ツッコミ 全員 +1、顔が良すぎる 全員 −1、見た目「華あり」は割り引き（顔で笑われている）。理屈抜きは演技と圧の重さが増える', () => {
+  const flashy = (s) => { lowAbilities(45)(s); for (const m of s.combo.members) m.traits = []; };
+  let n = 0;
+  let lookTotal = 0;
+  for (const rec of corpus()) {
+    const L = rec.lineup.state;
+    const base = finalWith(L, flashy);
+    if (base.slot === 1) continue;
+    const flash = finalWith(L, (s) => { flashy(s); s.combo.members[0].traits = ['flash']; });
+    const pretty = finalWith(L, (s) => { flashy(s); s.combo.members[0].traits = ['too_pretty']; });
+    const look = finalWith(L, (s) => { flashy(s); s.combo.look = 'flashy'; });
+    if (!(sameTier(base, flash) && sameTier(base, pretty) && sameTier(base, look))) continue;
+    if (!(NO_CLAMP(base, flash) && NO_CLAMP(base, pretty) && NO_CLAMP(base, look))) continue;
+    n += 1;
+    assert.deepEqual(plain(flash.me.judges.map((x, i) => x - base.me.judges[i])), [1, 1, 1, 1, 1, 1, 1], '一閃ツッコミは全員から +1');
+    assert.deepEqual(plain(pretty.me.judges.map((x, i) => x - base.me.judges[i])), [-1, -1, -1, -1, -1, -1, -1], '顔が良すぎるは全員から −1');
+    const lookDiff = look.me.judges.map((x, i) => x - base.me.judges[i]);
+    assert.ok(lookDiff.every((d) => d <= 0 && d >= -1), '華ありは少し割り引かれる（1点を超えない）：' + lookDiff.join(','));
+    lookTotal += lookDiff.reduce((a, b) => a + b, 0);
+    // 理屈抜き：演技と圧が高いコンビは、重さが 1.5 倍で効くぶん点が上がる
+    const rawBase = finalWith(L, (s) => { flashy(s); s.abilities.acting = 90; s.abilities.presence = 90; });
+    const raw = finalWith(L, (s) => { flashy(s); s.abilities.acting = 90; s.abilities.presence = 90; s.combo.members[0].traits = ['raw_power']; });
+    if (sameTier(rawBase, raw) && NO_CLAMP(rawBase, raw)) {
+      const g1 = groupOf(rawBase.state, 'me');
+      const g2 = groupOf(raw.state, 'me');
+      const exp = panelJudges(rawBase.state).reduce((acc, j) => acc + scoreCenter(g2, j, TIER_DELTA[raw.me.tier]).center - scoreCenter(g1, j, TIER_DELTA[rawBase.me.tier]).center, 0);
+      const act2 = raw.me.total - rawBase.me.total;
+      assert.ok(act2 > 0 && Math.abs(act2 - exp) <= 4, '理屈抜きの合計の差 ' + act2 + '（式からの見積もり ' + exp.toFixed(1) + '）');
+    }
+  }
+  assert.ok(n >= 20, '比べた年 ' + n);
+  assert.ok(lookTotal < 0 && lookTotal / (n * PANEL_SIZE) > -1, '華ありの割り引きは1人あたり1点未満で、全体では点が下がる：' + (lookTotal / (n * PANEL_SIZE)).toFixed(2));
+});
+
+test('審査員の好みを明かすのは決勝で披露したとき（企画書7節・D-010 (5)）：順番を選んだだけでは明かさない。自分が披露すると、今年の審査員7人の好みが分かる（prefsRevealed）。今年の審査員でない人は明かされない。一度明かしたら戻らない', () => {
+  let checked = 0;
+  for (const rec of corpus()) {
+    const L = rec.lineup.state;
+    const P = rec.perform.state;
+    const panel = L.panel;
+    const hasRead = L.combo.members.some((m) => m.traits.includes('read_room'));
+    assert.ok(!hasRead);
+    const known0 = Object.fromEntries(L.judges.map((j) => [j.key, j.revealed || j.bond >= 30]));
+    // order のあと：まだ変わらない
+    for (const c of plain(E.judgeBook(rec.order.state))) assert.equal(c.prefsKnown, known0[c.key], c.key + '：順番を選んだだけでは変わらない');
+    // perform のあと：今年の審査員7人は全員、分かる。ほかは変わらない
+    const book = plain(E.judgeBook(P));
+    for (const c of book) {
+      if (panel.includes(c.key)) { assert.equal(c.prefsKnown, true, c.display + '：決勝で披露したので好みが分かる'); assert.ok(c.likeStyle.known && c.likeAbility.known && c.hint === null); }
+      else assert.equal(c.prefsKnown, known0[c.key], c.display + '：今年の審査員でない人は明かされない');
+    }
+    // イベント：新しく分かった人だけ prefsRevealed。順番は審査員の並び
+    const ev = rec.perform.events.filter((e) => e.type === 'prefsRevealed').map((e) => e.judge);
+    assert.deepEqual(ev, panel.filter((k) => !known0[k]), 'prefsRevealed は、披露で新しく分かった審査員だけ');
+    for (const e of rec.perform.events.filter((x) => x.type === 'prefsRevealed')) assert.ok(typeof e.text === 'string' && e.text.includes('好みが分かった') && e.judgeDisplay);
+    const me = rec.perform.events.find((e) => e.type === 'finalScored' && e.entry.me);
+    assert.ok(me, '自分の披露のイベント');
+    assert.deepEqual(plain(me.reveals.map((r) => r.judge)), ev, '自分の finalScored の reveals');
+    // 好みは state.judges の revealed の印として残る（あとで縁が30を割っても戻らない。D-007）
+    for (const k of panel) assert.equal(P.judges.find((j) => j.key === k).revealed, true);
+    checked += 1;
+  }
+  assert.ok(checked >= 120);
+  // 年をまたいでも明かしたまま：優勝した年の次の年に、縁が0になっても好みは「？」に戻らない
+  const win = corpus().find((r) => r.yearEnd.state.champion);
+  assert.ok(win, '優勝した年が見つかる');
+  const ys = clone(win.yearEnd.state);
+  for (const j of ys.judges) j.bond = 0;
+  for (const c of plain(E.judgeBook(ys))) if (win.lineup.state.panel.includes(c.key)) assert.equal(c.prefsKnown, true, '縁0でも明かした好みは忘れない');
+});
+
+test('審査員ごとの記録（judgeBook。企画書7節・T-414 の完了条件6）：自分が決勝で付けられた点（10組の披露での7人の点。最終決戦の点は入らない）が、今年の審査員7人の finals に年ごとに積まれる', () => {
+  let checked = 0;
+  for (const rec of corpus()) {
+    const L = rec.lineup.state;
+    const before = plain(E.judgeBook(L));
+    assert.ok(before.every((c) => c.finals.length === 0), '披露の前は記録がない（1年目）');
+    assert.ok(plain(E.judgeBook(rec.order.state)).every((c) => c.finals.length === 0), '順番を選んだだけでは記録がない');
+    const mine = rec.perform.state.season.final.scores.me.judges;
+    for (const stage of [rec.perform, rec.next, rec.yearEnd]) {
+      const book = plain(E.judgeBook(stage.state));
+      L.panel.forEach((k, i) => {
+        const c = book.find((x) => x.key === k);
+        assert.equal(c.finals.length, 1, k + ' に決勝の記録');
+        assert.equal(c.finals[0].year, L.year);
+        assert.equal(c.finals[0].yearLabel, L.year + '年目');
+        assert.equal(c.finals[0].score, mine[i], '決勝（10組の披露）の点が出る。最終決戦の点ではない');
+      });
+      for (const c of book) if (!L.panel.includes(c.key)) assert.equal(c.finals.length, 0, '今年の審査員でない人には積まない');
+    }
+    // 最終決戦の点は積まない（決勝の点と最終決戦の点が違っていても、記録は決勝の点のまま）
+    if (rec.votePerf) {
+      const vs = rec.votePerf.state.season.final.vote.scores.me;
+      if (vs && vs.judges.some((x, i) => x !== mine[i])) {
+        const book = plain(E.judgeBook(rec.votePerf.state));
+        L.panel.forEach((k, i) => assert.equal(book.find((x) => x.key === k).finals[0].score, mine[i]));
+      }
+    }
+    checked += 1;
+  }
+  assert.ok(checked >= 120);
+  // 何年か続けたら、年ごとに1つずつ（同じ年は1つだけ）積まれる。記録は、その年の決勝の点のイベント（finalScored）と一致する
+  let multi = 0;
+  for (let seed = 1; seed <= 10; seed += 1) {
+    const d = decade(seed, 100);
+    const recorded = {};
+    for (const y of d.years) {
+      const fs = typed(y.events, 'finalScored').find((e) => e.entry.me);
+      if (!fs) continue;
+      fs.entry.scores.forEach((s) => { (recorded[s.judge] = recorded[s.judge] || []).push({ year: y.year, score: s.score }); });
+    }
+    const book = plain(E.judgeBook(d.state));
+    for (const c of book) {
+      assert.deepEqual(plain(c.finals.map((f) => ({ year: f.year, score: f.score }))), recorded[c.key] || [], c.key + ' の決勝の記録');
+      if (c.finals.length >= 2) multi += 1;
+    }
+  }
+  assert.ok(multi >= 3, '2年以上の記録が積まれた審査員 ' + multi);
+});
+
+// 最終決戦（企画書8節の5・api.md 4節の「最終決戦の決まり」）を、決勝の結果（state.season.final）から1つずつ確かめる
+function checkFinalRules(state, fin, where, stats) {
+  // 決勝：合計点の高い順。同じなら準決勝の順位が上の組が上（api.md の決まり）。上位3組が最終決戦
+  const sfRank = Object.fromEntries(state.season.sf.ranking.map((x) => [x.id, x.rank]));
+  const sfOf = (id) => (sfRank[id] === undefined ? 99 : sfRank[id]);
+  const rk = fin.ranking;
+  assert.equal(rk.length, FIN_SIZE, where);
+  for (let i = 0; i < rk.length; i += 1) {
+    assert.equal(rk[i].rank, i + 1);
+    assert.equal(rk[i].total, fin.scores[rk[i].id].total);
+    if (i) {
+      const a = rk[i - 1];
+      const b = rk[i];
+      assert.ok(a.total > b.total || (a.total === b.total && sfOf(a.id) < sfOf(b.id)), where + '：決勝の順位は、合計点の高い順（同じなら準決勝の順位が上）');
+      if (a.total === b.total) stats.finalTies += 1;
+    }
+  }
+  assert.deepEqual(plain(fin.top), plain(rk.slice(0, 3).map((x) => x.id)), '最終決戦は決勝の上位3組');
+  const v = fin.vote;
+  assert.deepEqual(plain(v.order), plain([fin.top[2], fin.top[1], fin.top[0]]), '披露は決勝の3位 → 2位 → 1位');
+  assert.equal(v.votes.length, PANEL_SIZE, '7票');
+  assert.deepEqual(plain(v.votes.map((x) => x.judge)), plain(state.panel), '票は審査員の並び順');
+  const finalTotal = (id) => fin.scores[id].total;
+  const finalRank = (id) => rk.find((x) => x.id === id).rank;
+  const counts = Object.fromEntries(fin.top.map((id) => [id, 0]));
+  v.votes.forEach((vt, i) => {
+    // 審査員1人が1票：その審査員の目での2本目の点がいちばん高い組。並んだら決勝の合計点、それも同じなら決勝の順位が上
+    const best = fin.top.slice().sort((a, b) => v.scores[b].judges[i] - v.scores[a].judges[i] || finalTotal(b) - finalTotal(a) || finalRank(a) - finalRank(b))[0];
+    assert.equal(vt.id, best, where + '：' + vt.judge + ' の票');
+    counts[vt.id] += 1;
+  });
+  assert.deepEqual(plain(v.counts), counts, '票の数');
+  assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), PANEL_SIZE);
+  // 2本目の点：3組とも7人の点（70〜99）。2本目のネタは、1本目と違うほう
+  for (const id of fin.top) {
+    const sc = v.scores[id];
+    assert.equal(sc.judges.length, PANEL_SIZE);
+    assert.ok(sc.judges.every((p) => Number.isInteger(p) && p >= 70 && p <= 99));
+    assert.equal(sc.total, sc.judges.reduce((a, b) => a + b, 0));
+    assert.notEqual(sc.neta, fin.scores[id].neta, where + '：最終決戦は、決勝と違うほうのネタ');
+  }
+  // 票の順位：票の多い順。票が並んだら決勝の合計点が高い組、それも同じなら決勝の順位が上の組（config.vote.tieBreak・api.md）
+  const exp = fin.top.slice().sort((a, b) => counts[b] - counts[a] || finalTotal(b) - finalTotal(a) || finalRank(a) - finalRank(b));
+  assert.deepEqual(plain(v.ranking.map((x) => x.id)), plain(exp));
+  v.ranking.forEach((x, i) => { assert.equal(x.rank, i + 1); assert.equal(x.votes, counts[x.id]); });
+  const tied = counts[exp[0]] === counts[exp[1]];
+  assert.equal(v.tie, tied, where + '：tie は、1位と2位の票が並んだとき');
+  assert.equal(fin.winner, exp[0]);
+  assert.equal(fin.runnerUp, exp[1]);
+  assert.equal(fin.third, exp[2]);
+  if (tied) {
+    stats.ties += 1;
+    // 票が並んだら、決勝の合計点が高い組が優勝
+    assert.ok(finalTotal(exp[0]) >= finalTotal(exp[1]), '票が並んだら決勝の合計点の高い組');
+    if (finalTotal(exp[0]) > finalTotal(exp[1])) stats.tieByTotal += 1;
+    if (finalTotal(exp[0]) === finalTotal(exp[1])) stats.tieByRank += 1;
+  } else stats.clear += 1;
+  // 優勝した組が、決勝の1位とは限らない（最終決戦で逆転する）
+  if (fin.winner !== fin.top[0]) stats.upset += 1;
+}
+
+test('最終決戦（企画書8節）：決勝の上位3組が、もう1本ずつ披露（相手も出来のリール）。審査員7人が1票ずつ、その審査員の目での点がいちばん高い組へ。票が並んだら決勝の合計点、それも同じなら決勝の順位（api.md と config.vote.tieBreak が一致）。自分の組が出ない年も、同じ決まりで決まる', () => {
+  assert.deepEqual(plain(config.vote.tieBreak), ['finalTotal', 'finalRank'], '同点の決まり（config）');
+  assert.ok(api.includes('`config.vote.tieBreak` = `[\'finalTotal\', \'finalRank\']`'), 'api.md に同点の決まりが書いてある');
+  assert.ok(api.includes('7票なので 3・3・1 のとき') && api.includes('決勝の合計点が高い組、それも同じなら決勝の順位が上の組が優勝'));
+  assert.equal(config.final.tieBreak, 'sfRank', '決勝の合計点が同じなら準決勝の順位');
+  const stats = { finalTies: 0, ties: 0, tieByTotal: 0, tieByRank: 0, clear: 0, upset: 0 };
+  let n = 0;
+  for (const rec of corpus()) { checkFinalRules(rec.yearEnd.state, rec.yearEnd.state.season.final, 'seed ' + rec.seed, stats); n += 1; }
+  for (const w of weakYears()) { checkFinalRules(w.after, w.after.season.final, 'weak seed ' + w.seed + ' 年 ' + w.year, stats); n += 1; }
+  assert.ok(n >= 400, '見た年 ' + n);
+  assert.ok(stats.ties >= 10 && stats.clear >= 100 && stats.upset >= 20 && stats.tieByTotal >= 10, '同点・逆転の年も見た：' + JSON.stringify(stats));
+});
+
+test('最終決戦に自分が出る年（vote）：決勝で3位以内なら vote へ。披露の前は3組の点を出さない。perform で3組の7人の点と7票が出る。優勝なら crowned・champion。決勝4位以下ならそのまま年末', () => {
+  const recs = corpus();
+  const seen = { vote: 0, endAtFinal: 0, won: 0, runnerUp: 0, third: 0 };
+  for (const rec of recs) {
+    const fin = rec.perform.state.season.final;
+    const top = fin.top;
+    const pv = rec.perform.view.final;
+    const meRank = fin.ranking.find((x) => x.id === 'me').rank;
+    assert.equal(pv.result.meRank, meRank);
+    assert.equal(pv.result.meRankLabel, meRank + '位');
+    assert.equal(pv.result.toVote, meRank <= 3);
+    assert.equal(pv.result.resultLabel, meRank <= 3 ? '最終決戦に進出' : '決勝' + meRank + '位');
+    assert.equal(pv.result.ranking.length, FIN_SIZE);
+    assert.ok(pv.result.ranking.every((x, i) => x.rank === i + 1 && x.top === (i < 3) && x.name && !x.hidden), '披露し終われば10組の名前が全部出る');
+    assert.equal(pv.shown, FIN_SIZE);
+    const nextAct = plain(E.view(rec.perform.state).actions)[0];
+    assert.equal(nextAct.type, 'next');
+    assert.equal(nextAct.label, meRank <= 3 ? '最終決戦へ' : '年末へ');
+    assert.ok(rec.perform.events.some((e) => e.type === 'finalRanked'));
+    assert.equal(rec.perform.view.checkpoint, false, '披露のあとは区切りではない');
+    if (meRank > 3) {
+      seen.endAtFinal += 1;
+      assert.equal(rec.next.state.phase, 'yearEnd', '決勝4位以下は年末へ（最終決戦はライバルだけで決まる）');
+      assert.ok(!rec.votePerf);
+      assert.equal(rec.yearEnd.view.yearEnd.reach, 'final');
+      assert.ok(!rec.yearEnd.state.champion);
+      continue;
+    }
+    seen.vote += 1;
+    assert.equal(rec.next.state.phase, 'vote');
+    assert.ok(rec.next.events.some((e) => e.type === 'voteOpened'));
+    const vb = rec.next.view.vote;
+    assert.equal(vb.title, '最終決戦');
+    assert.equal(vb.performed, false);
+    assert.equal(vb.groups.length, 3);
+    assert.deepEqual(plain(vb.groups.map((g) => g.id)), plain([top[2], top[1], top[0]]), '披露は3位 → 2位 → 1位');
+    assert.deepEqual(plain(vb.groups.map((g) => g.finalRank)), [3, 2, 1]);
+    for (const g of vb.groups) { assert.equal(g.performed, false); assert.equal(g.scores, null, '披露の前は点を出さない'); assert.equal(g.perform, null); }
+    assert.equal(vb.votes, null);
+    assert.equal(vb.winner, null);
+    assert.equal(vb.tie, false);
+    assert.equal(vb.neta.key, rec.first === 'steady' ? 'gamble' : 'steady', '2本目は、1本目と違うほうのネタ');
+    assert.deepEqual(plain(E.actions(rec.next.state)), [{ type: 'perform' }]);
+    assert.equal(rec.next.view.checkpoint, true);
+    assert.equal(plain(E.view(rec.next.state).actions)[0].label, '2本目を披露する');
+    // 披露のあと
+    const vp = rec.votePerf.view.vote;
+    assert.equal(vp.performed, true);
+    assert.ok(vp.groups.every((g) => g.performed && g.scores.length === PANEL_SIZE && g.perform && g.votesLabel && g.place >= 1));
+    assert.equal(vp.votes.length, PANEL_SIZE);
+    assert.deepEqual(plain(vp.votes.map((x) => x.judge)), plain(rec.next.state.panel));
+    const vote = rec.votePerf.state.season.final.vote;
+    vp.votes.forEach((x, i) => { assert.equal(x.id, vote.votes[i].id); assert.equal(x.me, x.id === 'me'); assert.ok(x.name); assert.ok(x.judgeDisplay); });
+    assert.equal(vp.winner.id, rec.votePerf.state.season.final.winner);
+    assert.equal(vp.winner.me, vp.winner.id === 'me');
+    assert.match(vp.resultText, vp.tie ? /^票が並び、決勝の点の高い.+が優勝$/ : /^.+が優勝$/);
+    assert.ok(vp.resultText.includes(vp.winner.name));
+    assert.deepEqual(plain(E.actions(rec.votePerf.state)), [{ type: 'next' }]);
+    assert.equal(plain(E.view(rec.votePerf.state).actions)[0].label, '年末へ');
+    const myVotes = vote.votes.filter((x) => x.id === 'me').length;
+    assert.equal(vp.me.votes, myVotes);
+    assert.equal(vp.me.votesLabel, myVotes + '票');
+    const meWon = rec.votePerf.state.season.final.winner === 'me';
+    const place = meWon ? 'won' : rec.votePerf.state.season.final.runnerUp === 'me' ? 'runnerUp' : 'third';
+    assert.equal(vp.me.place, place);
+    assert.equal(vp.me.placeLabel, { won: '優勝', runnerUp: '準優勝', third: '3位' }[place]);
+    seen[place] += 1;
+    // 優勝：crowned・champion・winYear・青の持ち味（Q-08 (2)）
+    const crowned = rec.votePerf.events.filter((e) => e.type === 'crowned');
+    assert.equal(crowned.length, meWon ? 1 : 0);
+    assert.equal(!!rec.yearEnd.state.champion, meWon);
+    if (meWon) {
+      assert.equal(crowned[0].year, rec.lineup.state.year);
+      assert.equal(crowned[0].name, rec.lineup.state.combo.name);
+      assert.ok(crowned[0].text.includes(crowned[0].name) && crowned[0].text.includes('優勝'));
+      assert.equal(rec.yearEnd.state.winYear, rec.lineup.state.year);
+      const newTraits = rec.yearEnd.state.combo.members.flatMap((m) => m.traits);
+      assert.ok(newTraits.some((t) => config.traits.find((x) => x.key === t).color === 'blue'), '優勝で青の持ち味を1つ');
+      assert.equal(rec.yearEnd.view.yearEnd.reach, 'won');
+    } else assert.equal(rec.yearEnd.view.yearEnd.reach, place);
+    // 年末の final
+    const yf = rec.yearEnd.view.yearEnd.final;
+    assert.equal(yf.rank, meRank);
+    assert.equal(yf.place, place);
+    assert.equal(yf.total, fin.scores.me.total);
+    assert.equal(yf.votes, myVotes);
+    assert.equal(yf.winner.me, meWon);
+    // 最終決戦で出せない操作
+    assert.equal(E.apply(rec.next.state, { type: 'next' }).events[0].type, 'rejected');
+    assert.equal(E.apply(rec.votePerf.state, { type: 'perform' }).events[0].type, 'rejected');
+  }
+  assert.ok(seen.vote >= 40 && seen.endAtFinal >= 20, JSON.stringify(seen));
+  assert.ok(seen.won >= 5 && seen.runnerUp >= 3 && seen.third >= 3, '優勝・準優勝・3位を見た：' + JSON.stringify(seen));
+});
+
+test('王者の年（企画書5節・Q-07）：優勝の次の年から大会に出ない（予選・舞台・決勝に出ない）。方針は選べる。7月に「王者は大会に出ない」、8〜12月は王者の仕事の行。今年の審査員の発表は年末に出る。ライバルの大会（決勝まで）は進み、ニュースに出る。続けても王者のまま', () => {
+  const winners = corpus().filter((r) => r.yearEnd.state.champion && r.yearEnd.state.year <= 3);
+  assert.ok(winners.length >= 3, '優勝した年 ' + winners.length);
+  let years = 0;
+  for (const rec of winners.slice(0, 14)) {
+    let st = rec.yearEnd.state;
+    const winY = st.year;
+    assert.equal(st.champion, true);
+    assert.equal(st.winYear, winY);
+    const bookBefore = plain(E.judgeBook(st)).map((c) => c.finals.length);
+    for (let k = 1; k <= 2; k += 1) {
+      assert.equal(st.phase, 'yearEnd');
+      const c = act(Dopa, st, { type: 'continue' });
+      assert.equal(c.state.phase, 'year');
+      assert.equal(c.state.champion, true, '続けても王者のまま');
+      assert.equal(c.state.panel, null, '年のはじめは発表前');
+      const y = runYear(c.state, policyAction(POLICY_KEYS[(rec.seed + k) % 5], config.judges[rec.seed % 12].key));
+      if (y.state.phase !== 'yearEnd') break; // 事件で引退したら終わる（王者の年にも事件は起きる）
+      years += 1;
+      const phases = new Set();
+      for (const r of y.rows) assert.notEqual(r.kind, 'qualifier', '王者は予選に出ない');
+      const entry = y.rows.find((r) => r.month === 7 && r.kind === 'entry');
+      assert.ok(entry && /大会に出ない|出場しない|王者/.test(textOf(entry.text)), '7月：' + (entry && textOf(entry.text)));
+      assert.ok(y.rows.filter((r) => r.month >= 8).every((r) => ['champion', 'fork', 'choice', 'incident', 'rest'].includes(r.kind)), '8〜12月は王者の仕事（と分かれ道・事件）の行');
+      assert.ok(y.rows.some((r) => r.month >= 8 && r.kind === 'champion'));
+      for (const ev of y.events) { assert.ok(!['stageOpened', 'stagePerformed', 'lineupOpened', 'finalDrawn', 'finalScored', 'voteOpened', 'votePerformed', 'crowned'].includes(ev.type), '大会の舞台が出ている：' + ev.type); phases.add(ev.type); }
+      assert.ok(!y.rows.some((r) => r.kind === 'qualifier'));
+      const ye = E.view(y.state).yearEnd;
+      assert.equal(ye.reach, 'champion');
+      assert.equal(ye.reachLabel, '王者の年（大会に出ない）');
+      assert.deepEqual(plain(ye.rounds), [], '王者の年は自分のラウンドがない');
+      assert.equal(ye.final, null);
+      // 審査員の発表は年末
+      assert.ok(ye.panel && ye.panel.at === 'yearEnd' && ye.panel.judges.length === PANEL_SIZE, '審査員の発表は年末に出る');
+      assert.ok(y.events.some((e) => e.type === 'panelAnnounced' && e.at === 'yearEnd'));
+      assert.deepEqual(plain(y.state.panel), plain(ye.panel.judges.map((j) => j.key)));
+      // ライバルの大会は進む：決勝は10組で、自分はいない。優勝はライバル。ニュースに出る
+      const fin = y.state.season.final;
+      assert.equal(fin.finalists.length, FIN_SIZE);
+      assert.ok(!fin.finalists.includes('me') && fin.winner !== 'me' && fin.winner);
+      const w = ye.news.find((n) => n.key === 'winner');
+      assert.ok(w && w.me === false && w.rival === fin.winner, '王者の年のニュースに、ライバルの優勝');
+      assert.ok(ye.news.length >= 3 && ye.news.length <= 5);
+      // 自分の決勝の記録は増えない
+      assert.deepEqual(plain(E.judgeBook(y.state)).map((cc) => cc.finals.length), bookBefore, '王者の年は決勝の記録が増えない');
+      assert.equal(y.state.champion, true);
+      st = y.state;
+      if (st.year >= 10) break;
+    }
+  }
+  assert.ok(years >= 5, '王者の年を見た数 ' + years);
+});
+
+test('自分が優勝した年の次の年も、ほかのライバルの値は自分の優勝で変わらない（D-009 (4)）：同じシードで、自分が優勝した場合と、決勝に出ない場合を比べる。優勝した組の分と、その分の新結成だけが違う', () => {
+  const FINAL_FIELDS = ['finals', 'lastFinal', 'runnerUp', 'revival', 'won'];
+  const strip = (r) => { const x = { ...r }; for (const k of FINAL_FIELDS) delete x[k]; return x; };
+  const ents = (s) => Object.fromEntries(plain(s.season.entries).map((e) => [e.id, { ...e, reach: e.reach === 'qf' || e.reach === 'passed' ? 'qf+' : e.reach }]));
+  const incs = (s) => Object.fromEntries(plain(s.season.incidents).map((e) => [e.id, e]));
+  const winners = corpus().filter((r) => r.yearEnd.state.champion && r.yearEnd.state.year === 1);
+  assert.ok(winners.length >= 4, '1年目に優勝した年 ' + winners.length);
+  let compared = 0;
+  let common = 0;
+  for (const rec of winners) {
+    const A1 = rec.yearEnd.state;
+    const B1 = runYear(made(rec.seed, setAbilities(5)), policyAction('theater')).state;
+    assert.equal(B1.phase, 'yearEnd');
+    assert.ok(!B1.season.final.finalists.includes('me'), '比べる相手は決勝に出ていない');
+    // 1年目の終わり：優勝した組が違うだけ
+    const ra = new Map(plain(A1.rivals).map((r) => [r.id, r]));
+    const rb = new Map(plain(B1.rivals).map((r) => [r.id, r]));
+    for (const [id, r] of ra) if (rb.has(id)) { assert.deepEqual(strip(rb.get(id)), strip(r), '1年目の終わりのライバル ' + id); common += 1; }
+    assert.ok(ra.has(B1.season.final.winner) && !rb.has(B1.season.final.winner), '自分が優勝した年は、ライバルの優勝した組が残る：B の優勝 ' + B1.season.final.winner);
+    // 2年目：自分は王者（A）／自分は弱い（B）
+    const yA = runYear(act(Dopa, A1, { type: 'continue' }).state, policyAction('theater'));
+    const yB = runYear(act(Dopa, B1, { type: 'continue' }).state, policyAction('theater'));
+    if (yA.state.phase !== 'yearEnd' || yB.state.phase !== 'yearEnd') continue;
+    compared += 1;
+    const ea = ents(yA.state);
+    const eb = ents(yB.state);
+    for (const id of Object.keys(ea)) if (eb[id]) assert.deepEqual(eb[id], ea[id], '2年目のライバルの大会の出来が、自分の優勝で変わった：' + id + ' seed ' + rec.seed);
+    const ia = incs(yA.state);
+    const ib = incs(yB.state);
+    for (const id of Object.keys(ia)) if (ib[id]) assert.deepEqual(ib[id], ia[id], '2年目のライバルの事件 ' + id);
+    const sa = new Map(plain(yA.state.rivals).map((r) => [r.id, r]));
+    const sb = new Map(plain(yB.state.rivals).map((r) => [r.id, r]));
+    let overlap = 0;
+    for (const [id, r] of sa) if (sb.has(id)) { assert.deepEqual(strip(sb.get(id)), strip(r), '2年目の終わりのライバル ' + id + ' seed ' + rec.seed); overlap += 1; }
+    assert.ok(overlap >= 30, '残っている組を比べた数 ' + overlap);
+    common += overlap;
+  }
+  assert.ok(compared >= 3 && common >= 150, '比べた年 ' + compared + '、比べた組の数 ' + common);
+});
+
+test('同じシードと同じ操作なら、決勝・最終決戦・王者の年まで含めて同じ結果。決勝の途中で state を JSON に直して読み戻しても（続きから）同じ。apply は渡した state を書き換えない（lineup・final・vote）', () => {
+  const recs = corpus().slice(0, 60);
+  let voteRuns = 0;
+  for (const rec of recs) {
+    // 同じシードで最初からもう一度：決勝の中身が同じ
+    const again = finalRecord(rec.seed, rec.v, rec.first);
+    assert.deepEqual(again.yearEnd.state, rec.yearEnd.state, '同じシードなら決勝・最終決戦まで同じ：seed ' + rec.seed);
+    assert.deepEqual(again.perform.events, rec.perform.events);
+    // 途中で JSON に直して読み戻す：lineup の前・order のあと・perform のあと・vote の披露の前
+    for (const [from, action] of [[rec.lineup, { type: 'order', first: rec.first }], [rec.order, { type: 'perform' }], [rec.perform, { type: 'next' }]]) {
+      const frozen = JSON.stringify(from.state);
+      const direct = E.apply(from.state, action);
+      assert.equal(JSON.stringify(from.state), frozen, 'apply が元の state を書き換えた：' + action.type + ' seed ' + rec.seed);
+      const viaJson = E.apply(JSON.parse(frozen), action);
+      assert.deepEqual(plain(viaJson.state), plain(direct.state), '読み戻しても同じ：' + action.type);
+      assert.deepEqual(plain(viaJson.events), plain(direct.events));
+      // 同じ state に同じ操作を2回出しても同じ
+      assert.deepEqual(plain(E.apply(from.state, action).state), plain(direct.state));
+    }
+    if (rec.votePerf) {
+      const frozen = JSON.stringify(rec.next.state);
+      const r1 = E.apply(rec.next.state, { type: 'perform' });
+      assert.equal(JSON.stringify(rec.next.state), frozen, 'vote の perform が元の state を書き換えた');
+      assert.deepEqual(plain(E.apply(JSON.parse(frozen), { type: 'perform' }).state), plain(r1.state));
+      const f2 = JSON.stringify(rec.votePerf.state);
+      E.apply(rec.votePerf.state, { type: 'next' });
+      assert.equal(JSON.stringify(rec.votePerf.state), f2);
+      voteRuns += 1;
+    }
+    // 出せない操作は state をそのまま返す
+    for (const bad of [{ type: 'order', first: 'steady' }, { type: 'perform' }, { type: 'next' }]) {
+      if (E.actions(rec.order.state).some((a) => a.type === bad.type)) continue;
+      const r = E.apply(rec.order.state, bad);
+      assert.equal(r.events[0].type, 'rejected');
+      assert.equal(r.state, rec.order.state);
+    }
+  }
+  assert.ok(voteRuns >= 8, '最終決戦まで見た年 ' + voteRuns);
+  // ネタの順番が違えば結果が違ってよい：同じ lineup から鉄板・勝負で、自分の1本目が変わる
+  const base = corpus()[0].lineup.state;
+  const st = finalWith(base, () => {}, 'steady');
+  const ga = finalWith(base, () => {}, 'gamble');
+  assert.equal(st.me.neta, 'steady');
+  assert.equal(ga.me.neta, 'gamble');
+});
+
+test('api.md の T-414 の項目：view.lineup・view.final・view.vote・イベント（lineupOpened・finalDrawn・finalScored・finalRanked・voteOpened・votePerformed・crowned）・actions の項目名が、約束のとおり', () => {
+  const keysOf = (text, anchor) => {
+    const at = text.indexOf(anchor);
+    assert.ok(at >= 0, 'api.md に見つからない：' + anchor);
+    const m = text.slice(at).match(/`\{([^}]*)\}`/);
+    return m[1].split(',').map((k) => k.trim().replace(/:.*$/, '')).filter(Boolean);
+  };
+  const sorted = (o) => Object.keys(o).sort();
+  const rec = corpus().find((r) => r.votePerf && r.lineup.state.season.final.revival !== 'me' && r.order.view.final.order.find((o) => o.me).slot >= 3);
+  assert.ok(rec, '最終決戦まで出た年');
+  // view.lineup
+  const lineupKeys = keysOf(api, '`view.lineup`（T-414。phase `lineup` のときだけ）：');
+  assert.deepEqual(sorted(rec.lineup.view.lineup), lineupKeys.slice().sort(), 'view.lineup の項目');
+  const entryKeys = ['id', 'me', 'filler', 'name', 'style', 'styleLabel', 'yearN', 'yearLabel', 'nickname', 'nicknameLabel', 'finals', 'finalsLabel', 'sfRank', 'revival', 'meLabel', 'hidden', 'note', 'mark', 'markKey', 'markLabel'];
+  for (const e of rec.lineup.view.lineup.entries) assert.deepEqual(sorted(e), entryKeys.slice().sort(), '顔ぶれの組の項目：' + e.name);
+  const lineupDoc = api.slice(api.indexOf('`view.lineup`（T-414'), api.indexOf('`view.final`（T-414'));
+  // 組の形の元は view.stage の組の形（api.md 7.4節）。顔ぶれの組は、それに次の項目を足したもの
+  const baseKeys = keysOf(api, '組の形は `{ id, me, filler, name, style, styleLabel, yearN, yearLabel, nickname, nicknameLabel }`');
+  assert.deepEqual(baseKeys, ['id', 'me', 'filler', 'name', 'style', 'styleLabel', 'yearN', 'yearLabel', 'nickname', 'nicknameLabel']);
+  for (const k of entryKeys.filter((x) => !baseKeys.includes(x))) assert.ok(lineupDoc.includes('`' + k + '`'), 'api.md の view.lineup に ' + k + ' の説明がない');
+  assert.deepEqual(sorted(rec.lineup.view.lineup.judges[0]), ['bond', 'display', 'dislikeStyle', 'key', 'likeAbility', 'likeStyle', 'name', 'prefsKnown', 'title'].sort());
+  assert.deepEqual(sorted(rec.lineup.view.lineup.neta[0]), ['key', 'label', 'note']);
+  // view.final
+  const finalKeys = keysOf(api, '`view.final`（T-414。phase `final` のときだけ）：');
+  assert.deepEqual(sorted(rec.order.view.final), finalKeys.slice().sort(), 'view.final の項目');
+  assert.deepEqual(sorted(rec.perform.view.final), finalKeys.slice().sort());
+  const rowKeys = entryKeys.filter((k) => !['mark', 'markKey', 'markLabel'].includes(k)).concat(['slot', 'slotLabel', 'performed', 'perform', 'scores', 'total', 'rank', 'inTop']);
+  for (const o of rec.perform.view.final.order) assert.deepEqual(sorted(o), rowKeys.slice().sort(), '出番の行の項目：' + o.slotLabel);
+  const hiddenRec = corpus().find((r) => r.order.view.final.order.some((o) => o.hidden));
+  assert.ok(hiddenRec, '隠れた行がある年');
+  assert.equal(sorted(hiddenRec.order.view.final.order.find((o) => o.hidden)).join(), rowKeys.slice().sort().join(), '隠れた行も同じ項目');
+  assert.deepEqual(sorted(rec.order.view.final.me), ['gapText', 'inTop', 'perform', 'performed', 'rank', 'scores', 'slot', 'slotLabel', 'total']);
+  assert.deepEqual(sorted(rec.perform.view.final.result), ['meRank', 'meRankLabel', 'ranking', 'resultLabel', 'toVote', 'top']);
+  assert.equal(rec.order.view.final.result, null, '披露し終わるまで結果はない');
+  assert.deepEqual(sorted(rec.perform.view.final.standings[0]), ['id', 'me', 'name', 'rank', 'rankLabel', 'total']);
+  assert.deepEqual(sorted(rec.perform.view.final.neta), ['first', 'second']);
+  assert.ok(rec.perform.view.final.me.gapText === '暫定3位以内' || /^暫定3位まで あと\d+点$/.test(rec.perform.view.final.me.gapText), rec.perform.view.final.me.gapText);
+  // view.vote
+  const voteKeys = keysOf(api, '`view.vote`（T-414。phase `vote` のときだけ）：');
+  assert.deepEqual(sorted(rec.next.view.vote), voteKeys.slice().sort(), 'view.vote の項目');
+  assert.deepEqual(sorted(rec.votePerf.view.vote), voteKeys.slice().sort());
+  const groupKeys = rowKeys.filter((k) => !['slot', 'slotLabel', 'rank', 'inTop', 'performed', 'perform', 'scores', 'total', 'hidden', 'note'].includes(k)).concat(['finalTotal', 'finalRank', 'performed', 'perform', 'scores', 'total', 'votes', 'votesLabel', 'place']);
+  for (const g of rec.votePerf.view.vote.groups) assert.deepEqual(sorted(g), groupKeys.slice().sort(), '最終決戦の組の項目');
+  assert.deepEqual(sorted(rec.votePerf.view.vote.votes[0]), ['id', 'judge', 'judgeDisplay', 'me', 'name']);
+  assert.deepEqual(sorted(rec.votePerf.view.vote.me), ['place', 'placeLabel', 'votes', 'votesLabel']);
+  assert.deepEqual(sorted(rec.votePerf.view.vote.winner), ['id', 'me', 'name']);
+  // 年末の final
+  assert.deepEqual(sorted(rec.yearEnd.view.yearEnd.final), ['place', 'placeLabel', 'rank', 'rankLabel', 'total', 'votes', 'winner']);
+  assert.deepEqual(sorted(rec.yearEnd.view.yearEnd.final.winner), ['id', 'me', 'name']);
+  // イベント
+  const evRows = rows(api.split('T-414 で決めたイベント')[1].split('## 7. view')[0]).map((r) => r[0].replace(/`/g, ''));
+  assert.deepEqual(evRows, ['lineupOpened', 'finalDrawn', 'finalScored', 'finalRanked', 'voteOpened', 'votePerformed', 'crowned']);
+  const one = (events, type, pick) => events.filter((e) => e.type === type && (!pick || pick(e)))[0];
+  assert.deepEqual(sorted(one(rec.lineup.events, 'lineupOpened')), ['lineup', 'type']);
+  assert.deepEqual(sorted(one(rec.order.events, 'finalDrawn')), ['neta', 'order', 'type']);
+  assert.deepEqual(sorted(one(rec.order.events, 'finalScored')), ['entry', 'standings', 'type']);
+  assert.deepEqual(sorted(one(rec.perform.events, 'finalScored', (e) => e.entry.me)), ['entry', 'perform', 'reveals', 'standings', 'type']);
+  assert.deepEqual(sorted(one(rec.perform.events, 'finalRanked')), ['result', 'type']);
+  assert.deepEqual(sorted(one(rec.next.events, 'voteOpened')), ['type', 'vote']);
+  assert.deepEqual(sorted(one(rec.votePerf.events, 'votePerformed')), ['perform', 'type', 'vote']);
+  const won = corpus().find((r) => r.yearEnd.state.champion);
+  assert.deepEqual(sorted(one(won.votePerf.events, 'crowned')), ['name', 'text', 'type', 'year']);
+  // イベントの順（api.md 6節）：order は finalDrawn → finalScored×自分より前、perform は 好みの印 → 自分の披露 → 後の組 → finalRanked
+  assert.equal(rec.order.events[0].type, 'finalDrawn');
+  const pt = rec.perform.events.map((e) => e.type);
+  assert.equal(pt[pt.length - 1], 'finalRanked');
+  assert.equal(pt.filter((t) => t === 'finalScored').length, FIN_SIZE - (rec.order.view.final.me.slot - 1), '自分と、自分より後の組');
+  // lineup の yearN は、年と結成年から決まる
+  for (const e of rec.lineup.view.lineup.entries) if (!e.hidden && !e.me) { const r = rec.lineup.state.rivals.find((q) => q.id === e.id); assert.equal(e.yearN, rec.lineup.state.year - r.formed + 1); }
+});
+
+test('ネタ2本（Q-03）：能力は同じで出来のリールの形だけが違う。勝負は鉄板より、上の役も下の役も出やすい。ライバルは破天荒が高いほど勝負を先に出す。最終決戦は決勝と違うほう', () => {
+  const tiers = { steady: { top: 0, bottom: 0, n: 0 }, gamble: { top: 0, bottom: 0, n: 0 } };
+  const TOP = config.performReel.top;
+  const BOTTOM = config.performReel.bottom;
+  const firstByChaos = { high: { gamble: 0, n: 0 }, low: { gamble: 0, n: 0 } };
+  for (const w of weakYears()) {
+    const fin = w.after.season.final;
+    for (const id of fin.finalists) {
+      const sc = fin.scores[id];
+      assert.ok(['steady', 'gamble'].includes(sc.neta));
+      const t = tiers[sc.neta];
+      t.n += 1;
+      if (TOP.includes(sc.tier)) t.top += 1;
+      if (BOTTOM.includes(sc.tier)) t.bottom += 1;
+      const r = w.before.rivals.find((q) => q.id === id);
+      if (r) {
+        const b = r.chaos >= 70 ? firstByChaos.high : r.chaos <= 30 ? firstByChaos.low : null;
+        if (b) { b.n += 1; if (sc.neta === 'gamble') b.gamble += 1; }
+      }
+    }
+    // 最終決戦は、決勝と違うほうのネタ
+    for (const id of fin.top) assert.notEqual(fin.vote.scores[id].neta, fin.scores[id].neta);
+  }
+  assert.ok(tiers.steady.n >= 500 && tiers.gamble.n >= 500, 'ネタごとの披露の数 ' + tiers.steady.n + '/' + tiers.gamble.n);
+  const rate = (k, name) => tiers[name][k] / tiers[name].n;
+  assert.ok(rate('top', 'gamble') > rate('top', 'steady') * 1.3, '勝負は上の役が出やすい：' + rate('top', 'gamble').toFixed(3) + ' vs ' + rate('top', 'steady').toFixed(3));
+  assert.ok(rate('bottom', 'gamble') > rate('bottom', 'steady') * 1.3, '勝負は下の役も出やすい：' + rate('bottom', 'gamble').toFixed(3) + ' vs ' + rate('bottom', 'steady').toFixed(3));
+  const hi = firstByChaos.high.gamble / firstByChaos.high.n;
+  const lo = firstByChaos.low.gamble / firstByChaos.low.n;
+  assert.ok(firstByChaos.high.n >= 40 && firstByChaos.low.n >= 100, '破天荒の高低の組の数 ' + firstByChaos.high.n + '/' + firstByChaos.low.n);
+  assert.ok(hi > lo + 0.15, 'ライバルは破天荒が高いほど勝負を先に出す：高 ' + hi.toFixed(2) + ' 低 ' + lo.toFixed(2));
+  // 自分のネタ：選んだ側が1本目、もう1本が最終決戦
+  let n = 0;
+  for (const rec of corpus()) {
+    if (!rec.votePerf) continue;
+    const vs = rec.votePerf.state.season.final;
+    assert.equal(vs.scores.me.neta, rec.first);
+    assert.equal(vs.vote.scores.me.neta, rec.first === 'steady' ? 'gamble' : 'steady');
+    n += 1;
+  }
+  assert.ok(n >= 20);
+  // 同じ lineup でも、鉄板を1本目にするか勝負にするかで、出来のリールの分布が違う（自分）
+  const tally = { steady: { x: 0, n: 0 }, gamble: { x: 0, n: 0 } };
+  for (const rec of corpus()) for (const first of ['steady', 'gamble']) {
+    const r = finalWith(rec.lineup.state, () => {}, first);
+    tally[first].n += 1;
+    if (TOP.includes(r.me.tier) || BOTTOM.includes(r.me.tier)) tally[first].x += 1;
+  }
+  assert.ok(tally.gamble.x / tally.gamble.n > tally.steady.x / tally.steady.n + 0.1, '自分も、勝負は振れ幅が大きい：' + JSON.stringify(tally));
+});
+
+test('権利（企画書13節）：決勝・最終決戦・王者の年・ニュースで画面に出る文（view と events）に、実在の大会名・番組名・人名・禁止語・「添付の表の元」の名前・URL がない。前評判の印 ◎○▲ は予想の印の列にだけあり、能力・持ち味の名前に付かない', async () => {
+  const { FORBIDDEN } = await import(require('node:url').pathToFileURL(path.join(ROOT, 'tools', 'check-words.mjs')).href);
+  const patterns = FORBIDDEN.flatMap((g) => g.words.map((w) => ({ group: g.group, re: new RegExp(w.pattern, 'iu') })));
+  const origins = [];
+  for (const h of ['### 金', '### 青', '### 赤']) for (const r of rows(section(h))) origins.push(r[2]);
+  const extra = ['ラストイヤー', '笑神籤', 'ファイナリスト', 'ファーストラウンド', 'M-1', 'エムワン', 'グランプリ', '漫才大賞', 'キングオブ', 'THE W', 'R-1'];
+  const found = [];
+  const strings = new Set();
+  const markBad = [];
+  const walk = (x, key, where) => {
+    if (typeof x === 'string') {
+      strings.add(x);
+      if (/[◎○▲]/.test(x) && key !== 'mark') markBad.push(where + '.' + key + '：「' + x + '」');
+    } else if (Array.isArray(x)) x.forEach((v, i) => walk(v, key, where));
+    else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) walk(v, k, where);
+  };
+  const recs = corpus();
+  for (const rec of recs) {
+    for (const stage of [rec.lineup, rec.order, rec.perform, rec.next, rec.votePerf, rec.yearEnd, rec.low]) if (stage) { walk(stage.view, 'view', 'seed ' + rec.seed); walk(stage.events, 'events', 'seed ' + rec.seed); }
+  }
+  for (const w of weakYears()) walk(E.view(w.after), 'view', 'weak seed ' + w.seed);
+  // 王者の年と、10年の通し（ニュース）
+  for (const rec of recs.filter((r) => r.yearEnd.state.champion).slice(0, 5)) {
+    const y = runYear(act(Dopa, rec.yearEnd.state, { type: 'continue' }).state, policyAction('theater'));
+    walk(plain(y.events), 'events', 'champion ' + rec.seed);
+    walk(plain(E.view(y.state)), 'view', 'champion ' + rec.seed);
+  }
+  for (let seed = 1; seed <= 6; seed += 1) { const d = decade(seed, 95); walk(d.events, 'events', 'decade ' + seed); d.years.forEach((y) => walk(y.endView, 'view', 'decade ' + seed)); }
+  assert.ok(strings.size > 500, '集めた文の数 ' + strings.size);
+  for (const t of strings) {
+    const nfkc = t.normalize('NFKC');
+    for (const p of patterns) if (p.re.test(nfkc)) found.push('「' + t + '」 ← ' + p.group);
+    for (const o of origins) if (t.includes(o)) found.push('「' + t + '」に添付の表の元の名前「' + o + '」');
+    for (const e of extra) if (nfkc.toLowerCase().includes(e.toLowerCase())) found.push('「' + t + '」に本物の大会に固有の語「' + e + '」');
+    if (/https?:\/\//.test(t)) found.push('URL：' + t);
+  }
+  assert.deepEqual(found, []);
+  // 前評判の印は、予想の印の列（mark）にだけ。能力・持ち味・文の中に ◎○▲ を付けない
+  assert.deepEqual(markBad, [], '◎○▲ は mark の項目だけ');
+  const names = [...config.abilities.map((a) => a.label), ...config.traits.map((t) => t.label), ...config.styles.map((s) => s.label)];
+  for (const t of strings) for (const n of names) assert.ok(!new RegExp(n + '\\s*[◎○▲]').test(t), '能力・持ち味の名前に印が付いている：' + t);
+  // src の中の ◎○▲ は、前評判の印の設定（config.js）だけ。能力・持ち味・文に付いていない
+  const hits = [];
+  (function walkDir(d) {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const f = path.join(d, e.name);
+      if (e.isDirectory()) walkDir(f);
+      else if (/\.(js|json|css|html)$/.test(e.name) && /[◎○▲]/.test(fs.readFileSync(f, 'utf8'))) hits.push(path.relative(ROOT, f));
+    }
+  })(path.join(ROOT, 'src'));
+  assert.ok(hits.every((h) => h === 'src/engine/config.js'), '◎○▲ が config.js のほかにある：' + hits.join(','));
+  const cfgLines = fs.readFileSync(path.join(ROOT, 'src', 'engine', 'config.js'), 'utf8').split('\n').filter((l) => /[◎○▲]/.test(l));
+  for (const l of cfgLines) assert.ok(/mark: '[◎○▲]'|企画書9節|◎ 本命|○ 対抗|▲ 穴/.test(l), 'config.js の ◎○▲ は前評判の印の設定だけ：' + l.trim());
+  // 新しい文（config の決勝・最終決戦・王者・ニュース）にも、禁止語がない
+  const cfgStrings = new Set();
+  const collect = (x) => { if (typeof x === 'string') cfgStrings.add(x); else if (Array.isArray(x)) x.forEach(collect); else if (x && typeof x === 'object') Object.values(x).forEach(collect); };
+  collect(config);
+  for (const t of cfgStrings) {
+    const nfkc = t.normalize('NFKC');
+    for (const p of patterns) assert.ok(!p.re.test(nfkc), 'config の文に禁止語：「' + t + '」 ← ' + p.group);
+    for (const e of extra) assert.ok(!nfkc.toLowerCase().includes(e.toLowerCase()), 'config の文に本物の大会の語：「' + t + '」');
+  }
+});
+
+test('決勝何回目・結成何年目（企画書9節の顔ぶれの画面）：自分の「決勝何回目」は、これまでに決勝の顔ぶれに入った年の数（今年を含む）。ライバルは、年がたって再び出たとき回数が増えている。初のとき「初」、それ以外は「◯回目」', () => {
+  let meChecks = 0;
+  let rivalChecks = 0;
+  for (let seed = 1; seed <= 14; seed += 1) {
+    const d = decade(seed, 95);
+    let meCount = 0;
+    const seen = {};
+    for (const y of d.years) {
+      for (const ev of typed(y.events, 'lineupOpened')) {
+        meCount += 1;
+        for (const e of ev.lineup.entries) {
+          if (e.hidden) continue;
+          assert.equal(e.finalsLabel, e.finals === 1 ? '初' : e.finals + '回目');
+          if (e.me) { assert.equal(e.finals, meCount, '自分の決勝の回数'); meChecks += 1; continue; }
+          if (seen[e.id]) { assert.ok(e.finals >= seen[e.id].finals + 1 && y.year > seen[e.id].year, '再び出た組の回数が増えていない：' + e.name); rivalChecks += 1; }
+          seen[e.id] = { year: y.year, finals: e.finals };
+        }
+      }
+    }
+  }
+  assert.ok(meChecks >= 30 && rivalChecks >= 20, '見た数 ' + meChecks + '/' + rivalChecks);
+});
+
+test('縁は相手の組にも効く（企画書8節「相手の組にも、その組の縁がある」）：ライバルの縁を0から100にすると、その組の点が（縁0〜+2のぶん、相性の上限を超えない範囲で）上がる。自分と同じ式', () => {
+  const allBond = (v) => Object.fromEntries(config.judges.map((j) => [j.key, v]));
+  let rivalsChecked = 0;
+  let judgesChecked = 0;
+  let sumDiff = 0;
+  let sumExp = 0;
+  for (const rec of corpus().slice(0, 70)) {
+    const L = rec.lineup.state;
+    const rids = L.season.final.finalists.filter((id) => id !== 'me' && id !== L.season.final.revival).slice(0, 3);
+    for (const rid of rids) {
+      const lo = finalWith(L, (s) => { s.rivals.find((r) => r.id === rid).bonds = allBond(0); });
+      const hi = finalWith(L, (s) => { s.rivals.find((r) => r.id === rid).bonds = allBond(100); });
+      const a = lo.fin.scores[rid];
+      const b = hi.fin.scores[rid];
+      assert.equal(a.tier, b.tier, '縁を変えても出来のリールは同じ');
+      const g0 = groupOf(lo.state, rid);
+      const g1 = groupOf(hi.state, rid);
+      panelJudges(lo.state).forEach((j, i) => {
+        if (a.judges[i] >= 97 || b.judges[i] >= 97 || a.judges[i] <= 72) return;
+        const d = scoreCenter(g1, j, TIER_DELTA[b.tier]).aff - scoreCenter(g0, j, TIER_DELTA[a.tier]).aff;
+        const got = b.judges[i] - a.judges[i];
+        assert.ok(got >= Math.floor(d) && got <= Math.ceil(d), rid + ' ' + j.key + '：縁0→100 の点の差 ' + got + '（式では ' + d.toFixed(2) + '）');
+        assert.ok(got >= 0 && got <= 2, '縁の効きは 0〜+2');
+        sumDiff += got;
+        sumExp += d;
+        judgesChecked += 1;
+      });
+      rivalsChecked += 1;
+    }
+  }
+  assert.ok(rivalsChecked >= 100 && judgesChecked >= 400, '見た組 ' + rivalsChecked + '、点 ' + judgesChecked);
+  assert.ok(sumDiff > 0 && Math.abs(sumDiff - sumExp) / judgesChecked < 0.15, '縁の効きの平均が式と合う：' + (sumDiff / judgesChecked).toFixed(2) + ' vs ' + (sumExp / judgesChecked).toFixed(2));
 });
