@@ -1,5 +1,6 @@
 // localStorage の読み書き（CLAUDE.md：必ず try/catch で包み、使えなくても遊べるようにする）。
-// ?seed・?screen・?preset・?selftest で開いたときは、本物の保存を読み書きしない（docs/api.md 9節「URL の引数」）。
+// ?seed・?screen・?preset・?selftest で開いたときは、本物の保存を読み書きしない（docs/api.md 8節・9節「URL の引数」）。
+// 保存の形（profile）は Dopa.save が決める。ここは文字列の出し入れだけ。
 (function () {
   'use strict';
   var Dopa = (globalThis.Dopa = globalThis.Dopa || {});
@@ -35,14 +36,24 @@
     }
   };
 
-  // 名鑑（Dopa.save の形）。壊れていても遊べる
-  store.loadRecords = function () {
-    return Dopa.save.parse(store.read(Dopa.config.storage.key));
+  // 名鑑と解放（Dopa.save の profile）。壊れていても、読めなくても遊べる（空の profile を返す）
+  store.loadProfile = function () {
+    var raw = store.read(Dopa.config.storage.key);
+    if (raw === null || raw === undefined) return Dopa.save.empty();
+    try {
+      return Dopa.save.parse(raw).profile || Dopa.save.empty();
+    } catch (e) {
+      return Dopa.save.empty();
+    }
   };
-  store.addRecord = function (record) {
-    if (!record) return false;
-    var list = store.loadRecords().records.concat([record]);
-    return store.write(Dopa.config.storage.key, Dopa.save.serialize(list));
+
+  store.saveProfile = function (profile) {
+    if (!profile) return false;
+    try {
+      return store.write(Dopa.config.storage.key, Dopa.save.serialize(profile));
+    } catch (e) {
+      return false;
+    }
   };
 
   ui.store = store;

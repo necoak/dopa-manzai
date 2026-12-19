@@ -4,27 +4,91 @@
   "preset": null
  },
  {
-  "screen": "play",
+  "screen": "form",
   "preset": null
  },
  {
-  "screen": "play",
-  "preset": "mid"
+  "screen": "form",
+  "preset": "first"
  },
  {
-  "screen": "play",
-  "preset": "last"
+  "screen": "form",
+  "preset": "all"
  },
  {
-  "screen": "result",
+  "screen": "form",
+  "preset": "formed"
+ },
+ {
+  "screen": "practice",
   "preset": null
  },
  {
-  "screen": "result",
-  "preset": "clear"
+  "screen": "practice",
+  "preset": "r1"
  },
  {
-  "screen": "result",
+  "screen": "practice",
+  "preset": "final"
+ },
+ {
+  "screen": "practice",
+  "preset": "vote"
+ },
+ {
+  "screen": "stage",
+  "preset": null
+ },
+ {
+  "screen": "stage",
+  "preset": "pass"
+ },
+ {
+  "screen": "stage",
   "preset": "miss"
+ },
+ {
+  "screen": "stage",
+  "preset": "revival"
+ },
+ {
+  "screen": "stage",
+  "preset": "final"
+ },
+ {
+  "screen": "stage",
+  "preset": "vote"
+ },
+ {
+  "screen": "stage",
+  "preset": "final-ready"
+ },
+ {
+  "screen": "stage",
+  "preset": "vote-ready"
+ },
+ {
+  "screen": "result",
+  "preset": null
+ },
+ {
+  "screen": "result",
+  "preset": "win"
+ },
+ {
+  "screen": "result",
+  "preset": "lose"
+ },
+ {
+  "screen": "book",
+  "preset": null
+ },
+ {
+  "screen": "book",
+  "preset": "empty"
+ },
+ {
+  "screen": "book",
+  "preset": "some"
  }
 ]

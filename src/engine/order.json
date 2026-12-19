@@ -3,7 +3,9 @@
   "util.js",
   "rng.js",
   "slot.js",
+  "rules.js",
   "engine.js",
   "save.js",
-  "sim.js"
+  "sim.js",
+  "presets.js"
 ]

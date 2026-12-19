@@ -2,7 +2,7 @@
 // ドパ漫 バランス検証。
 //
 //   node tools/sim.mjs                 既定の人数で回し、不変条件（企画書「バランス設計」）の合否を出す
-//   node tools/sim.mjs --n 4000        モードごとの人数
+//   node tools/sim.mjs --n 4000        モード・選び方ごとの大会の数
 //   node tools/sim.mjs --quick         少ない人数で素早く見る（形の確認用）
 //   node tools/sim.mjs --only I1,I3    見たい不変条件だけ出す（測るのは全部）
 //
@@ -12,7 +12,6 @@
 // エンジンは src/engine/order.json の順に vm で読み込む（tests/helpers/engine.js と同じ作り）。
 // ブラウザの `?sim` と同じ src/engine/sim.js を使う（docs/dev-plan.md 8節）。
 //
-// 新しいゲームでは、下の「不変条件」の節を企画書の表（I1〜In）に合わせて書き直す。
 // 不変条件の正は docs/game-design.md の「バランス設計」の節。ここに目標を独自に足さない。
 
 import { readFileSync } from 'node:fs';
@@ -76,25 +75,47 @@ try {
 
 const started = Date.now();
 const N = opts.n;
+// モード × 選び方（企画書10節：かしこい smart／でたらめ random）。特に断りのないものは「かしこい」で測る
+const STRATEGIES = [
+  { key: 'smart', label: 'かしこい' },
+  { key: 'random', label: 'でたらめ' },
+];
 const stats = {};
-for (const mode of Dopa.config.modes) stats[mode.key] = Dopa.sim.stats(Dopa.sim.many({ n: N, mode: mode.key }));
+for (const mode of Dopa.config.modes) {
+  stats[mode.key] = {};
+  for (const st of STRATEGIES) stats[mode.key][st.key] = Dopa.sim.stats(Dopa.sim.many({ n: N, mode: mode.key, strategy: st.key }));
+}
 const elapsed = ((Date.now() - started) / 1000).toFixed(1);
 
 // ---------------------------------------------------------------------------
-// 不変条件（企画書「バランス設計」の表と同じ番号・同じ目標）
+// 不変条件（企画書10節「バランス設計」の表と同じ番号・同じ目標）
 // ---------------------------------------------------------------------------
 const results = [];
 const pct = (v) => (v * 100).toFixed(1) + '%';
+const pt = (v) => (v * 100).toFixed(1) + 'pt';
 function check(id, label, ok, actual, target) {
   results.push({ id, label, ok: !!ok, actual, target });
 }
 
-check('I1', '通常のクリア率', stats.normal.clearRate >= 0.2 && stats.normal.clearRate <= 0.4, pct(stats.normal.clearRate), '20〜40%');
-const gap = stats.easy.clearRate - stats.normal.clearRate;
-check('I2', '接待のクリア率は通常より20pt以上高い', gap >= 0.2, '接待 ' + pct(stats.easy.clearRate) + ' / 差 ' + (gap * 100).toFixed(1) + 'pt', '20pt以上');
-const turns = Dopa.config.game.turns;
-const spinsOk = Object.values(stats).every((s) => s.spinsMin === turns && s.spinsMax === turns && s.unfinished === 0);
-check('I3', '1プレイのスピン数が決めた回数', spinsOk, Object.entries(stats).map(([k, s]) => k + ' ' + s.spinsMin + '〜' + s.spinsMax).join(' / '), turns + '回ちょうど');
+const normal = stats.normal.smart;
+const easy = stats.easy.smart;
+check('I1', '通常の1回戦の通過率', normal.r1Rate >= 0.85, pct(normal.r1Rate), '85%以上');
+check('I2', '通常の決勝進出率（敗者復活を含む）', normal.finalRate >= 0.25 && normal.finalRate <= 0.45, pct(normal.finalRate), '25〜45%');
+check('I3', '通常の優勝率', normal.winRate >= 0.04 && normal.winRate <= 0.12, pct(normal.winRate), '4〜12%');
+const easyGap = easy.winRate - normal.winRate;
+check('I4', '接待の優勝率は、通常より高い', easyGap >= 0.15, '接待 ' + pct(easy.winRate) + ' / 差 ' + pt(easyGap), '15pt以上');
+const smartGap = stats.normal.smart.winRate - stats.normal.random.winRate;
+check('I5', '札の選び方が効く：通常で「かしこい」の優勝率が「でたらめ」より高い', smartGap >= 0.01, 'かしこい ' + pct(stats.normal.smart.winRate) + ' / でたらめ ' + pct(stats.normal.random.winRate) + ' / 差 ' + pt(smartGap), '1pt以上');
+const [roundsLo, roundsHi] = Dopa.config.roundsPerTournament;
+const all = Object.values(stats).flatMap((m) => Object.values(m));
+const endedMin = Math.min(...all.map((s) => s.endedRate));
+check(
+  'I6',
+  '全員が結果に着く（どの大会も、ラウンドの数が決まった範囲で終わる）',
+  endedMin === 1,
+  pct(endedMin) + '（ラウンド ' + Math.min(...all.map((s) => s.roundsMin)) + '〜' + Math.max(...all.map((s) => s.roundsMax)) + '）',
+  '100%（' + roundsLo + '〜' + roundsHi + 'ラウンド）',
+);
 
 // ---------------------------------------------------------------------------
 // 出力
@@ -114,18 +135,20 @@ function table(rows, headers) {
   return [line(headers), sep].concat(rows.map((r) => line(r))).join('\n');
 }
 
-process.stdout.write('ドパ漫 バランス検証（モードごと ' + N + '人／' + elapsed + '秒）\n\n');
-if (N < RECOMMENDED_N) process.stdout.write('注意: 人数が ' + N + '人 なので、率は当てになりません（既定の ' + RECOMMENDED_N + '人 以上で測ってください）。\n\n');
+process.stdout.write('ドパ漫 バランス検証（モード・選び方ごと ' + N + '大会／' + elapsed + '秒）\n\n');
+if (N < RECOMMENDED_N) process.stdout.write('注意: 大会の数が ' + N + ' なので、率は当てになりません（既定の ' + RECOMMENDED_N + ' 以上で測ってください）。\n\n');
 
 const shown = opts.only ? results.filter((r) => opts.only.includes(r.id)) : results;
 process.stdout.write(table(shown.map((r) => [r.id, r.label, r.target, r.actual, r.ok ? '合格' : '不合格']), ['番号', '不変条件', '目標', '実測', '判定']) + '\n\n');
-process.stdout.write('## モードごと\n\n');
-process.stdout.write(
-  table(
-    Dopa.config.modes.map((m) => [m.label, stats[m.key].n, pct(stats[m.key].clearRate), stats[m.key].totalMean.toFixed(1)]),
-    ['モード', 'n', 'クリア率', '総合の平均'],
-  ) + '\n\n',
-);
+process.stdout.write('## モード・選び方ごと\n\n');
+const rows = [];
+for (const m of Dopa.config.modes) {
+  for (const st of STRATEGIES) {
+    const s = stats[m.key][st.key];
+    rows.push([m.label, st.label, s.n, pct(s.r1Rate), pct(s.revivalRate), pct(s.finalRate), pct(s.voteRate), pct(s.winRate), s.finalTotalMean.toFixed(0), s.baseMean.toFixed(1)]);
+  }
+}
+process.stdout.write(table(rows, ['モード', '選び方', 'n', '1回戦通過', '敗者復活へ', '決勝進出', '最終決戦', '優勝', '決勝の合計の平均', '最後の地力の平均']) + '\n\n');
 
 const passed = results.filter((r) => r.ok).length;
 process.stdout.write('結果: ' + passed + '/' + results.length + ' 合格\n');

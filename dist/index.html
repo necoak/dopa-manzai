@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex">
-<title>ドパ雛形</title>
+<title>ドパ漫</title>
 <style>
 /* ---- src/styles/base.css ---- */
-:root{--bg:#f2f4f7;--canvas:#ffffff;--ink:#1b2430;--ink-weak:#4d5a68;--line:#c9d2dc;--accent:#1f5fa8;--gold:#a8730a;--win:#1d7a4b;--lose:#8a3b3b;--fs-min:12px;--fs-label:13px;--fs-body:15px;--fs-head:20px;--tap-min:44px;--app-max:430px}*{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;font-size:var(--fs-body);line-height:1.5;-webkit-text-size-adjust:100%}body{overflow-x:hidden}#app{max-width:var(--app-max);margin:0 auto;min-height:100vh;background:var(--canvas);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}.noscript{margin:24px 16px;font-size:var(--fs-body)}@media (prefers-reduced-motion:reduce){*{animation-duration:0.001ms !important;animation-iteration-count:1 !important;transition-duration:0.001ms !important}}
+:root{--bg:#0a1228;--canvas:#111c3d;--panel:#1a2852;--panel-2:#22346a;--ink:#f4f6fc;--ink-weak:#b9c4e2;--line:#3a4d86;--spot:#ffe45c;--spot-ink:#14162a;--spot-weak:#fff3a8;--accent:#ffe45c;--win:#8ff0b8;--lose:#c9b8ff;--like-neta:#9fd6ff;--like-talk:#ffd0a0;--like-hana:#f5b8ec;--fs-min:12px;--fs-label:13px;--fs-body:15px;--fs-head:20px;--tap-min:44px;--app-max:430px}*{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;font-size:var(--fs-body);line-height:1.5;-webkit-text-size-adjust:100%}body{overflow-x:hidden}#app{max-width:var(--app-max);margin:0 auto;min-height:100vh;background:var(--canvas);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}.noscript{margin:24px 16px;font-size:var(--fs-body)}@media (prefers-reduced-motion:reduce){*{animation-duration:0.001ms !important;animation-iteration-count:1 !important;transition-duration:0.001ms !important}}
 
 /* ---- src/styles/screens.css ---- */
-.screen{display:flex;flex-direction:column;min-height:100vh;padding:16px;gap:12px}.actions{margin-top:auto;display:flex;flex-direction:column;gap:8px}.screen button{min-height:var(--tap-min);min-width:var(--tap-min);padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--canvas);color:var(--ink);font:inherit;font-size:var(--fs-body)}.screen button.primary{background:var(--accent);border-color:var(--accent);color:#ffffff;font-weight:700}.note{margin:0;color:var(--ink-weak);font-size:var(--fs-label);text-align:center}.title-head{margin-top:15vh;text-align:center}.title-head h1{margin:0;font-size:32px;letter-spacing:0.08em}.title-head .sub,.title-head .ver{margin:4px 0;color:var(--ink-weak);font-size:var(--fs-label)}.bar{display:flex;align-items:center;gap:8px;font-size:var(--fs-label)}.bar .name{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700;font-size:var(--fs-body)}.bar .mode,.bar .turn{white-space:nowrap;color:var(--ink-weak)}.abilities{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.ability{display:grid;grid-template-columns:1fr 2em 3em 6em;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:10px}.ability .label{white-space:nowrap;font-size:var(--fs-label)}.ability .rank{font-weight:700;text-align:center}.ability .value{text-align:right;font-variant-numeric:tabular-nums}.ability .reel{white-space:nowrap;text-align:right;color:var(--ink-weak);font-size:var(--fs-label)}.ability .reel.tier-huge,.ability .reel.tier-dopa{color:var(--gold);font-weight:700}.total{margin:0;text-align:center}.result h2{margin:24px 0 0;text-align:center;font-size:var(--fs-head)}.result h2.win{color:var(--win)}.result h2.lose{color:var(--lose)}.result .player{margin:0;text-align:center;font-weight:700;overflow-wrap:anywhere}
+.screen{position:relative;display:flex;flex-direction:column;height:100vh;height:100dvh;padding:10px 14px 12px;gap:8px;overflow:hidden}.actions{margin-top:auto;display:flex;flex-direction:column;gap:8px;flex:none}.screen button{min-height:var(--tap-min);min-width:var(--tap-min);padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:inherit;font-size:var(--fs-body);cursor:pointer}.screen button:disabled{cursor:default}.screen button.primary{background:var(--spot);border-color:var(--spot);color:var(--spot-ink);font-weight:800;font-size:17px;min-height:52px;box-shadow:0 0 18px rgba(255,228,92,0.35)}.screen button.primary:active{transform:translateY(1px)}.note{margin:0;color:var(--ink-weak);font-size:var(--fs-label);text-align:center}.prompt{margin:0;color:var(--spot-weak);font-size:var(--fs-label);font-weight:700}.hide{visibility:hidden}.bar{display:flex;align-items:center;gap:8px;min-height:28px;font-size:var(--fs-label);flex:none}.bar .round{white-space:nowrap;font-weight:800;color:var(--spot);font-size:var(--fs-body)}.bar .cname{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700;text-align:center}.bar .mode{white-space:nowrap;color:var(--ink-weak);border:1px solid var(--line);border-radius:999px;padding:0 8px}.bar .mode-easy{color:var(--spot-weak)}.bar .grow1{flex:1}.bar .back{min-height:var(--tap-min);padding:4px 10px;font-size:var(--fs-label)}.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:none}.tile{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-items:center;padding:6px 8px;background:var(--panel);border-radius:10px;min-width:0}.t-label{white-space:nowrap;font-size:var(--fs-label);color:var(--ink-weak)}.t-rank{grid-row:span 2;font-size:24px;font-weight:900;line-height:1;color:var(--ink)}.t-rank.rank-S,.t-rank.rank-A{color:var(--spot)}.t-value{white-space:nowrap;font-size:var(--fs-label)}.t-value b{font-size:17px}.t-value small{margin-left:3px;font-size:var(--fs-min);color:var(--win)}.tile.bump{animation:bump 0.4s ease-out}@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.08);background:var(--panel-2)}100%{transform:scale(1)}}.info{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;font-size:var(--fs-label);color:var(--ink-weak);flex:none}.info b{color:var(--ink);font-size:17px}.likes{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;flex:none}.likes-title{white-space:nowrap;font-size:var(--fs-label);color:var(--ink-weak);margin-right:2px}.chip{white-space:nowrap;font-size:var(--fs-label);padding:1px 8px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}.like-neta{color:var(--like-neta)}.like-talk{color:var(--like-talk)}.like-hana{color:var(--like-hana)}.like-hidden{color:var(--ink-weak)}.outlook{margin:0;text-align:center;font-size:var(--fs-label);color:var(--ink-weak);flex:none}.outlook strong{font-size:var(--fs-body)}.ol-high{color:var(--win)}.ol-even{color:var(--spot)}.ol-hard{color:var(--lose)}.board{background:var(--panel);border-radius:10px;padding:6px 10px;min-height:0;flex:none}.board-title{margin:0 0 2px;font-size:var(--fs-label);color:var(--ink-weak)}.rows{list-style:none;margin:0;padding:0}.row{display:grid;grid-template-columns:3em 1fr auto;gap:6px;align-items:center;font-size:var(--fs-label);line-height:1.6}.board .row .r-rank{white-space:nowrap;color:var(--ink-weak)}.row.two-col{grid-template-columns:1fr auto;font-size:var(--fs-body)}.row .r-name{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.row .r-score{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}.row.me{color:var(--spot);font-weight:800}.board-slot{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}.board-slot > .board{flex:1 1 auto}.standings.scroll{overflow-y:auto}.standings .row:nth-child(3){border-bottom:1px dashed var(--spot)}.reel{display:inline-block;white-space:nowrap;text-align:center;font-weight:800;border-radius:8px;background:#0b1430;border:1px solid var(--line);padding:2px 10px}.reel.spinning{color:var(--ink-weak)}.reel.stopped{animation:pop 0.25s ease-out}@keyframes pop{0%{transform:scale(1.25)}100%{transform:scale(1)}}.title{text-align:center}.spot{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 60% 45% at 50% 18%,rgba(255,228,92,0.22),rgba(255,228,92,0) 70%)}.title > *{position:relative}.title-head{margin-top:6vh}.title-head .cup{margin:0;color:var(--spot);font-weight:800;letter-spacing:0.2em;font-size:var(--fs-body)}.title-head h1{margin:2px 0 0;font-size:48px;line-height:1.15;letter-spacing:0.08em;color:var(--ink);text-shadow:0 0 24px rgba(255,228,92,0.45)}.title-head .sub,.title-head .ver{margin:2px 0;color:var(--ink-weak);font-size:var(--fs-label)}.lead{margin:4px 0 0;font-size:var(--fs-body)}.stats{display:flex;justify-content:center;gap:16px;font-size:var(--fs-label);color:var(--ink-weak)}.stats b{color:var(--ink);font-size:18px;margin:0 2px}.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.screen .mode-btn.on{background:var(--panel-2);border-color:var(--spot);color:var(--spot);font-weight:800}.disclaimer{margin:0;font-size:var(--fs-min);color:var(--ink-weak)}.types{display:flex;flex-direction:column;gap:8px}.screen button.type{display:grid;gap:2px;text-align:left;padding:10px 14px}.screen button.type:not(.locked){border-color:var(--spot)}.type-name{white-space:nowrap;font-weight:800;font-size:17px}.type-start{font-size:var(--fs-label);color:var(--ink-weak)}.type-note{font-size:var(--fs-label);color:var(--spot)}.type.locked .type-name,.type.locked .type-note{color:var(--ink-weak)}.type.locked{opacity:0.85;border-style:dashed}.name-reels{display:grid;grid-template-columns:1fr 1fr;gap:8px}.name-reel{font-size:20px;padding:10px 4px}.big-name{margin:0;text-align:center;font-size:24px;font-weight:900;color:var(--spot);white-space:nowrap;overflow:hidden}.screen button.card{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px;text-align:left;min-height:52px;border-color:var(--spot)}.card-name{white-space:nowrap;font-weight:800}.card-desc{font-size:var(--fs-label);color:var(--ink-weak);text-align:right}.board.compact .row{line-height:1.45}.growth{background:var(--panel);border-radius:10px;padding:6px 10px;flex:none}.grows{list-style:none;margin:0;padding:0;display:grid;gap:4px}.grow{display:grid;grid-template-columns:4.5em 1fr 6em;align-items:center;gap:8px;font-size:var(--fs-label)}.g-label{white-space:nowrap}.g-gain{white-space:nowrap;text-align:right;font-weight:800;color:var(--win)}.grow-reel.tier-huge,.grow-reel.tier-dopa,.perf-reel.tier-great,.perf-reel.tier-roar{background:var(--spot);color:var(--spot-ink);border-color:var(--spot)}.grow-reel.tier-none,.perf-reel.tier-flop{color:var(--lose)}.perf{display:flex;align-items:center;justify-content:center;gap:10px;flex:none}.perf-title{white-space:nowrap;font-size:var(--fs-label);color:var(--ink-weak)}.perf-reel{min-width:9em;font-size:18px}.scoreboard{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}.sb-cell{display:flex;flex-direction:column;align-items:center;background:var(--panel);border-radius:10px;padding:6px}.sb-cell.me{border:1px solid var(--spot)}.sb-label{font-size:var(--fs-label);color:var(--ink-weak)}.sb-cell b{font-size:36px;line-height:1.1}.sb-cell.me b{color:var(--spot)}.formula{margin:0;text-align:center;font-size:var(--fs-label);color:var(--ink-weak)}.verdict{margin:0;text-align:center;font-size:20px;font-weight:900;flex:none}.verdict.pass{color:var(--win)}.verdict.miss{color:var(--lose)}.verdict.win{color:var(--spot);font-size:26px;text-shadow:0 0 16px rgba(255,228,92,0.5)}.reveal{color:var(--spot-weak)}.judges,.ballots{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:5px;flex:none}.judge{display:flex;align-items:center;justify-content:space-between;gap:4px;background:var(--panel);border-radius:8px;padding:3px 6px;min-width:0}.j-head{display:flex;flex-direction:column;min-width:0;line-height:1.25}.j-title{white-space:nowrap;font-size:var(--fs-label)}.j-like{white-space:nowrap;font-size:var(--fs-min)}.j-score{flex:none;font-size:19px;padding:0 4px;min-width:2.1em}.total{margin:0;text-align:center;font-size:var(--fs-body);flex:none}.total-num{font-size:30px;color:var(--spot);font-variant-numeric:tabular-nums}.ballot{display:flex;flex-direction:column;background:var(--panel);border-radius:8px;padding:3px 8px;min-width:0;line-height:1.35}.v-to{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:var(--fs-label);font-weight:700}.ballot.to-me.open{background:var(--panel-2);outline:1px solid var(--spot)}.ballot.to-me.open .v-to{color:var(--spot)}.v-count{font-size:18px}.result h2,.book h2{margin:4px 0 0;text-align:center;font-size:26px;flex:none}.result h2.win{color:var(--spot);font-size:34px;text-shadow:0 0 20px rgba(255,228,92,0.5)}.result h2.lose{color:var(--lose)}.scroll.body{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px}.unlock{margin:0;padding:6px 10px;border-radius:10px;background:var(--panel-2);border:1px solid var(--spot);color:var(--spot-weak);font-size:var(--fs-label);font-weight:700}.history{list-style:none;margin:0;padding:0;display:grid;gap:2px}.h-row{display:grid;grid-template-columns:5.5em 1fr auto;gap:8px;font-size:var(--fs-label);padding:2px 8px;border-radius:6px;background:var(--panel)}.h-label,.h-detail,.h-mark{white-space:nowrap}.h-row.ok .h-mark{color:var(--win)}.h-row.ng .h-mark{color:var(--lose)}.share{width:100%;min-height:88px;flex:none;resize:none;padding:8px;border-radius:10px;border:1px solid var(--line);background:#0b1430;color:var(--ink);font:inherit;font-size:var(--fs-label);line-height:1.5}.copy-row{display:flex;align-items:center;gap:10px;flex:none}.copy-status{margin:0;font-size:var(--fs-label);color:var(--spot-weak)}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stats.grid{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;gap:4px 12px;justify-items:center;flex:none}.stats.grid .stat:last-child{grid-column:span 3}.records{list-style:none;margin:0;padding:0;display:grid;gap:6px}.record{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;gap:0 8px;align-items:center;padding:6px 10px;border-radius:10px;background:var(--panel);font-size:var(--fs-label)}.record.won{border:1px solid var(--spot)}.rec-no{white-space:nowrap;color:var(--ink-weak)}.rec-name{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:800;font-size:var(--fs-body)}.rec-reached{white-space:nowrap;font-weight:700}.record.won .rec-reached{color:var(--spot)}.rec-sub{grid-column:1 / 3;white-space:nowrap;color:var(--ink-weak)}.rec-score{white-space:nowrap;color:var(--ink-weak)}.empty{margin:24px 0;text-align:center;color:var(--ink-weak)}
 </style>
 </head>
 <body>
@@ -36,20 +36,22 @@ const Dopa = (global.Dopa = global.Dopa || {});
 
 
 const version = '0.1';
+const title = 'ドパ漫';
+const tournament = '笑い納め杯';
 
 
 const storage = {
-key: 'dopatemplate.v1',
-maxRecords: 20,
+key: 'dopamanzai.v1',
+maxRecords: 30,
 };
 
 
 
 
 const abilities = [
-{ key: 'power', label: 'パワー' },
-{ key: 'speed', label: 'スピード' },
-{ key: 'stamina', label: 'スタミナ' },
+{ key: 'neta', label: 'ネタ', likeLabel: 'ネタ好き' },
+{ key: 'talk', label: 'しゃべり', likeLabel: 'しゃべり好き' },
+{ key: 'hana', label: '華', likeLabel: '華好き' },
 ];
 const abilityKeys = abilities.map((a) => a.key);
 
@@ -66,52 +68,202 @@ const ranks = [
 ];
 
 
-const player = {
-startAbility: [10, 25],
+
+
+
+const comboTypes = [
+{ key: 'shabekuri', label: 'しゃべくり', start: { neta: 30, talk: 40, hana: 25 }, unlock: 'always', unlockNote: 'はじめから' },
+{ key: 'konto', label: 'コント漫才', start: { neta: 40, talk: 28, hana: 30 }, unlock: 'final', unlockNote: 'どこかで決勝に進んだら' },
+{ key: 'double', label: 'ダブルボケ', start: { neta: 33, talk: 30, hana: 38 }, unlock: 'win', unlockNote: 'どこかで優勝したら' },
+];
+const combo = {
+startJitter: [-4, 4],
 abilityCap: 100,
-nameMaxLength: 8,
-defaultName: 'ドパ太郎',
+};
+
+
+
+const names = {
+upper: ['ちくわ', '夜明け', 'こたつ', '湯たんぽ', '綿あめ', '灯台', '回覧板', '鉛筆', '金平糖', 'ふすま'],
+lower: ['商会', '座', 'ダイヤル', '通信', '工房', '堂', '横丁', '便', '楽団', '研究所'],
 };
 
 
 
 
-const reel = {
-tiers: [
-{ key: 'none', label: '伸びなし', growth: [0, 0], prob: 0.2 },
-{ key: 'small', label: '小', growth: [1, 2], prob: 0.42 },
-{ key: 'mid', label: '中', growth: [3, 4], prob: 0.24 },
-{ key: 'big', label: '大', growth: [5, 6], prob: 0.1 },
-{ key: 'huge', label: '特大', growth: [8, 10], prob: 0.035 },
-{ key: 'dopa', label: 'ドパ級', growth: [14, 16], prob: 0.005 },
+const judges = {
+list: [
+{ key: 'elder', title: '重鎮' },
+{ key: 'theory', title: '理論派' },
+{ key: 'harsh', title: '辛口' },
+{ key: 'warm', title: '人情派' },
+{ key: 'novelty', title: '新しもの好き' },
+{ key: 'talker', title: '大御所' },
+{ key: 'glam', title: '職人肌' },
 ],
-hugeTierFrom: 'huge',
+likeWeight: 2,
+otherWeight: 1,
+visibleAtStart: 3,
+revealPerPass: 1,
+hiddenLabel: '？',
 };
 
 
-const game = {
-turns: 10,
-goalTotal: 45,
+
+
+
+const cards = {
+handSize: 3,
+list: [
+{ key: 'write', label: 'ネタ書き', target: 'neta', mult: 1.0, prob: 0.26 },
+{ key: 'theater', label: '劇場の出番', target: 'talk', mult: 1.0, prob: 0.26 },
+{ key: 'tour', label: '営業まわり', target: 'hana', mult: 1.0, prob: 0.26 },
+{ key: 'camp', label: '合宿', target: 'all', mult: 0.5, prob: 0.12 },
+{ key: 'solo', label: '単独ライブ', target: 'lowest', mult: 1.5, prob: 0.1 },
+],
+minGrowth: 1,
+};
+
+
+
+
+const growthReel = {
+tiers: [
+{ key: 'none', label: '伸びなし', growth: [0, 0], prob: 0.12 },
+{ key: 'small', label: '小', growth: [6, 8], prob: 0.4 },
+{ key: 'mid', label: '中', growth: [11, 14], prob: 0.28 },
+{ key: 'big', label: '大', growth: [18, 22], prob: 0.14 },
+{ key: 'huge', label: '特大', growth: [28, 32], prob: 0.05 },
+{ key: 'dopa', label: 'ドパ級', growth: [45, 50], prob: 0.01 },
+],
+boostFrom: 'huge',
+};
+
+
+const performReel = {
+tiers: [
+{ key: 'flop', label: 'すべった', delta: -12, prob: 0.08 },
+{ key: 'meh', label: 'いまひとつ', delta: -5, prob: 0.2 },
+{ key: 'ok', label: 'まずまず', delta: 0, prob: 0.34 },
+{ key: 'good', label: 'ウケた', delta: 5, prob: 0.24 },
+{ key: 'great', label: '大ウケ', delta: 10, prob: 0.11 },
+{ key: 'roar', label: '爆笑', delta: 18, prob: 0.03 },
+],
+boostFrom: 'great',
+};
+
+
+
+
+
+
+
+const rounds = [
+{ key: 'r1', label: '1回戦', kind: 'prelim', border: 28, onPass: 'qf', onMiss: null },
+{ key: 'qf', label: '準々決勝', kind: 'prelim', border: 39, onPass: 'sf', onMiss: null },
+{ key: 'sf', label: '準決勝', kind: 'prelim', border: 48, onPass: 'final', onMiss: 'revival' },
+{ key: 'revival', label: '敗者復活戦', kind: 'prelim', border: 51, onPass: 'final', onMiss: null },
+{ key: 'final', label: '決勝', kind: 'final', border: null, onPass: 'vote', onMiss: null },
+{ key: 'vote', label: '最終決戦', kind: 'vote', border: null, onPass: null, onMiss: null },
+];
+const firstRound = 'r1';
+const revival = { perTournament: 1 };
+
+const roundsPerTournament = [1, 6];
+
+
+
+const final = {
+entries: 10,
+advance: 3,
+base: 85,
+center: 50,
+abilityCoef: 0.3,
+perfCoef: 0.5,
+jitter: [-2, 2],
+min: 70,
+max: 99,
+
+
+rivalMean: 590,
+rivalSpread: 35,
+};
+
+
+const vote = {
+finalists: 3,
+rivalJitter: [-4, 4],
+};
+
+
+
+const outlook = {
+levels: [
+{ key: 'high', label: '高い', min: 0.65 },
+{ key: 'even', label: '五分', min: 0.35 },
+{ key: 'hard', label: '厳しい', min: 0 },
+],
+samples: 300,
+seed: 20261220,
 };
 
 
 
 
 const modes = [
-{ key: 'normal', label: '通常', hugeMultiplier: 1.0, note: '当たりは控えめ' },
-{ key: 'easy', label: '接待', hugeMultiplier: 3.0, note: '特大以上が3倍出る' },
+{ key: 'normal', label: '通常', boost: 1.0, note: '当たりは控えめ' },
+{ key: 'easy', label: '接待', boost: 4.0, note: '当たりやすい' },
 ];
+
+
+
+
+const text = {
+reachedWin: '優勝',
+reachedOut: '{round}で敗退',
+placeLabel: ['優勝', '準優勝', '3位'],
+finalRank: '決勝 {rank}位',
+shareWin: '{tournament}で優勝！\nコンビ「{name}」（{combo}・{mode}）\n最終決戦 {votes}票／決勝 {score}点\n{title} ver {version}',
+shareVoteLose: '{tournament} 最終決戦で{place}\nコンビ「{name}」（{combo}・{mode}）\n最終決戦 {votes}票／決勝 {score}点\n{title} ver {version}',
+shareFinalLose: '{tournament} 決勝 {rank}位（あと{short}点で最終決戦）\nコンビ「{name}」（{combo}・{mode}）\n決勝 {score}点\n{title} ver {version}',
+sharePrelimLose: '{tournament} {round}で敗退（あと{short}点）\nコンビ「{name}」（{combo}・{mode}）\n{title} ver {version}',
+};
+
+
+
+
+const presets = {
+seedFrom: 1,
+tries: 3000,
+missShort: 3,
+bookRecords: 8,
+};
 
 Dopa.config = {
 version,
+title,
+tournament,
 storage,
 abilities,
 abilityKeys,
 ranks,
-player,
-reel,
-game,
+comboTypes,
+combo,
+names,
+judges,
+cards,
+growthReel,
+performReel,
+rounds,
+firstRound,
+revival,
+roundsPerTournament,
+final,
+vote,
+outlook,
 modes,
+text,
+presets,
 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 //# sourceURL=src/engine/config.js
@@ -327,32 +479,25 @@ Dopa.rng = { create, toSeed };
 
 
 
+
 (function (global) {
 const Dopa = (global.Dopa = global.Dopa || {});
 
 const slot = {};
 
-slot.tierIndex = function (key) {
-return Dopa.config.reel.tiers.findIndex((t) => t.key === key);
-};
 
-
-slot.tierProbabilities = function (ctx) {
-const reel = Dopa.config.reel;
-const hugeFrom = slot.tierIndex(reel.hugeTierFrom);
-const raw = reel.tiers.map((tier, i) => {
-let p = tier.prob;
-if (i >= hugeFrom) p *= ctx.mode.hugeMultiplier;
-return { tier, prob: p };
-});
+slot.probabilities = function (reel, mode) {
+const from = reel.tiers.findIndex((t) => t.key === reel.boostFrom);
+const boost = mode && typeof mode.boost === 'number' ? mode.boost : 1;
+const raw = reel.tiers.map((tier, i) => ({ tier, prob: tier.prob * (from >= 0 && i >= from ? boost : 1) }));
 let sum = 0;
 for (const row of raw) sum += row.prob;
 if (sum <= 0) return reel.tiers.map((tier) => ({ tier, prob: 1 / reel.tiers.length }));
 return raw.map((row) => ({ tier: row.tier, prob: row.prob / sum }));
 };
 
-slot.drawTier = function (rng, ctx) {
-return rng.weighted(slot.tierProbabilities(ctx), (r) => r.prob).tier;
+slot.draw = function (rng, reel, mode) {
+return rng.weighted(slot.probabilities(reel, mode), (r) => r.prob).tier;
 };
 
 
@@ -360,9 +505,207 @@ slot.drawGrowth = function (rng, tier) {
 return rng.between(tier.growth[0], tier.growth[1]);
 };
 
+
+slot.drawCard = function (rng) {
+return rng.weighted(Dopa.config.cards.list, (c) => c.prob);
+};
+
 Dopa.slot = slot;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 //# sourceURL=src/engine/slot.js
+</script>
+<script>
+/* ---- src/engine/rules.js ---- */
+'use strict';
+
+
+
+
+(function (global) {
+const Dopa = (global.Dopa = global.Dopa || {});
+
+const rules = {};
+
+rules.modeOf = function (key) {
+return Dopa.util.find(Dopa.config.modes, key) || Dopa.config.modes[0];
+};
+
+rules.roundOf = function (key) {
+return Dopa.util.find(Dopa.config.rounds, key);
+};
+
+rules.comboTypeOf = function (key) {
+return Dopa.util.find(Dopa.config.comboTypes, key);
+};
+
+rules.abilityOf = function (key) {
+return Dopa.util.find(Dopa.config.abilities, key);
+};
+
+
+rules.prelimBase = function (abilities) {
+return Math.floor(Dopa.util.total(abilities));
+};
+
+
+rules.weightedBase = function (abilities, like) {
+const J = Dopa.config.judges;
+let sum = 0;
+let wsum = 0;
+for (const key of Dopa.config.abilityKeys) {
+const w = key === like ? J.likeWeight : J.otherWeight;
+sum += abilities[key] * w;
+wsum += w;
+}
+return Math.floor(sum / wsum);
+};
+
+
+rules.judgeScore = function (abilities, like, perfDelta, jitter) {
+const F = Dopa.config.final;
+const w = rules.weightedBase(abilities, like);
+const raw = F.base + (w - F.center) * F.abilityCoef + perfDelta * F.perfCoef + jitter;
+return Dopa.util.clamp(Math.floor(raw), F.min, F.max);
+};
+
+
+rules.rivalVoteScore = function (finalTotal, jitter) {
+return Math.floor(finalTotal / Dopa.config.judges.list.length) + jitter;
+};
+
+
+rules.cardTargets = function (card, abilities) {
+const keys = Dopa.config.abilityKeys;
+if (card.target === 'all') return keys.map((k) => ({ ability: k, mult: card.mult }));
+if (card.target === 'lowest') return [{ ability: rules.lowestAbility(abilities), mult: card.mult }];
+return [{ ability: card.target, mult: card.mult }];
+};
+
+rules.lowestAbility = function (abilities) {
+let best = null;
+for (const k of Dopa.config.abilityKeys) if (best === null || abilities[k] < abilities[best]) best = k;
+return best;
+};
+
+
+rules.scaledGrowth = function (growth, mult) {
+if (growth <= 0) return 0;
+return Math.max(Dopa.config.cards.minGrowth, Math.floor(growth * mult));
+};
+
+
+rules.rankEntries = function (entries) {
+return entries.slice().sort((a, b) => b.total - a.total || a.order - b.order);
+};
+
+
+rules.likeCounts = function (judges) {
+const counts = {};
+for (const k of Dopa.config.abilityKeys) counts[k] = 0;
+let hidden = 0;
+for (const j of judges) {
+if (j.visible) counts[j.like] += 1;
+else hidden += 1;
+}
+return { counts, hidden };
+};
+
+
+rules.unlocksFor = function (reachedFinal, won) {
+const out = [];
+for (const t of Dopa.config.comboTypes) {
+if (t.unlock === 'always') continue;
+if (t.unlock === 'final' && (reachedFinal || won)) out.push(t.key);
+if (t.unlock === 'win' && won) out.push(t.key);
+}
+return out;
+};
+
+
+rules.outlookLevel = function (p) {
+for (const lv of Dopa.config.outlook.levels) if (p >= lv.min) return lv;
+const levels = Dopa.config.outlook.levels;
+return levels[levels.length - 1];
+};
+
+
+
+
+
+
+
+rules.chance = function (state) {
+const config = Dopa.config;
+const round = rules.roundOf(state.round);
+if (!round) return null;
+const mode = rules.modeOf(state.mode);
+const perf = Dopa.slot.probabilities(config.performReel, mode);
+if (round.kind === 'prelim') {
+const base = rules.prelimBase(state.abilities);
+let p = 0;
+for (const row of perf) if (base + row.tier.delta >= round.border) p += row.prob;
+return p;
+}
+const O = config.outlook;
+const F = config.final;
+const rng = Dopa.rng.create(O.seed);
+const keys = config.abilityKeys;
+let ok = 0;
+for (let i = 0; i < O.samples; i += 1) {
+const delta = Dopa.slot.draw(rng, config.performReel, mode).delta;
+const likes = state.judges.map((j) => (j.visible ? j.like : keys[rng.int(keys.length)]));
+const scores = likes.map((like) => rules.judgeScore(state.abilities, like, delta, rng.between(F.jitter[0], F.jitter[1])));
+if (round.kind === 'final') {
+let total = 0;
+for (const s of scores) total += s;
+const me = { total, order: state.order, me: true };
+const entries = [me];
+for (let r = 0; r < state.rivals.length; r += 1) {
+entries.push({ total: rng.between(F.rivalMean - F.rivalSpread, F.rivalMean + F.rivalSpread), order: state.rivals[r].order });
+}
+const ranked = rules.rankEntries(entries);
+if (ranked.indexOf(me) < F.advance) ok += 1;
+} else {
+const tally = rules.voteTally(state, scores, rng);
+if (tally.place === 1) ok += 1;
+}
+}
+return ok / O.samples;
+};
+
+
+
+rules.voteTally = function (state, myScores, rng) {
+const V = Dopa.config.vote;
+const finalists = state.finalists;
+const votes = [];
+const counts = finalists.map(() => 0);
+for (let j = 0; j < myScores.length; j += 1) {
+let best = -1;
+let bestScore = -Infinity;
+for (let f = 0; f < finalists.length; f += 1) {
+const entry = finalists[f];
+const score = entry.me ? myScores[j] : rules.rivalVoteScore(entry.total, rng.between(V.rivalJitter[0], V.rivalJitter[1]));
+
+if (score > bestScore || (score === bestScore && entry.total > finalists[best].total)) {
+best = f;
+bestScore = score;
+}
+votes[j] = votes[j] || { judge: j, scores: [] };
+votes[j].scores.push(score);
+}
+votes[j].to = best;
+counts[best] += 1;
+}
+
+const order = finalists.map((_, i) => i).sort((a, b) => counts[b] - counts[a] || finalists[b].total - finalists[a].total || a - b);
+const meIndex = finalists.findIndex((f) => f.me);
+return { votes, counts, order, place: order.indexOf(meIndex) + 1 };
+};
+
+Dopa.rules = rules;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+//# sourceURL=src/engine/rules.js
 </script>
 <script>
 /* ---- src/engine/engine.js ---- */
@@ -374,25 +717,54 @@ Dopa.slot = slot;
 
 
 
+
+
+
+
+
+
+
+
+
+
+
 (function (global) {
 const Dopa = (global.Dopa = global.Dopa || {});
 
 const engine = {};
+const STATE_VERSION = 1;
 
-function modeOf(key) {
-return Dopa.util.find(Dopa.config.modes, key) || Dopa.config.modes[0];
+function R() {
+return Dopa.rules;
 }
 
-function cleanName(name) {
-const cfg = Dopa.config.player;
-const text = typeof name === 'string' ? name.trim() : '';
-if (!text) return cfg.defaultName;
-return Array.from(text).slice(0, cfg.nameMaxLength).join('');
+function judgeInfo(state, index) {
+const config = Dopa.config;
+const base = config.judges.list[index];
+const j = state.judges[index];
+const ability = R().abilityOf(j.like);
+return {
+judge: index,
+key: base.key,
+title: base.title,
+like: j.like,
+likeLabel: ability.likeLabel,
+};
 }
 
-function totalOf(abilities) {
-return Dopa.util.show(Dopa.util.total(abilities));
+function comboNameOf(upperIndex, lowerIndex) {
+const N = Dopa.config.names;
+return N.upper[upperIndex] + N.lower[lowerIndex];
 }
+
+function unlockedList(list) {
+const out = [];
+for (const t of Dopa.config.comboTypes) {
+if (t.unlock === 'always' || (Array.isArray(list) && list.indexOf(t.key) >= 0)) out.push(t.key);
+}
+return out;
+}
+
 
 
 engine.create = function (options) {
@@ -400,25 +772,49 @@ const opts = options || {};
 const config = Dopa.config;
 const seed = Dopa.rng.toSeed(opts.seed === undefined ? 1 : opts.seed);
 const rng = Dopa.rng.create(seed);
-const abilities = {};
-for (const key of config.abilityKeys) abilities[key] = rng.between(config.player.startAbility[0], config.player.startAbility[1]);
+const keys = config.abilityKeys;
+const judges = config.judges.list.map(() => ({ like: keys[rng.int(keys.length)], visible: false }));
+const revealOrder = rng.shuffle(config.judges.list.map((_, i) => i));
+for (let i = 0; i < config.judges.visibleAtStart && i < revealOrder.length; i += 1) judges[revealOrder[i]].visible = true;
 return {
-v: 1,
+v: STATE_VERSION,
 seed,
 rng: rng.save(),
-mode: modeOf(opts.mode).key,
-name: cleanName(opts.name),
-phase: 'play',
-turn: 0,
-abilities,
-start: Object.assign({}, abilities),
-cleared: null,
+mode: R().modeOf(opts.mode).key,
+unlocked: unlockedList(opts.unlocked),
+phase: 'form',
+combo: null,
+abilities: null,
+start: null,
+judges,
+revealOrder,
+revealed: Math.min(config.judges.visibleAtStart, revealOrder.length),
+rivals: [],
+order: null,
+round: null,
+hand: null,
+performed: false,
+next: null,
+revivalUsed: 0,
+roundsPlayed: 0,
+history: [],
+stage: null,
+final: null,
+finalists: null,
+vote: null,
+outcome: null,
 finished: false,
 };
 };
 
 engine.actions = function (state) {
-if (state.phase === 'play') return [{ type: 'spin' }];
+if (!state) return [];
+if (state.phase === 'form') {
+if (!state.combo) return state.unlocked.map((key) => ({ type: 'form', combo: key }));
+return [{ type: 'next' }];
+}
+if (state.phase === 'practice') return state.hand.map((_, i) => ({ type: 'pick', index: i }));
+if (state.phase === 'stage') return state.performed ? [{ type: 'next' }] : [{ type: 'perform' }];
 if (state.phase === 'result' && !state.finished) return [{ type: 'finish' }];
 return [];
 };
@@ -427,35 +823,315 @@ function reject(state, reason) {
 return { state, events: [{ type: 'rejected', reason }] };
 }
 
+function sameAction(a, b) {
+if (a.type !== b.type) return false;
+if (a.type === 'form') return a.combo === b.combo;
+if (a.type === 'pick') return a.index === b.index;
+return true;
+}
+
+
+
+
+function enterRound(state, rng, key, events) {
+const config = Dopa.config;
+const round = R().roundOf(key);
+state.round = key;
+state.hand = [];
+for (let i = 0; i < config.cards.handSize; i += 1) state.hand.push(Dopa.slot.drawCard(rng).key);
+state.phase = 'practice';
+state.performed = false;
+state.next = null;
+state.stage = null;
+state.roundsPlayed += 1;
+if (key === 'revival') state.revivalUsed += 1;
+events.push({
+type: 'roundStarted',
+round: key,
+label: round.label,
+kind: round.kind,
+border: round.border,
+cards: state.hand.map((c) => cardInfo(c, state.abilities)),
+});
+}
+
+function cardInfo(key, abilities) {
+const card = Dopa.util.find(Dopa.config.cards.list, key);
+const targets = R().cardTargets(card, abilities);
+return {
+key: card.key,
+label: card.label,
+target: card.target,
+mult: card.mult,
+abilities: targets.map((t) => t.ability),
+abilityLabels: targets.map((t) => R().abilityOf(t.ability).label),
+};
+}
+
+function revealNext(state, events) {
+const J = Dopa.config.judges;
+for (let n = 0; n < J.revealPerPass && state.revealed < state.revealOrder.length; n += 1) {
+const index = state.revealOrder[state.revealed];
+state.revealed += 1;
+state.judges[index].visible = true;
+events.push(Object.assign({ type: 'judgeRevealed' }, judgeInfo(state, index)));
+}
+}
+
+function endTournament(state, info) {
+state.next = 'end';
+state.outcome = info;
+}
+
+function bestPrelim(state) {
+let best = null;
+for (const h of state.history) if (h.kind === 'prelim' && (best === null || h.score > best)) best = h.score;
+return best;
+}
+
+
+
+
+function performPrelim(state, rng, round, mode, events) {
+const config = Dopa.config;
+const perf = Dopa.slot.draw(rng, config.performReel, mode);
+const base = R().prelimBase(state.abilities);
+const score = base + perf.delta;
+const passed = score >= round.border;
+const diff = score - round.border;
+const short = passed ? 0 : round.border - score;
+events.push({ type: 'performReel', tier: perf.key, label: perf.label, delta: perf.delta });
+let next = null;
+if (passed) next = round.onPass;
+else if (round.onMiss === 'revival' && state.revivalUsed < config.revival.perTournament) next = 'revival';
+const stage = { kind: 'prelim', round: round.key, perf: { tier: perf.key, label: perf.label, delta: perf.delta }, base, score, border: round.border, diff, passed, short, next: next || 'end' };
+state.stage = stage;
+state.history.push({ round: round.key, kind: 'prelim', score, border: round.border, passed, short });
+events.push(Object.assign({ type: 'prelimScored', label: round.label, nextLabel: next ? R().roundOf(next).label : null }, stage));
+if (passed) revealNext(state, events);
+if (next) state.next = next;
+else endTournament(state, { won: false, reached: round.key, place: null, short, scoreKind: 'prelim', score: bestPrelim(state) });
+}
+
+function performFinal(state, rng, round, mode, events) {
+const config = Dopa.config;
+const F = config.final;
+const perf = Dopa.slot.draw(rng, config.performReel, mode);
+events.push({ type: 'performReel', tier: perf.key, label: perf.label, delta: perf.delta });
+const scores = state.judges.map((j, i) => {
+const jitter = rng.between(F.jitter[0], F.jitter[1]);
+const score = R().judgeScore(state.abilities, j.like, perf.delta, jitter);
+return Object.assign(judgeInfo(state, i), { weighted: R().weightedBase(state.abilities, j.like), score });
+});
+let total = 0;
+for (const s of scores) total += s.score;
+
+const newly = [];
+for (let i = 0; i < state.judges.length; i += 1) {
+if (!state.judges[i].visible) {
+state.judges[i].visible = true;
+newly.push(judgeInfo(state, i));
+}
+}
+state.revealed = state.revealOrder.length;
+if (newly.length) events.push({ type: 'judgesRevealed', judges: newly });
+events.push({ type: 'finalScores', scores, total, perf: { tier: perf.key, label: perf.label, delta: perf.delta } });
+
+const entries = state.rivals.map((r) => ({ name: r.name, total: r.total, order: r.order, me: false }));
+entries.push({ name: state.combo.name, total, order: state.order, me: true });
+const ranked = R().rankEntries(entries).map((e, i) => Object.assign({}, e, { rank: i + 1 }));
+const me = ranked.find((e) => e.me);
+const advanced = me.rank <= F.advance;
+const third = ranked[F.advance - 1];
+const cutLine = advanced ? ranked[F.advance] : third;
+const short = advanced ? 0 : third.total - total + (third.order < state.order ? 1 : 0);
+const before = R().rankEntries(entries.filter((e) => !e.me && e.order < state.order)).slice(0, F.advance);
+const upToMe = R().rankEntries(entries.filter((e) => e.order <= state.order)).slice(0, F.advance);
+const board = ranked.slice().sort((a, b) => a.order - b.order);
+state.final = { perf: { tier: perf.key, label: perf.label, delta: perf.delta }, scores, total, board, rank: me.rank, advanced, short };
+state.stage = { kind: 'final', round: round.key, total, rank: me.rank, advanced, short, next: advanced ? 'vote' : 'end' };
+state.history.push({ round: round.key, kind: 'final', score: total, border: null, passed: advanced, short });
+events.push({
+type: 'finalBoard',
+board,
+standings: ranked,
+provisionalBefore: before,
+provisionalWithMe: upToMe,
+top: ranked.slice(0, F.advance),
+rank: me.rank,
+total,
+advanced,
+short,
+cutTotal: cutLine ? cutLine.total : null,
+});
+if (advanced) {
+state.finalists = ranked.slice(0, config.vote.finalists).map((e) => ({ name: e.name, total: e.total, order: e.order, me: e.me }));
+state.next = 'vote';
+} else {
+endTournament(state, { won: false, reached: round.key, place: me.rank, short, scoreKind: 'final', score: total });
+}
+}
+
+function performVote(state, rng, round, mode, events) {
+const config = Dopa.config;
+const F = config.final;
+const perf = Dopa.slot.draw(rng, config.performReel, mode);
+events.push({ type: 'performReel', tier: perf.key, label: perf.label, delta: perf.delta });
+
+const finalists = state.finalists;
+const V = config.vote;
+const votes = [];
+const counts = finalists.map(() => 0);
+for (let j = 0; j < state.judges.length; j += 1) {
+const like = state.judges[j].like;
+const mine = R().judgeScore(state.abilities, like, perf.delta, rng.between(F.jitter[0], F.jitter[1]));
+let best = -1;
+let bestScore = -Infinity;
+const scores = [];
+for (let f = 0; f < finalists.length; f += 1) {
+const e = finalists[f];
+const s = e.me ? mine : R().rivalVoteScore(e.total, rng.between(V.rivalJitter[0], V.rivalJitter[1]));
+scores.push(s);
+if (s > bestScore || (s === bestScore && e.total > finalists[best].total)) {
+best = f;
+bestScore = s;
+}
+}
+counts[best] += 1;
+votes.push(Object.assign(judgeInfo(state, j), { to: best, toName: finalists[best].name, toMe: !!finalists[best].me, scores }));
+}
+const order = finalists.map((_, i) => i).sort((a, b) => counts[b] - counts[a] || finalists[b].total - finalists[a].total || a - b);
+const meIndex = finalists.findIndex((f) => f.me);
+const place = order.indexOf(meIndex) + 1;
+const winner = order[0];
+const entries = finalists.map((f, i) => ({ name: f.name, me: f.me, finalTotal: f.total, votes: counts[i], place: order.indexOf(i) + 1 }));
+state.vote = { perf: { tier: perf.key, label: perf.label, delta: perf.delta }, votes, counts, entries, winner, place, myVotes: counts[meIndex] };
+state.stage = { kind: 'vote', round: round.key, place, myVotes: counts[meIndex], won: place === 1, next: 'end' };
+state.history.push({ round: round.key, kind: 'vote', score: counts[meIndex], border: null, passed: place === 1, short: 0 });
+events.push({ type: 'votes', votes, entries, counts, winner, winnerName: finalists[winner].name, place, won: place === 1, myVotes: counts[meIndex] });
+endTournament(state, { won: place === 1, reached: round.key, place, short: 0, scoreKind: 'final', score: state.final.total, votes: counts[meIndex] });
+}
+
 engine.apply = function (input, action) {
 const config = Dopa.config;
-const type = action && action.type;
-const allowed = engine.actions(input).some((a) => a.type === type);
+if (!input || typeof input !== 'object') return reject(input, '状態がありません');
+if (!action || typeof action !== 'object') return reject(input, '操作がありません');
+const type = action.type;
+const allowed = engine.actions(input).some((a) => sameAction(a, action));
 if (!allowed) return reject(input, 'いまは出せない操作: ' + type);
 
 const state = Dopa.util.clone(input);
 const events = [];
-
-if (type === 'spin') {
 const rng = Dopa.rng.create(state.rng);
-const mode = modeOf(state.mode);
-state.turn += 1;
-for (const key of config.abilityKeys) {
-const tier = Dopa.slot.drawTier(rng, { mode });
-const growth = Dopa.slot.drawGrowth(rng, tier);
-const before = state.abilities[key];
-const after = Dopa.util.clamp(before + growth, 0, config.player.abilityCap);
-state.abilities[key] = after;
-const rankUp = Dopa.util.rankOf(after) !== Dopa.util.rankOf(before);
-events.push({ type: 'reelStopped', ability: key, tier: tier.key, growth: after - before, before, after, rankUp });
+const mode = R().modeOf(state.mode);
+
+if (type === 'form') {
+const t = R().comboTypeOf(action.combo);
+const N = config.names;
+const upper = rng.int(N.upper.length);
+const lower = rng.int(N.lower.length);
+const abilities = {};
+const jitter = {};
+for (const k of config.abilityKeys) {
+jitter[k] = rng.between(config.combo.startJitter[0], config.combo.startJitter[1]);
+abilities[k] = Dopa.util.clamp(t.start[k] + jitter[k], 0, config.combo.abilityCap);
+}
+state.combo = { type: t.key, label: t.label, upper, lower, name: comboNameOf(upper, lower) };
+state.abilities = abilities;
+state.start = Object.assign({}, abilities);
+
+const uppers = rng.shuffle(N.upper.map((_, i) => i).filter((i) => i !== upper));
+const lowers = rng.shuffle(N.lower.map((_, i) => i).filter((i) => i !== lower));
+const F = config.final;
+const rivalCount = F.entries - 1;
+const totals = [];
+for (let i = 0; i < rivalCount; i += 1) totals.push(rng.between(F.rivalMean - F.rivalSpread, F.rivalMean + F.rivalSpread));
+state.order = rng.between(1, F.entries);
+state.rivals = [];
+let slot = 1;
+for (let i = 0; i < rivalCount; i += 1) {
+if (slot === state.order) slot += 1;
+state.rivals.push({ name: comboNameOf(uppers[i % uppers.length], lowers[i % lowers.length]), total: totals[i], order: slot });
+slot += 1;
+}
+events.push({
+type: 'formed',
+combo: t.key,
+comboLabel: t.label,
+name: state.combo.name,
+upper: N.upper[upper],
+lower: N.lower[lower],
+upperIndex: upper,
+lowerIndex: lower,
+jitter,
+abilities: Object.assign({}, abilities),
+order: state.order,
+});
+state.rng = rng.save();
+return { state, events };
+}
+
+if (type === 'next' && state.phase === 'form') {
+enterRound(state, rng, config.firstRound, events);
+state.rng = rng.save();
+return { state, events };
+}
+
+if (type === 'pick') {
+const card = Dopa.util.find(config.cards.list, state.hand[action.index]);
+const targets = R().cardTargets(card, state.abilities);
+events.push(Object.assign({ type: 'cardPicked', index: action.index }, cardInfo(card.key, state.abilities)));
+for (const t of targets) {
+const tier = Dopa.slot.draw(rng, config.growthReel, mode);
+const raw = Dopa.slot.drawGrowth(rng, tier);
+const before = state.abilities[t.ability];
+const after = Dopa.util.clamp(before + R().scaledGrowth(raw, t.mult), 0, config.combo.abilityCap);
+state.abilities[t.ability] = after;
+const rankBefore = Dopa.util.rankOf(before);
+const rankAfter = Dopa.util.rankOf(after);
+events.push({
+type: 'growthReel',
+ability: t.ability,
+abilityLabel: R().abilityOf(t.ability).label,
+tier: tier.key,
+tierLabel: tier.label,
+raw,
+mult: t.mult,
+growth: after - before,
+before,
+after,
+rankBefore,
+rankAfter,
+rankUp: rankAfter !== rankBefore,
+});
+}
+state.hand = null;
+state.phase = 'stage';
+state.performed = false;
+state.rng = rng.save();
+return { state, events };
+}
+
+if (type === 'perform') {
+const round = R().roundOf(state.round);
+if (round.kind === 'prelim') performPrelim(state, rng, round, mode, events);
+else if (round.kind === 'final') performFinal(state, rng, round, mode, events);
+else performVote(state, rng, round, mode, events);
+state.performed = true;
+state.rng = rng.save();
+return { state, events };
+}
+
+if (type === 'next' && state.phase === 'stage') {
+if (state.next === 'end') {
+state.phase = 'result';
+const result = resultOf(state);
+events.push(Object.assign({ type: 'tournamentOver' }, result));
+for (const u of result.unlocks) events.push(Object.assign({ type: 'typeUnlocked' }, u));
+} else {
+enterRound(state, rng, state.next, events);
 }
 state.rng = rng.save();
-if (state.turn >= config.game.turns) {
-const total = totalOf(state.abilities);
-state.cleared = total >= config.game.goalTotal;
-state.phase = 'result';
-events.push({ type: 'gameOver', cleared: state.cleared, total });
-}
 return { state, events };
 }
 
@@ -467,31 +1143,206 @@ return { state, events };
 return reject(input, '知らない操作: ' + type);
 };
 
-engine.view = function (state) {
+
+
+
+function fill(template, values) {
+return template.replace(/\{(\w+)\}/g, (m, k) => (values[k] === undefined || values[k] === null ? '' : String(values[k])));
+}
+
+function resultOf(state) {
 const config = Dopa.config;
-const total = totalOf(state.abilities);
-const mode = modeOf(state.mode);
-return {
-phase: state.phase,
+const T = config.text;
+const o = state.outcome;
+if (!o) return null;
+const round = R().roundOf(o.reached);
+const reachedFinal = state.history.some((h) => h.kind === 'final');
+const won = !!o.won;
+let reachedLabel;
+if (won) reachedLabel = T.reachedWin;
+else if (round.kind === 'vote') reachedLabel = round.label + ' ' + T.placeLabel[o.place - 1];
+else if (round.kind === 'final') reachedLabel = fill(T.finalRank, { rank: o.place });
+else reachedLabel = fill(T.reachedOut, { round: round.label });
+const unlocks = R()
+.unlocksFor(reachedFinal, won)
+.filter((k) => state.unlocked.indexOf(k) < 0)
+.map((k) => ({ combo: k, label: R().comboTypeOf(k).label }));
+const mode = R().modeOf(state.mode);
+const values = {
+tournament: config.tournament,
+title: config.title,
 version: config.version,
+name: state.combo.name,
+combo: state.combo.label,
+mode: mode.label,
+round: round.label,
+rank: o.place,
+place: o.place ? T.placeLabel[o.place - 1] : '',
+short: o.short,
+score: o.score,
+votes: o.votes,
+};
+let template;
+if (won) template = T.shareWin;
+else if (round.kind === 'vote') template = T.shareVoteLose;
+else if (round.kind === 'final') template = T.shareFinalLose;
+else template = T.sharePrelimLose;
+return {
+won,
+place: o.place,
+reached: o.reached,
+reachedLabel,
+roundLabel: round.label,
+reachedFinal,
+score: o.score,
+scoreKind: o.scoreKind,
+votes: o.votes === undefined ? null : o.votes,
+short: o.short,
+name: state.combo.name,
+combo: state.combo.type,
+comboLabel: state.combo.label,
 mode: mode.key,
 modeLabel: mode.label,
-name: state.name,
-turn: state.turn,
-turns: config.game.turns,
-turnsLeft: config.game.turns - state.turn,
-abilities: config.abilities.map((a) => ({
+unlocks,
+shareText: fill(template, values),
+};
+}
+engine.resultOf = resultOf;
+
+
+
+
+function likeSummary(state) {
+const config = Dopa.config;
+const { counts, hidden } = R().likeCounts(state.judges);
+const items = config.abilities.map((a) => ({ key: a.key, label: a.likeLabel, count: counts[a.key] }));
+const parts = items.filter((i) => i.count > 0).map((i) => i.label + ' ' + i.count + '人');
+if (hidden > 0) parts.push(config.judges.hiddenLabel + ' ' + hidden + '人');
+return { items, hidden, text: parts.join('／') };
+}
+
+const outlookMemo = { key: null, p: null };
+engine.outlook = function (state) {
+if (!state || !(state.phase === 'practice' || (state.phase === 'stage' && !state.performed))) return null;
+
+const key = JSON.stringify([state.seed, state.rng, state.mode, state.round, state.abilities, state.judges, state.finalists, state.order]);
+let p;
+if (outlookMemo.key === key) p = outlookMemo.p;
+else {
+p = R().chance(state);
+outlookMemo.key = key;
+outlookMemo.p = p;
+}
+if (p === null) return null;
+const lv = R().outlookLevel(p);
+return { key: lv.key, label: lv.label, p };
+};
+
+engine.view = function (state) {
+const config = Dopa.config;
+const mode = R().modeOf(state.mode);
+const round = state.round ? R().roundOf(state.round) : null;
+const v = {
+phase: state.phase,
+version: config.version,
+title: config.title,
+tournament: config.tournament,
+mode: mode.key,
+modeLabel: mode.label,
+formed: !!state.combo,
+comboTypes: config.comboTypes.map((t) => ({
+key: t.key,
+label: t.label,
+start: config.abilityKeys.map((k) => ({ key: k, label: R().abilityOf(k).label, value: t.start[k] })),
+unlocked: state.unlocked.indexOf(t.key) >= 0,
+unlockNote: t.unlockNote,
+})),
+combo: state.combo ? { type: state.combo.type, label: state.combo.label, name: state.combo.name, upper: config.names.upper[state.combo.upper], lower: config.names.lower[state.combo.lower] } : null,
+abilities: state.abilities
+? config.abilities.map((a) => ({
 key: a.key,
 label: a.label,
-value: Dopa.util.show(state.abilities[a.key]),
+value: state.abilities[a.key],
 rank: Dopa.util.rankOf(state.abilities[a.key]),
-delta: Dopa.util.show(state.abilities[a.key]) - Dopa.util.show(state.start[a.key]),
-})),
-total,
-totalRank: Dopa.util.rankOf(total),
-goalTotal: config.game.goalTotal,
-result: state.phase === 'result' ? { cleared: state.cleared, total, totalRank: Dopa.util.rankOf(total) } : null,
+delta: state.abilities[a.key] - state.start[a.key],
+}))
+: [],
+base: state.abilities ? R().prelimBase(state.abilities) : null,
+round: round
+? {
+key: round.key,
+label: round.label,
+kind: round.kind,
+border: round.border,
+number: state.roundsPlayed,
+}
+: null,
+order: state.order,
+cards: state.phase === 'practice' && state.hand ? state.hand.map((c, i) => Object.assign({ index: i }, cardInfo(c, state.abilities))) : null,
+judges: state.judges.map((j, i) => {
+const base = config.judges.list[i];
+return j.visible
+? { judge: i, key: base.key, title: base.title, visible: true, like: j.like, likeLabel: R().abilityOf(j.like).likeLabel }
+: { judge: i, key: base.key, title: base.title, visible: false, like: null, likeLabel: config.judges.hiddenLabel };
+}),
+likes: likeSummary(state),
+outlook: null,
+performed: state.phase === 'stage' ? state.performed : false,
+stage: state.phase === 'stage' && state.performed ? Dopa.util.clone(state.stage) : null,
+final: null,
+vote: null,
+history: state.history.map((h) => Object.assign({ label: R().roundOf(h.round).label }, h)),
+result: state.phase === 'result' ? resultOf(state) : null,
+finished: !!state.finished,
 };
+const o = engine.outlook(state);
+if (o) v.outlook = { key: o.key, label: o.label, round: round.label };
+
+if (round && round.kind === 'final' && (state.phase === 'stage' || state.phase === 'practice')) {
+if (state.final) {
+v.final = {
+order: state.order,
+board: state.final.board.map((e) => Object.assign({ performed: true }, e)),
+top: state.final.board.slice().sort((a, b) => a.rank - b.rank).slice(0, config.final.advance),
+scores: state.final.scores,
+total: state.final.total,
+rank: state.final.rank,
+advanced: state.final.advanced,
+short: state.final.short,
+perf: state.final.perf,
+advance: config.final.advance,
+entries: config.final.entries,
+};
+} else {
+const done = state.rivals.filter((r) => r.order < state.order);
+const board = [];
+for (const r of state.rivals) board.push({ name: r.name, order: r.order, me: false, performed: r.order < state.order, total: r.order < state.order ? r.total : null, rank: null });
+board.push({ name: state.combo.name, order: state.order, me: true, performed: false, total: null, rank: null });
+board.sort((a, b) => a.order - b.order);
+v.final = {
+order: state.order,
+board,
+top: R()
+.rankEntries(done.map((r) => ({ name: r.name, total: r.total, order: r.order, me: false })))
+.slice(0, config.final.advance)
+.map((e, i) => Object.assign({ rank: i + 1 }, e)),
+scores: null,
+total: null,
+rank: null,
+advanced: null,
+short: null,
+perf: null,
+advance: config.final.advance,
+entries: config.final.entries,
+};
+}
+}
+if (round && round.kind === 'vote' && state.finalists && (state.phase === 'stage' || state.phase === 'practice')) {
+v.vote = state.vote
+? Dopa.util.clone(state.vote)
+: { perf: null, votes: null, counts: null, winner: null, place: null, myVotes: null, entries: state.finalists.map((f) => ({ name: f.name, me: f.me, finalTotal: f.total, votes: null, place: null })) };
+}
+return v;
 };
 
 Dopa.engine = engine;
@@ -505,6 +1356,8 @@ Dopa.engine = engine;
 
 
 
+
+
 (function (global) {
 const Dopa = (global.Dopa = global.Dopa || {});
 
@@ -512,38 +1365,109 @@ const save = {};
 
 const FORMAT = 1;
 
+function baseUnlocked() {
+return Dopa.config.comboTypes.filter((t) => t.unlock === 'always').map((t) => t.key);
+}
+
+save.empty = function () {
+return { records: [], played: 0, wins: 0, finals: 0, best: null, bestPrelim: null, unlocked: baseUnlocked() };
+};
+
 
 save.toRecord = function (state) {
-if (!state || state.phase !== 'result' || !state.cleared) return null;
-const view = Dopa.engine.view(state);
+if (!state || state.phase !== 'result' || !state.outcome || !state.combo) return null;
+const r = Dopa.engine.resultOf(state);
 return {
-id: 's' + state.seed.toString(36) + '-' + state.turn,
-name: state.name,
-mode: state.mode,
-total: view.total,
-totalRank: view.totalRank,
-abilities: Object.assign({}, state.abilities),
+id: 's' + state.seed.toString(36) + '-' + state.combo.upper + '-' + state.combo.lower,
+name: r.name,
+combo: r.combo,
+comboLabel: r.comboLabel,
+mode: r.mode,
+modeLabel: r.modeLabel,
+reached: r.reached,
+reachedLabel: r.reachedLabel,
+won: r.won,
+place: r.place === undefined ? null : r.place,
+score: r.score,
+scoreKind: r.scoreKind,
 };
 };
 
-save.serialize = function (records) {
-const max = Dopa.config.storage.maxRecords;
-const list = (records || []).slice(-max);
-return JSON.stringify({ format: FORMAT, records: list });
+
+
+save.add = function (profile, state) {
+const base = normalize(profile) || save.empty();
+const record = save.toRecord(state);
+if (!record) return { profile: base, record: null, unlocked: [] };
+const out = Dopa.util.clone(base);
+out.played += 1;
+record.no = out.played;
+out.records = [record].concat(out.records).slice(0, Dopa.config.storage.maxRecords);
+const reachedFinal = state.history.some((h) => h.kind === 'final');
+if (record.won) out.wins += 1;
+if (reachedFinal) out.finals += 1;
+if (record.scoreKind === 'final') {
+if (out.best === null || record.score > out.best) out.best = record.score;
+}
+for (const h of state.history) {
+if (h.kind === 'prelim' && (out.bestPrelim === null || h.score > out.bestPrelim)) out.bestPrelim = h.score;
+}
+const unlocked = [];
+for (const key of Dopa.rules.unlocksFor(reachedFinal, record.won)) {
+if (out.unlocked.indexOf(key) < 0) {
+out.unlocked.push(key);
+unlocked.push(key);
+}
+}
+return { profile: out, record, unlocked };
 };
+
+save.serialize = function (profile) {
+const p = normalize(profile) || save.empty();
+p.records = p.records.slice(0, Dopa.config.storage.maxRecords);
+return JSON.stringify({ format: FORMAT, profile: p });
+};
+
+function isRecord(r) {
+return !!r && typeof r === 'object' && typeof r.name === 'string' && typeof r.combo === 'string' && typeof r.reached === 'string' && typeof r.won === 'boolean';
+}
+
+function num(v) {
+return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : null;
+}
+
+
+function normalize(p) {
+if (!p || typeof p !== 'object' || !Array.isArray(p.records)) return null;
+const known = Dopa.config.comboTypes.map((t) => t.key);
+const unlocked = baseUnlocked();
+if (Array.isArray(p.unlocked)) for (const k of p.unlocked) if (known.indexOf(k) >= 0 && unlocked.indexOf(k) < 0) unlocked.push(k);
+return {
+records: p.records.filter(isRecord).map((r) => Dopa.util.clone(r)),
+played: num(p.played) || 0,
+wins: num(p.wins) || 0,
+finals: num(p.finals) || 0,
+best: num(p.best),
+bestPrelim: num(p.bestPrelim),
+unlocked,
+};
+}
 
 
 save.parse = function (text) {
-if (text === null || text === undefined || text === '') return { records: [], broken: false };
+if (text === null || text === undefined || text === '') return { profile: save.empty(), broken: false };
 let data;
 try {
 data = JSON.parse(text);
 } catch (e) {
-return { records: [], broken: true };
+return { profile: save.empty(), broken: true };
 }
-if (!data || data.format !== FORMAT || !Array.isArray(data.records)) return { records: [], broken: true };
-const records = data.records.filter((r) => r && typeof r.id === 'string' && typeof r.name === 'string' && typeof r.total === 'number');
-return { records, broken: records.length !== data.records.length };
+if (!data || typeof data !== 'object' || data.format !== FORMAT) return { profile: save.empty(), broken: true };
+const p = normalize(data.profile);
+if (!p) return { profile: save.empty(), broken: true };
+const broken = p.records.length !== data.profile.records.length;
+p.records = p.records.slice(0, Dopa.config.storage.maxRecords);
+return { profile: p, broken };
 };
 
 Dopa.save = save;
@@ -556,52 +1480,254 @@ Dopa.save = save;
 
 
 
+
+
+
+
+
+
 (function (global) {
 const Dopa = (global.Dopa = global.Dopa || {});
 
 const sim = {};
+const STRATEGY_SALT = 'strategy';
+
+sim.cardValue = function (state, cardKey) {
+const card = Dopa.util.find(Dopa.config.cards.list, cardKey);
+const { counts } = Dopa.rules.likeCounts(state.judges);
+let value = 0;
+for (const t of Dopa.rules.cardTargets(card, state.abilities)) value += t.mult * (1 + 2 * counts[t.ability]);
+return value;
+};
+
+
+sim.choose = function (state, strategy, rng) {
+if (strategy === 'random') return rng.int(state.hand.length);
+let best = 0;
+let bestValue = -Infinity;
+for (let i = 0; i < state.hand.length; i += 1) {
+const v = sim.cardValue(state, state.hand[i]);
+if (v > bestValue) {
+best = i;
+bestValue = v;
+}
+}
+return best;
+};
 
 
 sim.playOne = function (options) {
-let state = Dopa.engine.create({ seed: options.seed, mode: options.mode, name: 'sim' });
-let spins = 0;
+const strategy = options.strategy || 'smart';
+const combo = options.combo || Dopa.config.comboTypes[0].key;
+const pickRng = Dopa.rng.create(Dopa.rng.toSeed(STRATEGY_SALT + ':' + options.seed));
+let state = Dopa.engine.create({ seed: options.seed, mode: options.mode, unlocked: [combo] });
+let rejected = 0;
 
-for (let guard = 0; guard < 10000 && state.phase === 'play'; guard += 1) {
-state = Dopa.engine.apply(state, { type: 'spin' }).state;
-spins += 1;
+for (let guard = 0; guard < 1000 && state.phase !== 'result'; guard += 1) {
+let action;
+if (state.phase === 'form') action = state.combo ? { type: 'next' } : { type: 'form', combo };
+else if (state.phase === 'practice') action = { type: 'pick', index: sim.choose(state, strategy, pickRng) };
+else action = Dopa.engine.actions(state)[0];
+const r = Dopa.engine.apply(state, action);
+if (r.events.some((e) => e.type === 'rejected')) {
+rejected += 1;
+break;
 }
-const view = Dopa.engine.view(state);
-return { seed: options.seed, mode: options.mode, cleared: !!state.cleared, total: view.total, spins, ended: state.phase === 'result' };
+state = r.state;
+}
+const ended = state.phase === 'result';
+const o = state.outcome || {};
+const passed = (key) => state.history.some((h) => h.round === key && h.passed);
+return {
+seed: options.seed,
+mode: options.mode,
+strategy,
+ended,
+rejected,
+rounds: state.roundsPlayed,
+passedR1: passed('r1'),
+revival: state.revivalUsed > 0,
+reachedFinal: state.history.some((h) => h.kind === 'final'),
+reachedVote: state.history.some((h) => h.kind === 'vote'),
+won: !!o.won,
+reached: o.reached || null,
+finalTotal: state.final ? state.final.total : null,
+abilityTotal: state.abilities ? Dopa.rules.prelimBase(state.abilities) : null,
+};
 };
 
 
 sim.many = function (options) {
 const rows = [];
 const from = options.seedFrom || 1;
-for (let i = 0; i < options.n; i += 1) rows.push(sim.playOne({ seed: from + i, mode: options.mode }));
+for (let i = 0; i < options.n; i += 1) rows.push(sim.playOne({ seed: from + i, mode: options.mode, strategy: options.strategy, combo: options.combo }));
 return rows;
 };
 
 sim.stats = function (rows) {
 const n = rows.length;
-let cleared = 0;
-let total = 0;
-let spinsMin = Infinity;
-let spinsMax = 0;
-let unfinished = 0;
+const rate = (f) => (n ? rows.filter(f).length / n : 0);
+let roundsMin = Infinity;
+let roundsMax = 0;
+let finalSum = 0;
+let finalN = 0;
+let baseSum = 0;
 for (const r of rows) {
-if (r.cleared) cleared += 1;
-total += r.total;
-spinsMin = Math.min(spinsMin, r.spins);
-spinsMax = Math.max(spinsMax, r.spins);
-if (!r.ended) unfinished += 1;
+roundsMin = Math.min(roundsMin, r.rounds);
+roundsMax = Math.max(roundsMax, r.rounds);
+if (r.finalTotal !== null) {
+finalSum += r.finalTotal;
+finalN += 1;
 }
-return { n, clearRate: n ? cleared / n : 0, totalMean: n ? total / n : 0, spinsMin: n ? spinsMin : 0, spinsMax, unfinished };
+baseSum += r.abilityTotal || 0;
+}
+const [lo, hi] = Dopa.config.roundsPerTournament;
+return {
+n,
+r1Rate: rate((r) => r.passedR1),
+revivalRate: rate((r) => r.revival),
+finalRate: rate((r) => r.reachedFinal),
+voteRate: rate((r) => r.reachedVote),
+winRate: rate((r) => r.won),
+endedRate: rate((r) => r.ended && !r.rejected && r.rounds >= lo && r.rounds <= hi),
+roundsMin: n ? roundsMin : 0,
+roundsMax,
+finalTotalMean: finalN ? finalSum / finalN : 0,
+baseMean: n ? baseSum / n : 0,
+unfinished: rows.filter((r) => !r.ended).length,
+};
 };
 
 Dopa.sim = sim;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 //# sourceURL=src/engine/sim.js
+</script>
+<script>
+/* ---- src/engine/presets.js ---- */
+'use strict';
+
+
+
+
+
+
+
+
+(function (global) {
+const Dopa = (global.Dopa = global.Dopa || {});
+
+const presets = {};
+
+
+function playUntil(seed, opts, stop) {
+const combo = opts.combo || Dopa.config.comboTypes[0].key;
+let state = Dopa.engine.create({ seed, mode: opts.mode || 'normal', unlocked: opts.unlocked || [combo] });
+let events = [];
+if (stop(state, events)) return { state, events };
+for (let guard = 0; guard < 100; guard += 1) {
+const acts = Dopa.engine.actions(state);
+if (!acts.length) return null;
+let action;
+if (state.phase === 'form') action = state.combo ? { type: 'next' } : { type: 'form', combo };
+else if (state.phase === 'practice') action = { type: 'pick', index: Dopa.sim.choose(state, 'smart') };
+else action = acts[0];
+const r = Dopa.engine.apply(state, action);
+state = r.state;
+events = r.events;
+if (stop(state, events)) return { state, events };
+if (state.phase === 'result' && state.finished) return null;
+}
+return null;
+}
+
+function search(opts, stop) {
+const P = Dopa.config.presets;
+for (let i = 0; i < P.tries; i += 1) {
+const found = playUntil(P.seedFrom + i, opts, stop);
+if (found) return Object.assign({ seed: P.seedFrom + i }, found);
+}
+return null;
+}
+
+const atStage = (key, cond) => (s) => s.phase === 'stage' && s.performed && s.round === key && cond(s);
+
+
+function sampleProfile(count) {
+const P = Dopa.config.presets;
+let profile = Dopa.save.empty();
+let wins = 0;
+for (let i = 0; i < P.tries && (profile.records.length < count || wins === 0); i += 1) {
+const mode = i % 2 === 0 ? 'easy' : 'normal';
+const combo = profile.unlocked[i % profile.unlocked.length];
+const done = playUntil(P.seedFrom + i, { mode, unlocked: profile.unlocked, combo }, (s) => s.phase === 'result');
+if (!done) continue;
+const r = Dopa.save.add(profile, done.state);
+profile = r.profile;
+if (r.record && r.record.won) wins += 1;
+}
+return profile;
+}
+
+
+const table = {
+form: {
+first: () => ({ state: Dopa.engine.create({ seed: Dopa.config.presets.seedFrom, mode: 'normal', unlocked: [] }), events: [] }),
+all: () => ({ state: Dopa.engine.create({ seed: Dopa.config.presets.seedFrom, mode: 'normal', unlocked: Dopa.config.comboTypes.map((t) => t.key) }), events: [] }),
+},
+practice: {
+r1: () => search({}, (s) => s.phase === 'practice' && s.round === 'r1'),
+final: () => search({}, (s) => s.phase === 'practice' && s.round === 'final'),
+},
+stage: {
+pass: () => search({}, atStage('r1', (s) => s.stage.passed)),
+miss: () => search({}, (s) => s.phase === 'stage' && s.performed && (s.round === 'r1' || s.round === 'qf') && !s.stage.passed && s.stage.short === Dopa.config.presets.missShort),
+revival: () => search({}, atStage('revival', (s) => s.stage.passed)),
+final: () => search({}, atStage('final', (s) => s.stage.advanced)),
+vote: () => search({}, atStage('vote', (s) => s.stage.won)),
+},
+result: {
+win: () => search({}, (s) => s.phase === 'result' && s.outcome.won),
+lose: () => search({}, (s) => s.phase === 'result' && s.outcome.reached === 'revival'),
+},
+book: {
+empty: () => ({ state: null, events: [], profile: Dopa.save.empty() }),
+some: () => ({ state: null, events: [], profile: sampleProfile(Dopa.config.presets.bookRecords) }),
+},
+};
+
+
+presets.list = function () {
+const out = [];
+for (const screen of Object.keys(table)) for (const preset of Object.keys(table[screen])) out.push({ screen, preset });
+return out;
+};
+
+
+
+
+const cache = {};
+presets.make = function (screen, preset) {
+const key = screen + '/' + preset;
+if (!table[screen] || !table[screen][preset]) return null;
+if (!cache[key]) {
+const found = table[screen][preset]();
+if (!found) return null;
+const profile = found.profile || Dopa.save.empty();
+if (screen === 'form' && preset === 'all') profile.unlocked = Dopa.config.comboTypes.map((t) => t.key);
+cache[key] = JSON.stringify({
+seed: found.seed === undefined ? Dopa.config.presets.seedFrom : found.seed,
+state: found.state,
+events: found.events || [],
+view: found.state ? Dopa.engine.view(found.state) : null,
+profile,
+});
+}
+return JSON.parse(cache[key]);
+};
+
+Dopa.presets = presets;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+//# sourceURL=src/engine/presets.js
 </script>
 <script>
 /* ---- src/ui/testapi.js ---- */
@@ -640,6 +1766,7 @@ tests.push({ name: String(name), fn: fn, screen: opts && opts.screen ? String(op
 /* ---- src/ui/storage.js ---- */
 
 
+
 (function () {
 'use strict';
 var Dopa = (globalThis.Dopa = globalThis.Dopa || {});
@@ -676,13 +1803,23 @@ return false;
 };
 
 
-store.loadRecords = function () {
-return Dopa.save.parse(store.read(Dopa.config.storage.key));
+store.loadProfile = function () {
+var raw = store.read(Dopa.config.storage.key);
+if (raw === null || raw === undefined) return Dopa.save.empty();
+try {
+return Dopa.save.parse(raw).profile || Dopa.save.empty();
+} catch (e) {
+return Dopa.save.empty();
+}
 };
-store.addRecord = function (record) {
-if (!record) return false;
-var list = store.loadRecords().records.concat([record]);
-return store.write(Dopa.config.storage.key, Dopa.save.serialize(list));
+
+store.saveProfile = function (profile) {
+if (!profile) return false;
+try {
+return store.write(Dopa.config.storage.key, Dopa.save.serialize(profile));
+} catch (e) {
+return false;
+}
 };
 
 ui.store = store;
@@ -702,27 +1839,53 @@ var ui = (Dopa.ui = Dopa.ui || {});
 var doc = globalThis.document;
 
 
-var SCREENS = ['title', 'play', 'result'];
+var SCREENS = ['title', 'form', 'practice', 'stage', 'result', 'book'];
 
-var PRESETS = [
-{ screen: 'play', preset: 'mid' },
-{ screen: 'play', preset: 'last' },
-{ screen: 'result', preset: 'clear' },
-{ screen: 'result', preset: 'miss' },
+var EXTRA_PRESETS = [
+{ screen: 'form', preset: 'formed' },
+{ screen: 'practice', preset: 'vote' },
+{ screen: 'stage', preset: 'final-ready' },
+{ screen: 'stage', preset: 'vote-ready' },
 ];
+
 ui.listScreens = function () {
 return SCREENS.slice();
 };
 ui.listPresets = function () {
-return PRESETS.map(function (p) {
-return { screen: p.screen, preset: p.preset };
+var list = Dopa.presets.list().concat(EXTRA_PRESETS);
+var out = [];
+SCREENS.forEach(function (s) {
+list.forEach(function (p) {
+if (p.screen === s) out.push({ screen: p.screen, preset: p.preset });
 });
+});
+return out;
 };
 
-var LONG_NAME = 'ドパドパ長太郎丸';
+
+var TEMPO = {
+reel: 600,
+reelGap: 250,
+judge: 350,
+vote: 500,
+pause: 300,
+tick: 70,
+reducedScale: 0.2,
+};
+ui.TEMPO = TEMPO;
+
 var DEFAULT_SEED = 1;
 
-var app = { state: null, events: [], screen: 'title' };
+var app = (ui.app = {
+state: null,
+events: [],
+screen: 'title',
+mode: 'normal',
+profile: null,
+live: false,
+saved: false,
+copied: null,
+});
 
 
 function el(tag, attrs, children) {
@@ -738,10 +1901,265 @@ else node.setAttribute(k, v === true ? '' : v);
 });
 }
 (children || []).forEach(function (c) {
-if (c) node.appendChild(typeof c === 'string' ? doc.createTextNode(c) : c);
+if (c === null || c === undefined || c === false) return;
+node.appendChild(typeof c === 'string' || typeof c === 'number' ? doc.createTextNode(String(c)) : c);
 });
 return node;
 }
+ui.el = el;
+
+function reducedMotion() {
+try {
+return !!(globalThis.matchMedia && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches);
+} catch (e) {
+return false;
+}
+}
+
+
+ui.buzz = function (pattern) {
+if (!app.live) return;
+try {
+if (globalThis.navigator && typeof globalThis.navigator.vibrate === 'function') globalThis.navigator.vibrate(pattern);
+} catch (e) {
+
+}
+};
+
+
+function longestName() {
+var longest = function (list) {
+return list.reduce(function (a, b) { return b.length > a.length ? b : a; }, '');
+};
+return longest(Dopa.config.names.upper) + longest(Dopa.config.names.lower);
+}
+ui.comboName = function (name) {
+return ui.params && ui.params.name === 'long' ? longestName() : name;
+};
+
+
+
+
+
+var seq = { steps: [], timers: [], spins: [], running: false, after: [] };
+
+function seqClear() {
+seq.timers.forEach(function (t) { clearTimeout(t); });
+seq.spins.forEach(function (n) { if (n._spin) { clearInterval(n._spin); n._spin = null; } });
+seq.timers = [];
+seq.spins = [];
+seq.steps = [];
+seq.after = [];
+seq.running = false;
+}
+
+function seqFinish() {
+var after = seq.after;
+seqClear();
+after.forEach(function (fn) { fn(); });
+}
+
+function seqFlush() {
+seq.timers.forEach(function (t) { clearTimeout(t); });
+seq.timers = [];
+seq.steps.forEach(function (s) {
+if (!s.done) {
+s.done = true;
+s.fn();
+}
+});
+seqFinish();
+}
+
+function seqStart() {
+if (!seq.steps.length) return seqFinish();
+if (!app.live) return seqFlush();
+seq.running = true;
+var scale = reducedMotion() ? TEMPO.reducedScale : 1;
+var t = 0;
+seq.steps.forEach(function (s, i) {
+t += s.wait * scale;
+seq.timers.push(setTimeout(function () {
+if (s.done) return;
+s.done = true;
+s.fn();
+if (i === seq.steps.length - 1) seqFinish();
+}, t));
+});
+}
+
+ui.anim = {
+
+add: function (wait, fn) {
+seq.steps.push({ wait: wait, fn: fn, done: false });
+},
+
+after: function (fn) {
+seq.after.push(fn);
+},
+
+spin: function (node, labels) {
+if (!app.live || !labels.length) return;
+var i = 0;
+node.classList.add('spinning');
+node._spin = setInterval(function () {
+i = (i + 1) % labels.length;
+node.textContent = labels[i];
+}, TEMPO.tick);
+seq.spins.push(node);
+},
+stop: function (node, text) {
+if (node._spin) {
+clearInterval(node._spin);
+node._spin = null;
+}
+node.classList.remove('spinning');
+if (app.live) node.classList.add('stopped');
+node.textContent = text;
+},
+running: function () {
+return seq.running;
+},
+flush: seqFlush,
+};
+
+
+ui.primary = function (fn) {
+return function () {
+if (seq.running) {
+seqFlush();
+return;
+}
+fn();
+};
+};
+
+
+function act(action) {
+var r = Dopa.engine.apply(app.state, action);
+app.state = r.state;
+app.events = r.events;
+return r;
+}
+ui.act = act;
+
+var PHASE_SCREEN = { form: 'form', practice: 'practice', stage: 'stage', result: 'result' };
+
+
+ui.go = function (action) {
+var r = act(action);
+if (r.events.some(function (e) { return e.type === 'rejected'; })) return;
+if (app.state.phase === 'result') recordResult();
+show(PHASE_SCREEN[app.state.phase] || 'title');
+};
+
+function recordResult() {
+if (app.saved) return;
+app.saved = true;
+try {
+var r = Dopa.save.add(app.profile || Dopa.save.empty(), app.state);
+app.profile = r.profile;
+ui.store.saveProfile(app.profile);
+} catch (e) {
+
+}
+}
+
+function newSeed() {
+if (ui.params && ui.params.seed !== null && ui.params.seed !== '' && Number.isFinite(Number(ui.params.seed))) return Number(ui.params.seed);
+return Math.floor(Math.random() * 4294967296);
+}
+
+
+ui.startTournament = function () {
+app.state = Dopa.engine.create({ seed: newSeed(), mode: app.mode, unlocked: (app.profile && app.profile.unlocked) || [] });
+app.events = [];
+app.saved = false;
+app.copied = null;
+show('form');
+};
+
+
+ui.closeResult = function () {
+if (app.state && app.state.phase === 'result' && Dopa.engine.actions(app.state).some(function (a) { return a.type === 'finish'; })) act({ type: 'finish' });
+};
+
+
+function fromPreset(screen, preset) {
+var p = Dopa.presets.make(screen, preset);
+if (!p) return null;
+return p;
+}
+
+function firstUnlocked(state) {
+var v = Dopa.engine.view(state);
+var t = v.comboTypes.filter(function (c) { return c.unlocked; })[0];
+return t ? t.key : null;
+}
+
+
+function loadPreset(screen, preset) {
+var p = null;
+var extra = null;
+if (screen === 'form' && preset === 'formed') {
+p = fromPreset('form', 'first');
+if (p) extra = [{ type: 'form', combo: firstUnlocked(p.state) }];
+} else if (screen === 'practice' && preset === 'vote') {
+p = fromPreset('stage', 'final');
+extra = [{ type: 'next' }];
+} else if (screen === 'stage' && preset === 'final-ready') {
+p = fromPreset('practice', 'final');
+extra = [{ type: 'pick', index: 0 }];
+} else if (screen === 'stage' && preset === 'vote-ready') {
+p = fromPreset('stage', 'final');
+extra = [{ type: 'next' }, { type: 'pick', index: 0 }];
+} else {
+p = fromPreset(screen, preset);
+}
+if (!p) return false;
+app.state = p.state;
+app.events = p.events || [];
+app.profile = p.profile || Dopa.save.empty();
+if (app.state) app.mode = app.state.mode || app.mode;
+if (extra) extra.forEach(act);
+app.saved = true;
+return true;
+}
+
+
+function loadDefault(screen) {
+if (screen === 'form') return loadPreset('form', 'first');
+if (screen === 'practice') return loadPreset('practice', 'r1');
+if (screen === 'stage') {
+
+if (!loadPreset('practice', 'r1')) return false;
+act({ type: 'pick', index: 0 });
+return true;
+}
+if (screen === 'result') return loadPreset('result', 'lose');
+return true;
+}
+
+
+var RENDER = (ui.screens = ui.screens || {});
+
+function show(screen) {
+seqClear();
+app.screen = screen;
+var root = doc.getElementById('app');
+root.textContent = '';
+root.setAttribute('data-screen', screen);
+root.removeAttribute('data-screen-unknown');
+RENDER[screen](root);
+try {
+if (app.live && globalThis.scrollTo) globalThis.scrollTo(0, 0);
+} catch (e) {
+
+}
+seqStart();
+}
+ui.show = show;
+
 
 function params() {
 try {
@@ -751,159 +2169,6 @@ return new globalThis.URLSearchParams('');
 }
 }
 
-function nameFromParams() {
-return ui.params && ui.params.name === 'long' ? LONG_NAME : null;
-}
-
-
-function newGame(mode, seed) {
-var s = seed;
-if (s === null || s === undefined) s = Math.floor(Math.random() * 4294967296);
-app.state = Dopa.engine.create({ seed: s, mode: mode, name: nameFromParams() || undefined });
-app.events = [];
-}
-
-function act(action) {
-var r = Dopa.engine.apply(app.state, action);
-app.state = r.state;
-app.events = r.events;
-return r;
-}
-
-function spinTimes(n) {
-for (var i = 0; i < n && app.state.phase === 'play'; i++) act({ type: 'spin' });
-}
-
-
-function loadPreset(screen, preset, seed) {
-var turns = Dopa.config.game.turns;
-if (screen === 'play' && preset === 'mid') {
-newGame('normal', seed);
-spinTimes(Math.floor(turns / 2));
-return true;
-}
-if (screen === 'play' && preset === 'last') {
-newGame('normal', seed);
-spinTimes(turns - 1);
-return true;
-}
-if (screen === 'result' && (preset === 'clear' || preset === 'miss')) {
-var want = preset === 'clear';
-for (var s = seed; s < seed + 200; s++) {
-newGame('normal', s);
-spinTimes(turns);
-if (app.state.cleared === want) return true;
-}
-return false;
-}
-return false;
-}
-
-
-function renderTitle(root) {
-var saved = ui.store.loadRecords().records.length;
-root.appendChild(
-el('div', { class: 'screen title' }, [
-el('div', { class: 'title-head' }, [
-el('h1', { text: 'ドパ雛形' }),
-el('p', { class: 'sub', text: 'いちばん小さな育成スロット' }),
-el('p', { class: 'ver', text: 'ver ' + Dopa.config.version }),
-]),
-el('p', { class: 'note', text: Dopa.config.game.turns + '回スピンして、総合 ' + Dopa.config.game.goalTotal + ' を目指す' }),
-el('p', { class: 'note', text: '名鑑 ' + saved + '人' }),
-el('div', { class: 'actions' }, [
-el('button', { type: 'button', text: '接待ではじめる', onclick: function () { start('easy'); } }),
-el('button', { type: 'button', 'data-primary': true, class: 'primary', text: '通常ではじめる', onclick: function () { start('normal'); } }),
-]),
-]),
-);
-}
-
-function abilityRows(view) {
-return el(
-'ul',
-{ class: 'abilities' },
-view.abilities.map(function (a) {
-var stopped = null;
-app.events.forEach(function (e) {
-if (e.type === 'reelStopped' && e.ability === a.key) stopped = e;
-});
-var tier = stopped ? Dopa.util.find(Dopa.config.reel.tiers, stopped.tier) : null;
-return el('li', { class: 'ability' }, [
-el('span', { class: 'label', 'data-nowrap': true, text: a.label }),
-el('span', { class: 'rank rank-' + a.rank, text: a.rank }),
-el('span', { class: 'value', text: String(a.value) }),
-el('span', { class: 'reel' + (stopped ? ' tier-' + stopped.tier : ''), 'data-nowrap': true, text: tier ? tier.label + (stopped.growth ? ' +' + stopped.growth : '') : '—' }),
-]);
-}),
-);
-}
-
-function renderPlay(root) {
-var v = Dopa.engine.view(app.state);
-root.appendChild(
-el('div', { class: 'screen play' }, [
-el('div', { class: 'bar' }, [
-el('span', { class: 'name', 'data-name': 'clip', title: v.name, text: v.name }),
-el('span', { class: 'mode', 'data-nowrap': true, text: v.modeLabel }),
-el('span', { class: 'turn', 'data-nowrap': true, text: v.turn + ' / ' + v.turns }),
-]),
-abilityRows(v),
-el('p', { class: 'total' }, [el('span', { text: '総合 ' }), el('strong', { text: v.total + '（' + v.totalRank + '）' }), el('span', { text: ' ／ 目標 ' + v.goalTotal })]),
-el('div', { class: 'actions' }, [
-el('button', { type: 'button', 'data-primary': true, class: 'primary', text: 'スピン（残り' + v.turnsLeft + '回）', onclick: onSpin }),
-]),
-]),
-);
-}
-
-function renderResult(root) {
-var v = Dopa.engine.view(app.state);
-var r = v.result || { cleared: false, total: v.total, totalRank: v.totalRank };
-root.appendChild(
-el('div', { class: 'screen result' }, [
-el('h2', { class: r.cleared ? 'win' : 'lose', text: r.cleared ? 'クリア！' : '目標に届かず' }),
-el('p', { class: 'player', 'data-name': '', text: v.name }),
-el('p', { class: 'total' }, [el('span', { text: '総合 ' }), el('strong', { text: r.total + '（' + r.totalRank + '）' }), el('span', { text: ' ／ 目標 ' + v.goalTotal })]),
-abilityRows({ abilities: v.abilities }),
-el('p', { class: 'note', text: r.cleared ? '名鑑に残ります' : '名鑑には残りません' }),
-el('div', { class: 'actions' }, [
-el('button', { type: 'button', text: 'タイトルへ', onclick: function () { finish(); show('title'); } }),
-el('button', { type: 'button', 'data-primary': true, class: 'primary', text: 'もう一度', onclick: function () { var m = app.state.mode; finish(); start(m); } }),
-]),
-]),
-);
-}
-
-var RENDER = { title: renderTitle, play: renderPlay, result: renderResult };
-
-
-function start(mode) {
-newGame(mode, null);
-show('play');
-}
-
-function onSpin() {
-act({ type: 'spin' });
-show(app.state.phase === 'result' ? 'result' : 'play');
-}
-
-function finish() {
-if (!app.state || app.state.finished) return;
-act({ type: 'finish' });
-ui.store.addRecord(Dopa.save.toRecord(app.state));
-}
-
-function show(screen) {
-app.screen = screen;
-var root = doc.getElementById('app');
-root.textContent = '';
-root.setAttribute('data-screen', screen);
-root.removeAttribute('data-screen-unknown');
-RENDER[screen](root);
-}
-
-
 function render() {
 if (!doc) return;
 var root = doc.getElementById('app');
@@ -911,24 +2176,22 @@ if (!root) return;
 var html = doc.documentElement;
 var q = params();
 ui.params = { screen: q.get('screen'), preset: q.get('preset'), seed: q.get('seed'), name: q.get('name'), selftest: q.has('selftest') };
-if (q.has('seed') || q.has('screen') || q.has('preset') || q.has('selftest')) ui.store.disable();
+var checking = q.has('seed') || q.has('screen') || q.has('preset') || q.has('selftest');
+if (checking) ui.store.disable();
+app.live = !(q.has('screen') || q.has('preset') || q.has('selftest'));
+app.profile = ui.store.loadProfile();
 
 var want = ui.params.screen || 'title';
 var known = SCREENS.indexOf(want) >= 0;
 var screen = known ? want : 'title';
-var seed = ui.params.seed !== null && ui.params.seed !== '' ? Number(ui.params.seed) : DEFAULT_SEED;
-if (!Number.isFinite(seed)) seed = DEFAULT_SEED;
 
 var failure = null;
 try {
 if (ui.params.preset) {
-if (!loadPreset(screen, ui.params.preset, seed)) throw new Error('知らない見本: ' + screen + ':' + ui.params.preset);
+if (!loadPreset(screen, ui.params.preset)) throw new Error('知らない見本: ' + screen + ':' + ui.params.preset);
 html.setAttribute('data-preset', ui.params.preset);
-} else if (screen === 'play') {
-newGame('normal', seed);
-} else if (screen === 'result') {
-newGame('normal', seed);
-spinTimes(Dopa.config.game.turns);
+} else if (!loadDefault(screen)) {
+throw new Error('画面の局面を作れません: ' + screen);
 }
 show(screen);
 if (!known) root.setAttribute('data-screen-unknown', want);
@@ -942,17 +2205,678 @@ failure = e;
 if (ui.params.selftest && typeof ui.runSelfTest === 'function') ui.runSelfTest();
 if (failure) throw failure;
 }
-
 ui.render = render;
-ui.show = show;
-ui.app = app;
-
-if (doc) {
-if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', render, { once: true });
-else render();
-}
 })();
 //# sourceURL=src/ui/app.js
+</script>
+<script>
+/* ---- src/ui/screens.js ---- */
+
+
+(function () {
+'use strict';
+var Dopa = globalThis.Dopa;
+var ui = Dopa.ui;
+var el = ui.el;
+var app = ui.app;
+var anim = ui.anim;
+var T = ui.TEMPO;
+var R = ui.screens;
+
+function view() {
+return Dopa.engine.view(app.state);
+}
+
+function findEvent(type) {
+for (var i = 0; i < app.events.length; i++) if (app.events[i].type === type) return app.events[i];
+return null;
+}
+
+function roundLabel(key) {
+var r = Dopa.config.rounds.filter(function (x) { return x.key === key; })[0];
+return r ? r.label : null;
+}
+
+function actions(children) {
+return el('div', { class: 'actions' }, children);
+}
+
+function primaryButton(text, fn, attrs) {
+var a = { type: 'button', class: 'primary', 'data-primary': true, text: text, onclick: ui.primary(fn) };
+Object.keys(attrs || {}).forEach(function (k) { a[k] = attrs[k]; });
+return el('button', a);
+}
+
+function button(text, fn, cls) {
+return el('button', { type: 'button', class: cls || '', text: text, onclick: fn });
+}
+
+
+function bar(v, label) {
+return el('header', { class: 'bar' }, [
+el('span', { class: 'round', 'data-nowrap': true, text: label }),
+el('span', { class: 'cname', 'data-name': 'clip', text: v.combo ? ui.comboName(v.combo.name) : '' }),
+el('span', { class: 'mode mode-' + v.mode, 'data-nowrap': true, text: v.modeLabel }),
+]);
+}
+
+
+function abilityTiles(list, opts) {
+opts = opts || {};
+return el(
+'div',
+{ class: 'tiles' },
+list.map(function (a) {
+var delta = opts.delta === false ? null : a.delta;
+return el('div', { class: 'tile', 'data-ab': a.key }, [
+el('span', { class: 't-label', 'data-nowrap': true, text: a.label }),
+el('span', { class: 't-rank rank-' + a.rank, text: a.rank }),
+el('span', { class: 't-value', 'data-nowrap': true }, [
+el('b', { text: String(a.value) }),
+delta ? el('small', { text: (delta > 0 ? '+' : '') + delta }) : null,
+]),
+]);
+}),
+);
+}
+
+function setTile(root, key, value, rank) {
+var t = root.querySelector('.tile[data-ab="' + key + '"]');
+if (!t) return;
+var r = t.querySelector('.t-rank');
+r.className = 't-rank rank-' + rank;
+r.textContent = rank;
+t.querySelector('.t-value b').textContent = String(value);
+if (app.live) t.classList.add('bump');
+}
+
+
+function likes(v) {
+var chips = v.likes.items
+.filter(function (it) { return it.count > 0; })
+.map(function (it) {
+return el('span', { class: 'chip like-' + it.key, 'data-nowrap': true, text: it.label + ' ' + it.count + '人' });
+});
+if (v.likes.hidden > 0) chips.push(el('span', { class: 'chip like-hidden', 'data-nowrap': true, text: '？ ' + v.likes.hidden + '人' }));
+return el('div', { class: 'likes' }, [el('span', { class: 'likes-title', 'data-nowrap': true, text: '審査員の好み' })].concat(chips));
+}
+
+function outlook(v) {
+if (!v.outlook) return null;
+return el('p', { class: 'outlook' }, [
+el('span', { text: v.outlook.round + 'の見込み ' }),
+el('strong', { class: 'ol-' + v.outlook.key, text: v.outlook.label }),
+]);
+}
+
+function roundInfo(v) {
+var r = v.round;
+if (!r) return null;
+if (r.kind === 'prelim') {
+return el('div', { class: 'info' }, [
+el('span', { class: 'info-item' }, ['ボーダー ', el('b', { text: String(r.border) }), '点']),
+el('span', { class: 'info-item' }, ['地力 ', el('b', { text: String(v.base) })]),
+]);
+}
+if (r.kind === 'final') {
+return el('div', { class: 'info' }, [
+el('span', { class: 'info-item' }, ['出番 ', el('b', { text: String(v.final.order) }), '番目／' + v.final.entries + '組']),
+el('span', { class: 'info-item' }, ['上位' + v.final.advance + '組が最終決戦へ']),
+]);
+}
+return el('div', { class: 'info' }, [el('span', { class: 'info-item' }, ['審査員' + Dopa.config.judges.list.length + '人の票が多い組が優勝'])]);
+}
+
+
+function topList(title, rows, opts) {
+opts = opts || {};
+return el('div', { class: 'board' + (opts.cls ? ' ' + opts.cls : '') }, [
+el('p', { class: 'board-title', text: title }),
+el(
+'ol',
+{ class: 'rows' },
+rows.map(function (row, i) {
+return el('li', { class: 'row' + (row.me ? ' me' : '') }, [
+el('span', { class: 'r-rank', text: (row.rank || i + 1) + '位' }),
+el('span', { class: 'r-name', 'data-name': 'clip', text: row.me ? ui.comboName(row.name) : row.name }),
+el('span', { class: 'r-score', text: row.total === null || row.total === undefined ? '—' : String(row.total) }),
+]);
+}),
+),
+]);
+}
+
+
+
+
+R.title = function (root) {
+var p = app.profile || Dopa.save.empty();
+var modes = Dopa.config.modes;
+var current = modes.filter(function (m) { return m.key === app.mode; })[0] || modes[0];
+root.appendChild(
+el('div', { class: 'screen title' }, [
+el('div', { class: 'spot', 'aria-hidden': 'true', 'data-allow-overflow': true }),
+el('div', { class: 'title-head' }, [
+el('p', { class: 'cup', text: Dopa.config.tournament }),
+el('h1', { text: Dopa.config.title }),
+el('p', { class: 'sub', text: 'ドーパミン漫才' }),
+el('p', { class: 'ver', text: 'ver ' + Dopa.config.version }),
+]),
+el('p', { class: 'lead', text: '結成したてのコンビで、1大会を勝ち抜け' }),
+el('div', { class: 'stats' }, [
+el('span', { class: 'stat' }, ['優勝 ', el('b', { text: String(p.wins) }), '回']),
+el('span', { class: 'stat' }, ['出場 ', el('b', { text: String(p.played) }), '回']),
+]),
+el('div', { class: 'modes', role: 'group', 'aria-label': 'モード' }, modes.map(function (m) {
+return el('button', {
+type: 'button',
+class: 'mode-btn' + (m.key === app.mode ? ' on' : ''),
+'aria-pressed': m.key === app.mode ? 'true' : 'false',
+'data-mode': m.key,
+text: m.label,
+onclick: function () {
+app.mode = m.key;
+ui.show('title');
+},
+});
+})),
+el('p', { class: 'note', text: current.label + '：' + current.note }),
+el('p', { class: 'disclaimer', text: '実在の大会・団体・人物とは関係ありません' }),
+actions([
+button('名鑑', function () { ui.show('book'); }, 'sub-btn'),
+primaryButton('結成する', ui.startTournament),
+]),
+]),
+);
+};
+
+
+
+
+R.form = function (root) {
+var v = view();
+if (!v.formed) return formChoose(root, v);
+return formDone(root, v);
+};
+
+function startLine(start) {
+return start.map(function (s) { return s.label + ' ' + s.value; }).join('・');
+}
+
+function formChoose(root, v) {
+root.appendChild(
+el('div', { class: 'screen form' }, [
+el('header', { class: 'bar' }, [
+el('button', { type: 'button', class: 'back', text: '戻る', onclick: function () { ui.show('title'); } }),
+el('span', { class: 'round grow1', 'data-nowrap': true, text: 'コンビを結成' }),
+el('span', { class: 'mode mode-' + v.mode, 'data-nowrap': true, text: v.modeLabel }),
+]),
+el('p', { class: 'prompt', text: '型を選ぶと、コンビ名のリールが回る' }),
+el('div', { class: 'types' }, v.comboTypes.map(function (t) {
+return el('button', {
+type: 'button',
+class: 'type' + (t.unlocked ? '' : ' locked'),
+'data-combo': t.key,
+disabled: !t.unlocked,
+'aria-disabled': t.unlocked ? null : 'true',
+onclick: function () { ui.go({ type: 'form', combo: t.key }); },
+}, [
+el('span', { class: 'type-name', 'data-nowrap': true, text: t.label }),
+el('span', { class: 'type-start', text: startLine(t.start) }),
+el('span', { class: 'type-note', text: t.unlocked ? 'この型で結成' : '解放：' + t.unlockNote }),
+]);
+})),
+]),
+);
+}
+
+function formDone(root, v) {
+var ev = findEvent('formed');
+var upper = el('span', { class: 'reel name-reel', 'data-nowrap': true, text: '？' });
+var lower = el('span', { class: 'reel name-reel', 'data-nowrap': true, text: '？' });
+var name = el('p', { class: 'big-name hide', 'data-name': '', text: ui.comboName(v.combo.name) });
+var tiles = abilityTiles(v.abilities, { delta: false });
+tiles.classList.add('hide');
+var jitter = el('p', { class: 'note hide', text: '型：' + v.combo.label + '（能力に揺れが付きました）' });
+root.appendChild(
+el('div', { class: 'screen form-done' }, [
+bar(v, '結成'),
+el('p', { class: 'prompt', text: 'コンビ名' }),
+el('div', { class: 'name-reels' }, [upper, lower]),
+name,
+jitter,
+tiles,
+el('p', { class: 'note', text: '決勝に進めば、出番は ' + v.order + '番目' }),
+actions([primaryButton(roundLabel(Dopa.config.firstRound) + 'へ', function () { ui.go({ type: 'next' }); })]),
+]),
+);
+var cfg = Dopa.config.names;
+var up = ev ? ev.upper : v.combo.upper;
+var low = ev ? ev.lower : v.combo.lower;
+if (ui.params && ui.params.name === 'long') {
+var full = ui.comboName(v.combo.name);
+up = full.slice(0, Math.ceil(full.length / 2));
+low = full.slice(Math.ceil(full.length / 2));
+}
+anim.spin(upper, cfg.upper);
+anim.spin(lower, cfg.lower);
+anim.add(T.reel, function () { anim.stop(upper, up); });
+anim.add(T.reelGap, function () { anim.stop(lower, low); });
+anim.add(T.pause, function () {
+name.classList.remove('hide');
+jitter.classList.remove('hide');
+tiles.classList.remove('hide');
+ui.buzz(20);
+});
+}
+
+
+
+
+function cardDesc(c) {
+var mult = c.mult !== 1 ? ' ×' + c.mult : '';
+if (c.target === 'all') return '3つとも伸ばす' + mult;
+if (c.target === 'lowest') return 'いちばん低い' + c.abilityLabels.join('・') + 'を伸ばす' + mult;
+return c.abilityLabels.join('・') + 'を伸ばす' + mult;
+}
+
+R.practice = function (root) {
+var v = view();
+var extra = null;
+if (v.round.kind === 'final' && v.final) extra = topList('暫定の上位' + v.final.advance + '組', v.final.top, { cls: 'compact' });
+if (v.round.kind === 'vote' && v.vote) {
+extra = topList('最終決戦の3組（決勝の点）', v.vote.entries.map(function (e, i) { return { rank: i + 1, name: e.name, me: e.me, total: e.finalTotal }; }), { cls: 'compact' });
+}
+root.appendChild(
+el('div', { class: 'screen practice' }, [
+bar(v, v.round.label + 'の前'),
+abilityTiles(v.abilities),
+roundInfo(v),
+likes(v),
+outlook(v),
+extra,
+actions([el('p', { class: 'prompt', text: 'ネタ合わせ：札を1枚えらぶ' })].concat(v.cards.map(function (c) {
+return el('button', {
+type: 'button',
+class: 'card card-' + c.key,
+'data-card': String(c.index),
+onclick: function () { ui.go({ type: 'pick', index: c.index }); },
+}, [
+el('span', { class: 'card-name', 'data-nowrap': true, text: c.label }),
+el('span', { class: 'card-desc', text: cardDesc(c) }),
+]);
+}))),
+]),
+);
+};
+
+
+
+
+function perfLabels() {
+return Dopa.config.performReel.tiers.map(function (t) { return t.label; });
+}
+
+function perfText(perf) {
+return perf.label + ' ' + (perf.delta > 0 ? '+' : perf.delta < 0 ? '−' : '±') + Math.abs(perf.delta);
+}
+
+
+function perfReel(perf) {
+var node = el('span', { class: 'reel perf-reel', 'data-nowrap': true, text: perf ? perfText(perf) : '？' });
+return { node: node, row: el('div', { class: 'perf' }, [el('span', { class: 'perf-title', 'data-nowrap': true, text: '出来' }), node]) };
+}
+
+function stopPerf(reel, perf) {
+anim.spin(reel.node, perfLabels());
+anim.add(T.reel, function () {
+anim.stop(reel.node, perfText(perf));
+reel.node.classList.add('tier-' + perf.tier);
+});
+}
+
+function nextButton(v) {
+var next = v.stage.next;
+var label = next === 'end' || !next ? '結果へ' : roundLabel(next) + 'へ';
+return primaryButton(label, function () { ui.go({ type: 'next' }); });
+}
+
+R.stage = function (root) {
+var v = view();
+if (!v.performed) return stageReady(root, v);
+if (v.round.kind === 'final') return stageFinal(root, v);
+if (v.round.kind === 'vote') return stageVote(root, v);
+return stagePrelim(root, v);
+};
+
+
+function stageReady(root, v) {
+var picked = findEvent('cardPicked');
+var growth = app.events.filter(function (e) { return e.type === 'growthReel'; });
+var tiles = abilityTiles(v.abilities);
+var rows = growth.map(function (g) {
+var reel = el('span', { class: 'reel grow-reel', 'data-nowrap': true, text: '？' });
+var gain = el('span', { class: 'g-gain', 'data-nowrap': true, text: '' });
+return { g: g, reel: reel, gain: gain, row: el('li', { class: 'grow' }, [el('span', { class: 'g-label', 'data-nowrap': true, text: g.abilityLabel }), reel, gain]) };
+});
+var growBox = picked
+? el('div', { class: 'growth' }, [
+el('p', { class: 'board-title', text: 'ネタ合わせ：' + picked.label }),
+el('ul', { class: 'grows' }, rows.map(function (r) { return r.row; })),
+])
+: null;
+var reel = perfReel(null);
+var extra = null;
+if (v.round.kind === 'final') extra = topList('暫定の上位' + v.final.advance + '組', v.final.top, { cls: 'compact' });
+if (v.round.kind === 'vote') extra = topList('最終決戦の3組（決勝の点）', v.vote.entries.map(function (e, i) { return { rank: i + 1, name: e.name, me: e.me, total: e.finalTotal }; }), { cls: 'compact' });
+root.appendChild(
+el('div', { class: 'screen stage ready' }, [
+bar(v, v.round.label),
+growBox,
+tiles,
+roundInfo(v),
+likes(v),
+extra,
+outlook(v),
+reel.row,
+actions([primaryButton('ネタを披露', function () { ui.go({ type: 'perform' }); })]),
+]),
+);
+
+var tierLabels = Dopa.config.growthReel.tiers.map(function (t) { return t.label; });
+rows.forEach(function (r) {
+if (app.live) setTile(root, r.g.ability, r.g.before, r.g.rankBefore);
+anim.spin(r.reel, tierLabels);
+});
+rows.forEach(function (r, i) {
+anim.add(i === 0 ? T.reel : T.reelGap, function () {
+anim.stop(r.reel, r.g.tierLabel);
+r.reel.classList.add('tier-' + r.g.tier);
+r.gain.textContent = '+' + r.g.growth + (r.g.rankUp ? ' ' + r.g.rankBefore + '→' + r.g.rankAfter : '');
+setTile(root, r.g.ability, r.g.after, r.g.rankAfter);
+if (r.g.tier === 'huge' || r.g.tier === 'dopa') ui.buzz(40);
+});
+});
+}
+
+
+function stagePrelim(root, v) {
+var s = v.stage;
+var reel = perfReel(null);
+var score = el('b', { class: 'score-num', text: '？' });
+var verdictText;
+var verdictCls;
+if (s.passed) {
+verdictText = '通過！ 次は' + roundLabel(s.next);
+verdictCls = 'pass';
+} else if (s.next === 'revival') {
+verdictText = 'あと' + s.short + '点… 敗者復活戦へ';
+verdictCls = 'miss';
+} else {
+verdictText = 'あと' + s.short + '点で敗退';
+verdictCls = 'miss';
+}
+var verdict = el('p', { class: 'verdict hide ' + verdictCls, 'data-verdict': s.passed ? 'pass' : 'miss', text: verdictText });
+var reveal = findEvent('judgeRevealed');
+var revealNote = reveal ? el('p', { class: 'note reveal hide', text: reveal.title + 'の好みが分かった：' + reveal.likeLabel }) : null;
+root.appendChild(
+el('div', { class: 'screen stage prelim' }, [
+bar(v, s.round ? roundLabel(s.round) : v.round.label),
+abilityTiles(v.abilities),
+el('div', { class: 'scoreboard' }, [
+el('div', { class: 'sb-cell' }, [el('span', { class: 'sb-label', text: 'ボーダー' }), el('b', { class: 'border-num', text: String(s.border) })]),
+el('div', { class: 'sb-cell me' }, [el('span', { class: 'sb-label', text: '点数' }), score]),
+]),
+reel.row,
+el('p', { class: 'formula' }, ['地力 ' + s.base + ' ＋ 出来 ' + (s.perf.delta >= 0 ? '+' : '−') + Math.abs(s.perf.delta) + ' ＝ ' + s.score + '点']),
+verdict,
+revealNote,
+actions([nextButton(v)]),
+]),
+);
+stopPerf(reel, s.perf);
+anim.add(T.pause, function () {
+score.textContent = String(s.score);
+verdict.classList.remove('hide');
+if (revealNote) revealNote.classList.remove('hide');
+ui.buzz(s.passed ? [30, 40, 30] : 60);
+});
+}
+
+
+function stageFinal(root, v) {
+var f = v.final;
+var board = findEvent('finalBoard');
+var reel = perfReel(null);
+var cells = f.scores.map(function (sc) {
+var num = el('b', { class: 'j-score reel', text: '？' });
+return {
+sc: sc,
+num: num,
+node: el('li', { class: 'judge' }, [
+el('span', { class: 'j-head' }, [
+el('span', { class: 'j-title', 'data-nowrap': true, text: sc.title }),
+el('span', { class: 'j-like like-' + sc.like, 'data-nowrap': true, text: sc.likeLabel }),
+]),
+num,
+]),
+};
+});
+var total = el('b', { class: 'total-num', text: '0' });
+var boardBox = el('div', { class: 'board-slot' });
+var verdict = el('p', {
+class: 'verdict hide ' + (f.advanced ? 'pass' : 'miss'),
+'data-verdict': f.advanced ? 'pass' : 'miss',
+text: f.advanced ? f.rank + '位！ 最終決戦へ' : f.rank + '位　あと' + f.short + '点で最終決戦',
+});
+root.appendChild(
+el('div', { class: 'screen stage final' }, [
+bar(v, v.round.label),
+reel.row,
+el('ul', { class: 'judges' }, cells.map(function (c) { return c.node; })),
+el('p', { class: 'total' }, ['合計 ', total, '点']),
+boardBox,
+verdict,
+actions([nextButton(v)]),
+]),
+);
+var setBoard = function (node) {
+boardBox.textContent = '';
+boardBox.appendChild(node);
+};
+
+if (board && app.live) setBoard(topList('暫定の上位' + f.advance + '組', board.provisionalBefore));
+stopPerf(reel, f.perf);
+var sum = 0;
+var scoreLabels = [];
+for (var n = Dopa.config.final.min; n <= Dopa.config.final.max; n++) scoreLabels.push(String(n));
+cells.forEach(function (c) { anim.spin(c.num, scoreLabels); });
+cells.forEach(function (c) {
+anim.add(T.judge, function () {
+anim.stop(c.num, String(c.sc.score));
+sum += c.sc.score;
+total.textContent = String(sum);
+});
+});
+anim.add(T.pause, function () {
+total.textContent = String(f.total);
+if (board && app.live) setBoard(topList('暫定の上位' + f.advance + '組', board.provisionalWithMe));
+});
+anim.add(T.pause * 2, function () {
+var rows = board ? board.standings : f.board.slice().sort(function (a, b) { return a.rank - b.rank; });
+var list = topList('決勝の順位（上位' + f.advance + '組が最終決戦へ）', rows, { cls: 'standings scroll' });
+setBoard(list);
+verdict.classList.remove('hide');
+ui.buzz(f.advanced ? [30, 40, 30] : 60);
+});
+}
+
+
+function stageVote(root, v) {
+var vt = v.vote;
+var reel = perfReel(null);
+var counts = vt.entries.map(function () { return 0; });
+var countNodes = vt.entries.map(function () { return el('b', { class: 'v-count', text: '0' }); });
+var entryRows = vt.entries.map(function (e, i) {
+return el('li', { class: 'row two-col' + (e.me ? ' me' : ''), 'data-entry': String(i) }, [
+el('span', { class: 'r-name', 'data-name': 'clip', text: e.me ? ui.comboName(e.name) : e.name }),
+el('span', { class: 'r-score' }, [countNodes[i], '票']),
+]);
+});
+var voteCells = vt.votes.map(function (vo) {
+var to = el('span', { class: 'v-to', 'data-name': 'clip', text: '？' });
+return {
+vo: vo,
+to: to,
+node: el('li', { class: 'ballot' + (vo.toMe ? ' to-me' : '') }, [el('span', { class: 'j-title', 'data-nowrap': true, text: vo.title }), to]),
+};
+});
+var won = vt.place === 1;
+var verdict = el('p', {
+class: 'verdict hide ' + (won ? 'pass win' : 'miss'),
+'data-verdict': won ? 'pass' : 'miss',
+text: won ? '優勝！ ' + vt.myVotes + '票' : Dopa.config.text.placeLabel[vt.place - 1] + '（' + vt.myVotes + '票）',
+});
+root.appendChild(
+el('div', { class: 'screen stage vote' }, [
+bar(v, v.round.label),
+reel.row,
+el('div', { class: 'board' }, [el('p', { class: 'board-title', text: '票' }), el('ol', { class: 'rows' }, entryRows)]),
+el('ul', { class: 'ballots' }, voteCells.map(function (c) { return c.node; })),
+verdict,
+actions([nextButton(v)]),
+]),
+);
+stopPerf(reel, vt.perf);
+voteCells.forEach(function (c) {
+anim.add(T.vote, function () {
+c.to.textContent = c.vo.toMe ? ui.comboName(c.vo.toName) : c.vo.toName;
+c.node.classList.add('open');
+counts[c.vo.to] += 1;
+countNodes[c.vo.to].textContent = String(counts[c.vo.to]);
+if (c.vo.toMe) ui.buzz(15);
+});
+});
+anim.add(T.pause, function () {
+vt.entries.forEach(function (e, i) { countNodes[i].textContent = String(e.votes); });
+verdict.classList.remove('hide');
+ui.buzz(won ? [40, 60, 40, 60, 80] : 60);
+});
+}
+
+
+
+
+function copyText(text, status, area) {
+var fallback = function () {
+try {
+area.focus();
+area.select();
+} catch (e) {
+
+}
+status.textContent = 'コピーできませんでした。文面を長押しして選んでください';
+};
+try {
+var nav = globalThis.navigator;
+if (nav && nav.clipboard && typeof nav.clipboard.writeText === 'function') {
+nav.clipboard.writeText(text).then(function () {
+status.textContent = 'コピーしました';
+}, fallback);
+return;
+}
+} catch (e) {
+
+}
+fallback();
+}
+
+R.result = function (root) {
+var v = view();
+var r = v.result;
+var head = r.won ? '優勝！' : r.reachedLabel;
+var scoreLine = r.scoreKind === 'final'
+? (r.votes !== null && r.votes !== undefined ? '最終決戦 ' + r.votes + '票／' : '') + '決勝 ' + r.score + '点'
+: '最高 ' + r.score + '点' + (r.short ? '（あと' + r.short + '点）' : '');
+var status = el('p', { class: 'copy-status', 'aria-live': 'polite', text: '' });
+var area = el('textarea', { class: 'share', readonly: true, rows: '4', 'aria-label': '結果の文面', text: r.shareText });
+root.appendChild(
+el('div', { class: 'screen result' }, [
+el('h2', { class: r.won ? 'win' : 'lose', 'data-won': r.won ? '1' : '0', text: head }),
+el('p', { class: 'big-name', 'data-name': '', text: ui.comboName(r.name) }),
+el('p', { class: 'note', text: r.comboLabel + '・' + r.modeLabel + '　' + scoreLine }),
+el('div', { class: 'scroll body' }, [
+r.unlocks.length
+? el('div', { class: 'unlocks' }, r.unlocks.map(function (u) { return el('p', { class: 'unlock', text: '新しい型「' + u.label + '」を解放！' }); }))
+: null,
+el('ol', { class: 'history' }, v.history.map(function (h) {
+var detail = h.kind === 'prelim' ? h.score + '点／ボーダー' + h.border : h.kind === 'final' ? h.score + '点' : h.score + '票';
+return el('li', { class: 'h-row ' + (h.passed ? 'ok' : 'ng') }, [
+el('span', { class: 'h-label', 'data-nowrap': true, text: h.label }),
+el('span', { class: 'h-detail', 'data-nowrap': true, text: detail }),
+el('span', { class: 'h-mark', 'data-nowrap': true, text: h.passed ? '通過' : h.short ? 'あと' + h.short : '—' }),
+]);
+})),
+area,
+el('div', { class: 'copy-row' }, [button('文面をコピー', function () { copyText(r.shareText, status, area); }, 'sub-btn'), status]),
+]),
+actions([
+el('div', { class: 'two' }, [
+button('タイトルへ', function () { ui.closeResult(); ui.show('title'); }, 'sub-btn'),
+button('名鑑', function () { ui.closeResult(); ui.show('book'); }, 'sub-btn'),
+]),
+primaryButton('もう一度', function () { ui.closeResult(); ui.startTournament(); }),
+]),
+]),
+);
+};
+
+
+
+
+R.book = function (root) {
+var p = app.profile || Dopa.save.empty();
+var list = p.records.length
+? el('ol', { class: 'records' }, p.records.map(function (rec) {
+return el('li', { class: 'record' + (rec.won ? ' won' : '') }, [
+el('span', { class: 'rec-no', 'data-nowrap': true, text: 'No.' + rec.no }),
+el('span', { class: 'rec-name', 'data-name': 'clip', text: rec.name }),
+el('span', { class: 'rec-reached', 'data-nowrap': true, text: rec.reachedLabel }),
+el('span', { class: 'rec-sub', 'data-nowrap': true, text: rec.comboLabel + '・' + rec.modeLabel }),
+el('span', { class: 'rec-score', 'data-nowrap': true, text: rec.score === null || rec.score === undefined ? '—' : (rec.scoreKind === 'final' ? '決勝 ' : '予選 ') + rec.score + '点' }),
+]);
+}))
+: el('p', { class: 'empty', text: 'まだ記録がありません。結成して大会に出よう' });
+root.appendChild(
+el('div', { class: 'screen book' }, [
+el('h2', { text: '名鑑' }),
+el('div', { class: 'stats grid' }, [
+el('span', { class: 'stat' }, ['出場 ', el('b', { 'data-stat': 'played', text: String(p.played) }), '回']),
+el('span', { class: 'stat' }, ['優勝 ', el('b', { 'data-stat': 'wins', text: String(p.wins) }), '回']),
+el('span', { class: 'stat' }, ['決勝進出 ', el('b', { text: String(p.finals) }), '回']),
+el('span', { class: 'stat' }, ['最高 決勝 ', el('b', { text: p.best === null ? '—' : String(p.best) }), '・予選 ', el('b', { text: p.bestPrelim === null ? '—' : String(p.bestPrelim) })]),
+]),
+el('div', { class: 'scroll body' }, [list]),
+actions([primaryButton('タイトルへ', function () { ui.show('title'); })]),
+]),
+);
+};
+})();
+//# sourceURL=src/ui/screens.js
+</script>
+<script>
+/* ---- src/ui/boot.js ---- */
+
+
+(function () {
+'use strict';
+var ui = globalThis.Dopa.ui;
+var doc = globalThis.document;
+if (!doc) return;
+if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', ui.render, { once: true });
+else ui.render();
+})();
+//# sourceURL=src/ui/boot.js
 </script>
 </body>
 </html>

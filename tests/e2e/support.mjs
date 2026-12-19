@@ -11,9 +11,9 @@ export const PAGE = 'index.test.html';
 // 0.26.1 は設定ファイルの expect でまとめて決められないので、ここから渡す。通すために緩めない
 export const SHOT = { threshold: 0.1, maxDiffPixels: 0 };
 
-// 高さ560でも1画面に収める約束の画面（企画書「画面構成・UI」。プレイ中の画面）。
+// 高さ560でも1画面に収める約束の画面（企画書9節。プレイ中の画面：ネタ合わせと舞台）。
 // 360×640 の環境で、360×560 でも自己テストと比較を回す。画面を足すのは dev-ui と相談して、タスクの中で行う
-export const SHORT_SCREENS = ['play'];
+export const SHORT_SCREENS = ['practice', 'stage'];
 export const SHORT_VIEWPORT = { width: 360, height: 560 };
 
 // listScreens() と listPresets() から、撮る対象の一覧を作る（画面ごとに、画面そのもの → 見本の順）
