@@ -93,5 +93,10 @@
     return Math.round(value * p) / p;
   };
 
+  // 文のひな形の {名前} を値で埋める（文はエンジンが組み立てて view とイベントで渡す。docs/api.md 1節）
+  util.fill = function (template, values) {
+    return String(template).replace(/\{(\w+)\}/g, (m, k) => (values && values[k] !== undefined && values[k] !== null ? String(values[k]) : m));
+  };
+
   Dopa.util = util;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

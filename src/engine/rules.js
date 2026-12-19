@@ -1,188 +1,142 @@
 'use strict';
-// 規則の小さな関数（企画書4節・5節）。Dopa.rules。
-// どれも純粋な関数。乱数を引くものは、渡された rng だけを進める。
-// engine.js（状態と操作）と sim.js（自動プレイ）と見込みの計算が使う。
+// 規則の小さな関数（docs/api.md 2節）。Dopa.rules。
+// 乱数を引かない純粋な計算だけを置く（引くものは engine.js が、決まった流れの乱数で行う）。
+// 数値はすべて Dopa.config から読む。
+//
+// T-411 で置いたもの：表を引く、地力（芸風の重み）、破天荒の帯と毎月の事件の確率、素質の星、コンビの見た目。
+// 持ち味の効き（地力の1.5倍、事件の確率の半分など）は、効く場面を作るタスク（T-412〜T-414）で足す。
 
 (function (global) {
   const Dopa = (global.Dopa = global.Dopa || {});
 
   const rules = {};
 
+  function C() {
+    return Dopa.config;
+  }
+
+  function lookup(list, key, what) {
+    for (const item of list) if (item.key === key) return item;
+    throw new Error('知らない' + what + 'の key: ' + key);
+  }
+
+  rules.styleOf = (key) => lookup(C().styles, key, '芸風');
+  rules.traitOf = (key) => lookup(C().traits, key, '持ち味');
+  rules.judgeOf = (key) => lookup(C().judges, key, '審査員');
+  rules.lookOf = (key) => lookup(C().gauges.looks, key, '見た目');
+  rules.abilityOf = (key) => lookup(C().abilities, key, '能力');
+  rules.policyOf = (key) => lookup(C().policies, key, '方針');
+  rules.roleOf = (key) => lookup(C().roles, key, '役');
+  rules.colorOf = (key) => lookup(C().traitColors, key, '持ち味の色');
+  rules.stanceOf = (key) => lookup(C().judgeStances, key, '破天荒への向き');
+  rules.scoringOf = (key) => lookup(C().judgeScorings, key, '採点の傾向');
+  // 知らないモードは通常（最初のモード）にする
   rules.modeOf = function (key) {
-    return Dopa.util.find(Dopa.config.modes, key) || Dopa.config.modes[0];
+    const modes = C().modes;
+    for (const m of modes) if (m.key === key) return m;
+    return modes[0];
   };
 
-  rules.roundOf = function (key) {
-    return Dopa.util.find(Dopa.config.rounds, key);
+  rules.isStyle = (key) => C().styles.some((s) => s.key === key);
+  rules.isJudge = (key) => C().judges.some((j) => j.key === key);
+
+  // 能力の値を範囲に収める
+  rules.clampAbility = function (value) {
+    const r = C().abilityRange;
+    return Dopa.util.clamp(value, r.min, r.max);
   };
 
-  rules.comboTypeOf = function (key) {
-    return Dopa.util.find(Dopa.config.comboTypes, key);
-  };
-
-  rules.abilityOf = function (key) {
-    return Dopa.util.find(Dopa.config.abilities, key);
-  };
-
-  // 予選の地力：3つを同じ重みで平均（切り捨て。企画書4節）
-  rules.prelimBase = function (abilities) {
-    return Math.floor(Dopa.util.total(abilities));
-  };
-
-  // 審査員の好みの重みでの地力（切り捨て。企画書4節）
-  rules.weightedBase = function (abilities, like) {
-    const J = Dopa.config.judges;
-    let sum = 0;
-    let wsum = 0;
-    for (const key of Dopa.config.abilityKeys) {
-      const w = key === like ? J.likeWeight : J.otherWeight;
-      sum += abilities[key] * w;
-      wsum += w;
-    }
-    return Math.floor(sum / wsum);
-  };
-
-  // 決勝・最終決戦の自分の点数（審査員1人分。企画書5節「決勝の点数」）
-  rules.judgeScore = function (abilities, like, perfDelta, jitter) {
-    const F = Dopa.config.final;
-    const w = rules.weightedBase(abilities, like);
-    const raw = F.base + (w - F.center) * F.abilityCoef + perfDelta * F.perfCoef + jitter;
-    return Dopa.util.clamp(Math.floor(raw), F.min, F.max);
-  };
-
-  // 最終決戦の相手の点数（審査員1人分。企画書5節「最終決戦の票」）
-  rules.rivalVoteScore = function (finalTotal, jitter) {
-    return Math.floor(finalTotal / Dopa.config.judges.list.length) + jitter;
-  };
-
-  // 札が伸ばす能力と倍率。lowest は札を選んだときのいちばん低い能力（同じなら abilityKeys の先のもの）
-  rules.cardTargets = function (card, abilities) {
-    const keys = Dopa.config.abilityKeys;
-    if (card.target === 'all') return keys.map((k) => ({ ability: k, mult: card.mult }));
-    if (card.target === 'lowest') return [{ ability: rules.lowestAbility(abilities), mult: card.mult }];
-    return [{ ability: card.target, mult: card.mult }];
-  };
-
-  rules.lowestAbility = function (abilities) {
-    let best = null;
-    for (const k of Dopa.config.abilityKeys) if (best === null || abilities[k] < abilities[best]) best = k;
-    return best;
-  };
-
-  // リールの伸び × 倍率（切り捨て。伸びが1以上なら最低 cards.minGrowth。企画書5節）
-  rules.scaledGrowth = function (growth, mult) {
-    if (growth <= 0) return 0;
-    return Math.max(Dopa.config.cards.minGrowth, Math.floor(growth * mult));
-  };
-
-  // 決勝の順位：合計点の高い順。同じ点なら出番の早いほうが上
-  rules.rankEntries = function (entries) {
-    return entries.slice().sort((a, b) => b.total - a.total || a.order - b.order);
-  };
-
-  // 見えている審査員の好みの数（企画書4節「ネタ好き 2人／しゃべり好き 1人／？ 4人」）
-  rules.likeCounts = function (judges) {
-    const counts = {};
-    for (const k of Dopa.config.abilityKeys) counts[k] = 0;
-    let hidden = 0;
-    for (const j of judges) {
-      if (j.visible) counts[j.like] += 1;
-      else hidden += 1;
-    }
-    return { counts, hidden };
-  };
-
-  // 達成したことで解放される型（以前に解放したかどうかは見ない）
-  rules.unlocksFor = function (reachedFinal, won) {
-    const out = [];
-    for (const t of Dopa.config.comboTypes) {
-      if (t.unlock === 'always') continue;
-      if (t.unlock === 'final' && (reachedFinal || won)) out.push(t.key);
-      if (t.unlock === 'win' && won) out.push(t.key);
+  // 芸風の重み（企画書2節・3節）。traitKeys はコンビの持ち味の key（2人ぶん）
+  rules.weightsOf = function (styleKey, traitKeys) {
+    const config = C();
+    const style = rules.styleOf(styleKey);
+    const keep = style.overrideKeptBy && (traitKeys || []).indexOf(style.overrideKeptBy.trait) >= 0 ? style.overrideKeptBy.key : null;
+    const out = {};
+    for (const key of config.abilityKeys) {
+      let w = style.heavy.indexOf(key) >= 0 ? config.styleWeights.heavy : config.styleWeights.normal;
+      if (style.override && style.override[key] !== undefined && key !== keep) w = style.override[key];
+      out[key] = w;
     }
     return out;
   };
 
-  // 確率 → 見込みの言葉（config.outlook.levels）
-  rules.outlookLevel = function (p) {
-    for (const lv of Dopa.config.outlook.levels) if (p >= lv.min) return lv;
-    const levels = Dopa.config.outlook.levels;
-    return levels[levels.length - 1];
+  // 地力＝6つの能力を芸風の重みで平均したもの（企画書3節）
+  rules.power = function (abilities, styleKey, traitKeys) {
+    const w = rules.weightsOf(styleKey, traitKeys);
+    let sum = 0;
+    let total = 0;
+    for (const key of C().abilityKeys) {
+      sum += abilities[key] * w[key];
+      total += w[key];
+    }
+    return total > 0 ? sum / total : 0;
   };
 
-  // ---------------------------------------------------------------------------
-  // 見込み（企画書9節 U9）：いまの能力のまま、次の舞台を通る確率
-  //   予選：地力 ＋ 出来 ≥ ボーダー の確率（出来のリールの分布から正確に）
-  //   決勝：上位3組に入る確率／最終決戦：優勝する確率。決まった種の乱数で samples 回ためす
-  //   （ゲームの乱数は引かない。見えていない審査員の好みと、決勝の相手の点数は、わからないものとして引き直す）
-  // ---------------------------------------------------------------------------
-  rules.chance = function (state) {
-    const config = Dopa.config;
-    const round = rules.roundOf(state.round);
-    if (!round) return null;
-    const mode = rules.modeOf(state.mode);
-    const perf = Dopa.slot.probabilities(config.performReel, mode);
-    if (round.kind === 'prelim') {
-      const base = rules.prelimBase(state.abilities);
-      let p = 0;
-      for (const row of perf) if (base + row.tier.delta >= round.border) p += row.prob;
-      return p;
-    }
-    const O = config.outlook;
-    const F = config.final;
-    const rng = Dopa.rng.create(O.seed);
-    const keys = config.abilityKeys;
-    let ok = 0;
-    for (let i = 0; i < O.samples; i += 1) {
-      const delta = Dopa.slot.draw(rng, config.performReel, mode).delta;
-      const likes = state.judges.map((j) => (j.visible ? j.like : keys[rng.int(keys.length)]));
-      const scores = likes.map((like) => rules.judgeScore(state.abilities, like, delta, rng.between(F.jitter[0], F.jitter[1])));
-      if (round.kind === 'final') {
-        let total = 0;
-        for (const s of scores) total += s;
-        const me = { total, order: state.order, me: true };
-        const entries = [me];
-        for (let r = 0; r < state.rivals.length; r += 1) {
-          entries.push({ total: rng.between(F.rivalMean - F.rivalSpread, F.rivalMean + F.rivalSpread), order: state.rivals[r].order });
-        }
-        const ranked = rules.rankEntries(entries);
-        if (ranked.indexOf(me) < F.advance) ok += 1;
-      } else {
-        const tally = rules.voteTally(state, scores, rng);
-        if (tally.place === 1) ok += 1;
-      }
-    }
-    return ok / O.samples;
+  // 破天荒の帯（企画書6節）
+  rules.chaosBand = function (value) {
+    const bands = C().gauges.chaos.bands;
+    for (const b of bands) if (value >= b.min) return b;
+    return bands[bands.length - 1];
   };
 
-  // 最終決戦の票。myScores：自分の審査員ごとの点数。rng で相手の揺れを引く
-  // 返す：{ votes: [{ judge, to }], counts: [票], order: 順位の並び（entries の添字）, place: 自分の順位 }
-  rules.voteTally = function (state, myScores, rng) {
-    const V = Dopa.config.vote;
-    const finalists = state.finalists; // [{ name, total, me }]
-    const votes = [];
-    const counts = finalists.map(() => 0);
-    for (let j = 0; j < myScores.length; j += 1) {
-      let best = -1;
-      let bestScore = -Infinity;
-      for (let f = 0; f < finalists.length; f += 1) {
-        const entry = finalists[f];
-        const score = entry.me ? myScores[j] : rules.rivalVoteScore(entry.total, rng.between(V.rivalJitter[0], V.rivalJitter[1]));
-        // 同じ点なら決勝の合計点が高いほう（さらに同じなら先に並んでいるほう）
-        if (score > bestScore || (score === bestScore && entry.total > finalists[best].total)) {
-          best = f;
-          bestScore = score;
-        }
-        votes[j] = votes[j] || { judge: j, scores: [] };
-        votes[j].scores.push(score);
-      }
-      votes[j].to = best;
-      counts[best] += 1;
+  // 毎月の事件の確率（企画書6節の表）。危険水域は min で prob、max で probAtMax（その間は直線）。
+  // モードの倍率（接待は半分。企画書11節）を掛ける。持ち味の効き（綱渡り上手・火種持ち）は T-412 で足す
+  rules.incidentRate = function (chaos, modeKey) {
+    const g = C().gauges.chaos;
+    const band = rules.chaosBand(chaos);
+    let p = band.prob;
+    if (band.probAtMax !== undefined && g.max > band.min) {
+      const t = Dopa.util.clamp((chaos - band.min) / (g.max - band.min), 0, 1);
+      p = band.prob + (band.probAtMax - band.prob) * t;
     }
-    // 票の多い順。同数なら決勝の合計点が高いほう
-    const order = finalists.map((_, i) => i).sort((a, b) => counts[b] - counts[a] || finalists[b].total - finalists[a].total || a - b);
-    const meIndex = finalists.findIndex((f) => f.me);
-    return { votes, counts, order, place: order.indexOf(meIndex) + 1 };
+    return p * rules.modeOf(modeKey).incidentMult;
+  };
+
+  // 確率を「0.5%」「6%」の形の文字列にする（小数1桁まで。末尾の .0 は付けない）
+  rules.percentText = function (p) {
+    const v = Math.round(p * 1000) / 10;
+    return (Number.isInteger(v) ? String(v) : v.toFixed(1)) + '%';
+  };
+
+  // 危険水域が近いか（企画書6節「80に届く前に知らせる」）
+  rules.dangerNear = function (chaos) {
+    const g = C().gauges.chaos;
+    return chaos >= g.warnAt && chaos < g.retireFrom;
+  };
+
+  // コンビの見た目（Q-11：2人のうち目立つほう。強烈 ＞ 華あり ＞ ふつう）
+  rules.comboLook = function (lookKeys) {
+    let best = null;
+    for (const key of lookKeys) {
+      const look = rules.lookOf(key);
+      if (!best || look.rank > best.rank) best = look;
+    }
+    return best;
+  };
+
+  // 素質の星（企画書2節：能力の合計と持ち味の金の数から決める）
+  rules.starsOf = function (abilities, traitKeys) {
+    const config = C();
+    const s = config.gacha.stars;
+    let score = 0;
+    for (const key of config.abilityKeys) score += abilities[key];
+    for (const key of traitKeys || []) if (rules.traitOf(key).color === 'gold') score += s.goldPoints;
+    for (const level of s.levels) if (score >= level.min) return level.stars;
+    return s.levels[s.levels.length - 1].stars;
+  };
+
+  // 審査員の表示名（企画書7節「権田 鉄心（重鎮）」）
+  rules.judgeDisplay = function (key) {
+    const j = rules.judgeOf(key);
+    return Dopa.util.fill(C().text.judgeDisplay, { name: j.name, title: j.title });
+  };
+
+  // 解放した芸風の key（はじめの3つ＋保存の profile.unlocked）。config の並び順
+  rules.availableStyles = function (unlocked) {
+    const extra = Array.isArray(unlocked) ? unlocked : [];
+    return C()
+      .styles.filter((s) => s.unlock === 'always' || extra.indexOf(s.key) >= 0)
+      .map((s) => s.key);
   };
 
   Dopa.rules = rules;

@@ -1,638 +1,390 @@
 'use strict';
-// 状態と操作（docs/api.md 3節〜7節）。Dopa.engine。
+// 状態と操作（docs/api.md 3節〜7節）。Dopa.engine。0.2「結成10年物語」。
 // 純粋な関数：DOM、localStorage、Date.now()、Math.random() に触らない。
 // apply は渡された state を書き換えず、新しい state とイベントを返す。
 //
-// 1大会の流れ（企画書2節）：
-//   form（型を選んで結成 → next）
-//   → practice（札3枚から1枚 pick）→ stage（perform → next）を、ラウンドごとにくり返す
-//   → result（finish）
-// ラウンド：1回戦 → 準々決勝 → 準決勝（落ちたら敗者復活戦。1大会に1回）→ 決勝 → 最終決戦
+// T-411 で作ったのは、結成ガチャ（gacha：roll を何度でも → commit）と、1年目の year に入るところまで。
+// year から先（方針・年表・分かれ道・事件・大会・年末・エンディング・結果）は T-412〜T-415 で足す。
+// T-412 までは year で止まる（actions は空。view.year には方針5つの札の文だけを入れる）。
 //
-// 乱数を引く順（変えると見本と基準画像が全部変わる。docs/api.md 3節）：
-//   create：審査員の好み（7人ぶん int）→ 明かす順（shuffle）
-//   form  ：上の語 → 下の語 → 揺れ（ネタ・しゃべり・華）→ 相手の上の語（shuffle）→ 相手の下の語（shuffle）
-//           → 相手9組の決勝の合計点 → 自分の出番 → 1回戦の札3枚
-//   pick  ：伸ばす能力ごとに（役 → 伸び）
-//   perform：予選＝出来の役／決勝＝出来の役 → 審査員7人の揺れ／最終決戦＝出来の役 → 審査員ごとに（自分の揺れ → 相手の揺れ2組）
-//   next  ：次のラウンドに入るときに札3枚
+// 乱数の流れ（docs/api.md 3節。流れを分けたので、1つの流れで引く回数が変わっても、ほかの流れの結果は変わらない）：
+//   'judges'（create で1回）：審査員12人を config の順に（好きな芸風 int → 苦手な芸風があるか chance → あれば苦手な芸風 int → 好きな能力 int）
+//   'gacha' （roll のたびに続きから）：芸風 int → 2人を順に（見た目 weighted → 持ち味の個数 weighted → 持ち味ごとに（色 weighted → 持ち味 weighted））
+//             → 能力6つを config の順に揺れ between → 破天荒 between → 上の語 int → 下の語 int
 
 (function (global) {
   const Dopa = (global.Dopa = global.Dopa || {});
 
   const engine = {};
-  const STATE_VERSION = 1;
+  const STATE_VERSION = 2;
 
+  function C() {
+    return Dopa.config;
+  }
   function R() {
     return Dopa.rules;
   }
-
-  function judgeInfo(state, index) {
-    const config = Dopa.config;
-    const base = config.judges.list[index];
-    const j = state.judges[index];
-    const ability = R().abilityOf(j.like);
-    return {
-      judge: index,
-      key: base.key,
-      title: base.title,
-      like: j.like,
-      likeLabel: ability.likeLabel,
-    };
+  function U() {
+    return Dopa.util;
   }
 
-  function comboNameOf(upperIndex, lowerIndex) {
-    const N = Dopa.config.names;
-    return N.upper[upperIndex] + N.lower[lowerIndex];
+  // =========================================================================
+  // create
+  // =========================================================================
+
+  // 審査員の好み（企画書7節「毎回変わるもの」）。流れ 'judges' で引く
+  function drawJudges(seed) {
+    const config = C();
+    const rng = Dopa.rng.create(Dopa.rng.stream(seed, 'judges'));
+    const styleKeys = config.styles.map((s) => s.key);
+    const abilityKeys = config.abilityKeys;
+    return config.judges.map((j) => {
+      const likeStyle = styleKeys[rng.int(styleKeys.length)];
+      let dislikeStyle = null;
+      if (rng.chance(config.judgePrefs.dislikeChance)) {
+        const others = styleKeys.filter((k) => k !== likeStyle);
+        dislikeStyle = others[rng.int(others.length)];
+      }
+      const likeAbility = abilityKeys[rng.int(abilityKeys.length)];
+      return {
+        key: j.key,
+        likeStyle,
+        dislikeStyle,
+        likeAbility,
+        bond: config.gauges.bond.start,
+        revealed: false, // 審査員の年に決勝に出たら true（T-414）
+        finals: [], // 決勝で自分に付けた点の記録 [{ year, score }]（T-414）
+      };
+    });
   }
 
-  function unlockedList(list) {
-    const out = [];
-    for (const t of Dopa.config.comboTypes) {
-      if (t.unlock === 'always' || (Array.isArray(list) && list.indexOf(t.key) >= 0)) out.push(t.key);
-    }
-    return out;
-  }
-
-  // options: { seed, mode, unlocked }
-  //   unlocked：解放した型の key の配列（保存から。はじめから使える型はなくても入る）
+  // options: { seed, mode, unlocked }（docs/api.md 3節）
   engine.create = function (options) {
     const opts = options || {};
-    const config = Dopa.config;
-    const seed = Dopa.rng.toSeed(opts.seed === undefined ? 1 : opts.seed);
-    const rng = Dopa.rng.create(seed);
-    const keys = config.abilityKeys;
-    const judges = config.judges.list.map(() => ({ like: keys[rng.int(keys.length)], visible: false }));
-    const revealOrder = rng.shuffle(config.judges.list.map((_, i) => i));
-    for (let i = 0; i < config.judges.visibleAtStart && i < revealOrder.length; i += 1) judges[revealOrder[i]].visible = true;
+    const seed = Dopa.rng.toSeed(opts.seed === undefined || opts.seed === null ? 1 : opts.seed);
     return {
       v: STATE_VERSION,
       seed,
-      rng: rng.save(),
       mode: R().modeOf(opts.mode).key,
-      unlocked: unlockedList(opts.unlocked),
-      phase: 'form',
+      unlocked: R().availableStyles(opts.unlocked),
+      phase: 'gacha',
+      rng: { gacha: Dopa.rng.stream(seed, 'gacha') }, // 流れごとの続きの位置（32bit の整数）
+      gacha: { rolls: 0, reels: null },
       combo: null,
       abilities: null,
-      start: null,
-      judges,
-      revealOrder,
-      revealed: Math.min(config.judges.visibleAtStart, revealOrder.length),
-      rivals: [],
-      order: null,
-      round: null,
-      hand: null,
-      performed: false,
-      next: null,
-      revivalUsed: 0,
-      roundsPlayed: 0,
-      history: [],
-      stage: null,
-      final: null,
-      finalists: null,
-      vote: null,
-      outcome: null,
-      finished: false,
+      chaos: null,
+      popularity: null,
+      yearStart: null, // その年のはじめの能力とゲージ（view の delta の元）
+      year: 0,
+      judges: drawJudges(seed),
+      panel: null, // 今年の審査員7人の key（発表の前は null。T-413）
+      history: [], // 年ごとの1行の要約（T-412）
     };
   };
 
+  // =========================================================================
+  // actions
+  // =========================================================================
+
+  // いま出せる操作（docs/api.md 3節・4節）。2回押しにする操作には confirm: true を付ける（docs/api.md 4節）
   engine.actions = function (state) {
     if (!state) return [];
-    if (state.phase === 'form') {
-      if (!state.combo) return state.unlocked.map((key) => ({ type: 'form', combo: key }));
-      return [{ type: 'next' }];
+    if (state.phase === 'gacha') {
+      if (!state.combo) return [{ type: 'roll' }];
+      return [{ type: 'roll' }, { type: 'commit' }];
     }
-    if (state.phase === 'practice') return state.hand.map((_, i) => ({ type: 'pick', index: i }));
-    if (state.phase === 'stage') return state.performed ? [{ type: 'next' }] : [{ type: 'perform' }];
-    if (state.phase === 'result' && !state.finished) return [{ type: 'finish' }];
+    // year から先は T-412〜T-415 で足す
     return [];
   };
 
-  function reject(state, reason) {
-    return { state, events: [{ type: 'rejected', reason }] };
+  function reject(state, action, reason) {
+    return { state, events: [{ type: 'rejected', reason, action: action && typeof action === 'object' ? String(action.type) : String(action) }] };
   }
 
-  function sameAction(a, b) {
-    if (a.type !== b.type) return false;
-    if (a.type === 'form') return a.combo === b.combo;
-    if (a.type === 'pick') return a.index === b.index;
-    return true;
+  // =========================================================================
+  // 結成ガチャ（企画書2節）
+  // =========================================================================
+
+  function drawMember(rng, style, index, held) {
+    const config = C();
+    const g = config.gacha;
+    const role = style.bothBoke ? 'boke' : config.roles[index].key;
+    const lookBias = style.lookBias || {};
+    const look = rng.weighted(config.gauges.looks, (l) => g.lookWeights[l.key] * (lookBias[l.key] || 1)).key;
+    const counts = g.traitCountWeights.map((w, n) => ({ n, w }));
+    const count = Math.min(rng.weighted(counts, (c) => c.w).n, config.traitRules.maxPerMember);
+    const traitBias = style.traitBias || {};
+    const traits = [];
+    for (let i = 0; i < count; i += 1) {
+      const color = rng.weighted(config.traitColors, (c) => g.traitColorWeights[c.key]).key;
+      const candidates = config.traits.filter((t) => t.color === color && held.indexOf(t.key) < 0);
+      if (!candidates.length) continue;
+      const trait = rng.weighted(candidates, (t) => traitBias[t.key] || 1).key;
+      traits.push(trait);
+      held.push(trait);
+    }
+    return { role, look, traits };
   }
 
-  // ---------------------------------------------------------------------------
-  // ラウンドに入る：札3枚を引いて practice へ
-  // ---------------------------------------------------------------------------
-  function enterRound(state, rng, key, events) {
-    const config = Dopa.config;
-    const round = R().roundOf(key);
-    state.round = key;
-    state.hand = [];
-    for (let i = 0; i < config.cards.handSize; i += 1) state.hand.push(Dopa.slot.drawCard(rng).key);
-    state.phase = 'practice';
-    state.performed = false;
-    state.next = null;
-    state.stage = null;
-    state.roundsPlayed += 1;
-    if (key === 'revival') state.revivalUsed += 1;
-    events.push({
-      type: 'roundStarted',
-      round: key,
-      label: round.label,
-      kind: round.kind,
-      border: round.border,
-      cards: state.hand.map((c) => cardInfo(c, state.abilities)),
-    });
-  }
+  function roll(state, events) {
+    const config = C();
+    const rng = Dopa.rng.create(state.rng.gacha);
+    const styleIndex = rng.int(state.unlocked.length);
+    const style = R().styleOf(state.unlocked[styleIndex]);
+    const held = [];
+    const members = [0, 1].map((i) => drawMember(rng, style, i, held));
+    const abilities = {};
+    for (const key of config.abilityKeys) abilities[key] = R().clampAbility(style.start[key] + rng.between(config.gacha.jitter[0], config.gacha.jitter[1]));
+    const g = config.gauges.chaos;
+    const chaos = U().clamp(rng.between(style.chaos[0], style.chaos[1]), g.min, g.max);
+    const upper = rng.int(config.names.upper.length);
+    const lower = rng.int(config.names.lower.length);
+    state.rng.gacha = rng.save();
 
-  function cardInfo(key, abilities) {
-    const card = Dopa.util.find(Dopa.config.cards.list, key);
-    const targets = R().cardTargets(card, abilities);
-    return {
-      key: card.key,
-      label: card.label,
-      target: card.target,
-      mult: card.mult,
-      abilities: targets.map((t) => t.ability),
-      abilityLabels: targets.map((t) => R().abilityOf(t.ability).label),
+    state.gacha = { rolls: state.gacha.rolls + 1, reels: { style: styleIndex, upper, lower } };
+    state.combo = {
+      name: config.names.upper[upper] + config.names.lower[lower],
+      style: style.key,
+      members,
+      look: R().comboLook(members.map((m) => m.look)).key,
+      stars: R().starsOf(abilities, held),
     };
-  }
-
-  function revealNext(state, events) {
-    const J = Dopa.config.judges;
-    for (let n = 0; n < J.revealPerPass && state.revealed < state.revealOrder.length; n += 1) {
-      const index = state.revealOrder[state.revealed];
-      state.revealed += 1;
-      state.judges[index].visible = true;
-      events.push(Object.assign({ type: 'judgeRevealed' }, judgeInfo(state, index)));
-    }
-  }
-
-  function endTournament(state, info) {
-    state.next = 'end';
-    state.outcome = info;
-  }
-
-  function bestPrelim(state) {
-    let best = null;
-    for (const h of state.history) if (h.kind === 'prelim' && (best === null || h.score > best)) best = h.score;
-    return best;
-  }
-
-  // ---------------------------------------------------------------------------
-  // 舞台
-  // ---------------------------------------------------------------------------
-  function performPrelim(state, rng, round, mode, events) {
-    const config = Dopa.config;
-    const perf = Dopa.slot.draw(rng, config.performReel, mode);
-    const base = R().prelimBase(state.abilities);
-    const score = base + perf.delta;
-    const passed = score >= round.border;
-    const diff = score - round.border;
-    const short = passed ? 0 : round.border - score;
-    events.push({ type: 'performReel', tier: perf.key, label: perf.label, delta: perf.delta });
-    let next = null;
-    if (passed) next = round.onPass;
-    else if (round.onMiss === 'revival' && state.revivalUsed < config.revival.perTournament) next = 'revival';
-    const stage = { kind: 'prelim', round: round.key, perf: { tier: perf.key, label: perf.label, delta: perf.delta }, base, score, border: round.border, diff, passed, short, next: next || 'end' };
-    state.stage = stage;
-    state.history.push({ round: round.key, kind: 'prelim', score, border: round.border, passed, short });
-    events.push(Object.assign({ type: 'prelimScored', label: round.label, nextLabel: next ? R().roundOf(next).label : null }, stage));
-    if (passed) revealNext(state, events);
-    if (next) state.next = next;
-    else endTournament(state, { won: false, reached: round.key, place: null, short, scoreKind: 'prelim', score: bestPrelim(state) });
-  }
-
-  function performFinal(state, rng, round, mode, events) {
-    const config = Dopa.config;
-    const F = config.final;
-    const perf = Dopa.slot.draw(rng, config.performReel, mode);
-    events.push({ type: 'performReel', tier: perf.key, label: perf.label, delta: perf.delta });
-    const scores = state.judges.map((j, i) => {
-      const jitter = rng.between(F.jitter[0], F.jitter[1]);
-      const score = R().judgeScore(state.abilities, j.like, perf.delta, jitter);
-      return Object.assign(judgeInfo(state, i), { weighted: R().weightedBase(state.abilities, j.like), score });
-    });
-    let total = 0;
-    for (const s of scores) total += s.score;
-    // 決勝の舞台で全員が明かされる
-    const newly = [];
-    for (let i = 0; i < state.judges.length; i += 1) {
-      if (!state.judges[i].visible) {
-        state.judges[i].visible = true;
-        newly.push(judgeInfo(state, i));
-      }
-    }
-    state.revealed = state.revealOrder.length;
-    if (newly.length) events.push({ type: 'judgesRevealed', judges: newly });
-    events.push({ type: 'finalScores', scores, total, perf: { tier: perf.key, label: perf.label, delta: perf.delta } });
-
-    const entries = state.rivals.map((r) => ({ name: r.name, total: r.total, order: r.order, me: false }));
-    entries.push({ name: state.combo.name, total, order: state.order, me: true });
-    const ranked = R().rankEntries(entries).map((e, i) => Object.assign({}, e, { rank: i + 1 }));
-    const me = ranked.find((e) => e.me);
-    const advanced = me.rank <= F.advance;
-    const third = ranked[F.advance - 1];
-    const cutLine = advanced ? ranked[F.advance] : third; // 落ちた組から見たときの3位
-    const short = advanced ? 0 : third.total - total + (third.order < state.order ? 1 : 0);
-    const before = R().rankEntries(entries.filter((e) => !e.me && e.order < state.order)).slice(0, F.advance);
-    const upToMe = R().rankEntries(entries.filter((e) => e.order <= state.order)).slice(0, F.advance);
-    const board = ranked.slice().sort((a, b) => a.order - b.order);
-    state.final = { perf: { tier: perf.key, label: perf.label, delta: perf.delta }, scores, total, board, rank: me.rank, advanced, short };
-    state.stage = { kind: 'final', round: round.key, total, rank: me.rank, advanced, short, next: advanced ? 'vote' : 'end' };
-    state.history.push({ round: round.key, kind: 'final', score: total, border: null, passed: advanced, short });
+    state.abilities = abilities;
+    state.chaos = chaos;
+    state.popularity = config.gauges.popularity.start;
+    state.yearStart = { abilities: U().clone(abilities), chaos, popularity: state.popularity };
     events.push({
-      type: 'finalBoard',
-      board,
-      standings: ranked,
-      provisionalBefore: before,
-      provisionalWithMe: upToMe,
-      top: ranked.slice(0, F.advance),
-      rank: me.rank,
-      total,
-      advanced,
-      short,
-      cutTotal: cutLine ? cutLine.total : null,
+      type: 'rolled',
+      count: state.gacha.rolls,
+      reels: U().clone(state.gacha.reels),
+      combo: comboView(state),
+      abilities: abilitiesView(state),
+      gauges: gaugesView(state),
     });
-    if (advanced) {
-      state.finalists = ranked.slice(0, config.vote.finalists).map((e) => ({ name: e.name, total: e.total, order: e.order, me: e.me }));
-      state.next = 'vote';
-    } else {
-      endTournament(state, { won: false, reached: round.key, place: me.rank, short, scoreKind: 'final', score: total });
-    }
   }
 
-  function performVote(state, rng, round, mode, events) {
-    const config = Dopa.config;
-    const F = config.final;
-    const perf = Dopa.slot.draw(rng, config.performReel, mode);
-    events.push({ type: 'performReel', tier: perf.key, label: perf.label, delta: perf.delta });
-    // 審査員ごとに：自分の揺れ → 並びの順に相手の揺れ
-    const finalists = state.finalists;
-    const V = config.vote;
-    const votes = [];
-    const counts = finalists.map(() => 0);
-    for (let j = 0; j < state.judges.length; j += 1) {
-      const like = state.judges[j].like;
-      const mine = R().judgeScore(state.abilities, like, perf.delta, rng.between(F.jitter[0], F.jitter[1]));
-      let best = -1;
-      let bestScore = -Infinity;
-      const scores = [];
-      for (let f = 0; f < finalists.length; f += 1) {
-        const e = finalists[f];
-        const s = e.me ? mine : R().rivalVoteScore(e.total, rng.between(V.rivalJitter[0], V.rivalJitter[1]));
-        scores.push(s);
-        if (s > bestScore || (s === bestScore && e.total > finalists[best].total)) {
-          best = f;
-          bestScore = s;
-        }
-      }
-      counts[best] += 1;
-      votes.push(Object.assign(judgeInfo(state, j), { to: best, toName: finalists[best].name, toMe: !!finalists[best].me, scores }));
-    }
-    const order = finalists.map((_, i) => i).sort((a, b) => counts[b] - counts[a] || finalists[b].total - finalists[a].total || a - b);
-    const meIndex = finalists.findIndex((f) => f.me);
-    const place = order.indexOf(meIndex) + 1;
-    const winner = order[0];
-    const entries = finalists.map((f, i) => ({ name: f.name, me: f.me, finalTotal: f.total, votes: counts[i], place: order.indexOf(i) + 1 }));
-    state.vote = { perf: { tier: perf.key, label: perf.label, delta: perf.delta }, votes, counts, entries, winner, place, myVotes: counts[meIndex] };
-    state.stage = { kind: 'vote', round: round.key, place, myVotes: counts[meIndex], won: place === 1, next: 'end' };
-    state.history.push({ round: round.key, kind: 'vote', score: counts[meIndex], border: null, passed: place === 1, short: 0 });
-    events.push({ type: 'votes', votes, entries, counts, winner, winnerName: finalists[winner].name, place, won: place === 1, myVotes: counts[meIndex] });
-    endTournament(state, { won: place === 1, reached: round.key, place, short: 0, scoreKind: 'final', score: state.final.total, votes: counts[meIndex] });
+  function commit(state, events) {
+    state.phase = 'year';
+    state.year = 1;
+    state.yearStart = { abilities: U().clone(state.abilities), chaos: state.chaos, popularity: state.popularity };
+    events.push({ type: 'formed', combo: comboView(state) });
+    events.push({ type: 'yearStarted', year: state.year, yearLabel: yearLabel(state.year) });
   }
+
+  // =========================================================================
+  // apply
+  // =========================================================================
 
   engine.apply = function (input, action) {
-    const config = Dopa.config;
-    if (!input || typeof input !== 'object') return reject(input, '状態がありません');
-    if (!action || typeof action !== 'object') return reject(input, '操作がありません');
-    const type = action.type;
-    const allowed = engine.actions(input).some((a) => sameAction(a, action));
-    if (!allowed) return reject(input, 'いまは出せない操作: ' + type);
-
-    const state = Dopa.util.clone(input);
+    if (!input || typeof input !== 'object') return reject(input, action, '状態がありません');
+    if (!action || typeof action !== 'object' || typeof action.type !== 'string') return reject(input, action, '操作の形が正しくありません');
+    const allowed = engine.actions(input).some((a) => a.type === action.type);
+    if (!allowed) return reject(input, action, 'いまは出せない操作です');
+    const state = U().clone(input);
     const events = [];
-    const rng = Dopa.rng.create(state.rng);
-    const mode = R().modeOf(state.mode);
-
-    if (type === 'form') {
-      const t = R().comboTypeOf(action.combo);
-      const N = config.names;
-      const upper = rng.int(N.upper.length);
-      const lower = rng.int(N.lower.length);
-      const abilities = {};
-      const jitter = {};
-      for (const k of config.abilityKeys) {
-        jitter[k] = rng.between(config.combo.startJitter[0], config.combo.startJitter[1]);
-        abilities[k] = Dopa.util.clamp(t.start[k] + jitter[k], 0, config.combo.abilityCap);
-      }
-      state.combo = { type: t.key, label: t.label, upper, lower, name: comboNameOf(upper, lower) };
-      state.abilities = abilities;
-      state.start = Object.assign({}, abilities);
-      // 相手9組：自分と同じ語を使わない（上の語・下の語の残り9つずつを混ぜて組にする）
-      const uppers = rng.shuffle(N.upper.map((_, i) => i).filter((i) => i !== upper));
-      const lowers = rng.shuffle(N.lower.map((_, i) => i).filter((i) => i !== lower));
-      const F = config.final;
-      const rivalCount = F.entries - 1;
-      const totals = [];
-      for (let i = 0; i < rivalCount; i += 1) totals.push(rng.between(F.rivalMean - F.rivalSpread, F.rivalMean + F.rivalSpread));
-      state.order = rng.between(1, F.entries);
-      state.rivals = [];
-      let slot = 1;
-      for (let i = 0; i < rivalCount; i += 1) {
-        if (slot === state.order) slot += 1;
-        state.rivals.push({ name: comboNameOf(uppers[i % uppers.length], lowers[i % lowers.length]), total: totals[i], order: slot });
-        slot += 1;
-      }
-      events.push({
-        type: 'formed',
-        combo: t.key,
-        comboLabel: t.label,
-        name: state.combo.name,
-        upper: N.upper[upper],
-        lower: N.lower[lower],
-        upperIndex: upper,
-        lowerIndex: lower,
-        jitter,
-        abilities: Object.assign({}, abilities),
-        order: state.order,
-      });
-      state.rng = rng.save();
-      return { state, events };
-    }
-
-    if (type === 'next' && state.phase === 'form') {
-      enterRound(state, rng, config.firstRound, events);
-      state.rng = rng.save();
-      return { state, events };
-    }
-
-    if (type === 'pick') {
-      const card = Dopa.util.find(config.cards.list, state.hand[action.index]);
-      const targets = R().cardTargets(card, state.abilities);
-      events.push(Object.assign({ type: 'cardPicked', index: action.index }, cardInfo(card.key, state.abilities)));
-      for (const t of targets) {
-        const tier = Dopa.slot.draw(rng, config.growthReel, mode);
-        const raw = Dopa.slot.drawGrowth(rng, tier);
-        const before = state.abilities[t.ability];
-        const after = Dopa.util.clamp(before + R().scaledGrowth(raw, t.mult), 0, config.combo.abilityCap);
-        state.abilities[t.ability] = after;
-        const rankBefore = Dopa.util.rankOf(before);
-        const rankAfter = Dopa.util.rankOf(after);
-        events.push({
-          type: 'growthReel',
-          ability: t.ability,
-          abilityLabel: R().abilityOf(t.ability).label,
-          tier: tier.key,
-          tierLabel: tier.label,
-          raw,
-          mult: t.mult,
-          growth: after - before,
-          before,
-          after,
-          rankBefore,
-          rankAfter,
-          rankUp: rankAfter !== rankBefore,
-        });
-      }
-      state.hand = null;
-      state.phase = 'stage';
-      state.performed = false;
-      state.rng = rng.save();
-      return { state, events };
-    }
-
-    if (type === 'perform') {
-      const round = R().roundOf(state.round);
-      if (round.kind === 'prelim') performPrelim(state, rng, round, mode, events);
-      else if (round.kind === 'final') performFinal(state, rng, round, mode, events);
-      else performVote(state, rng, round, mode, events);
-      state.performed = true;
-      state.rng = rng.save();
-      return { state, events };
-    }
-
-    if (type === 'next' && state.phase === 'stage') {
-      if (state.next === 'end') {
-        state.phase = 'result';
-        const result = resultOf(state);
-        events.push(Object.assign({ type: 'tournamentOver' }, result));
-        for (const u of result.unlocks) events.push(Object.assign({ type: 'typeUnlocked' }, u));
-      } else {
-        enterRound(state, rng, state.next, events);
-      }
-      state.rng = rng.save();
-      return { state, events };
-    }
-
-    if (type === 'finish') {
-      state.finished = true;
-      events.push({ type: 'finished' });
-      return { state, events };
-    }
-    return reject(input, '知らない操作: ' + type);
+    if (action.type === 'roll') roll(state, events);
+    else if (action.type === 'commit') commit(state, events);
+    else return reject(input, action, 'いまは出せない操作です');
+    return { state, events };
   };
 
-  // ---------------------------------------------------------------------------
-  // 結果（企画書2節5）
-  // ---------------------------------------------------------------------------
-  function fill(template, values) {
-    return template.replace(/\{(\w+)\}/g, (m, k) => (values[k] === undefined || values[k] === null ? '' : String(values[k])));
+  // =========================================================================
+  // view（docs/api.md 7節）。ゲームの乱数を引かない
+  // =========================================================================
+
+  function yearLabel(year) {
+    return year > 0 ? U().fill(C().text.yearLabel, { n: year }) : null;
   }
 
-  function resultOf(state) {
-    const config = Dopa.config;
-    const T = config.text;
-    const o = state.outcome;
-    if (!o) return null;
-    const round = R().roundOf(o.reached);
-    const reachedFinal = state.history.some((h) => h.kind === 'final');
-    const won = !!o.won;
-    let reachedLabel;
-    if (won) reachedLabel = T.reachedWin;
-    else if (round.kind === 'vote') reachedLabel = round.label + ' ' + T.placeLabel[o.place - 1];
-    else if (round.kind === 'final') reachedLabel = fill(T.finalRank, { rank: o.place });
-    else reachedLabel = fill(T.reachedOut, { round: round.label });
-    const unlocks = R()
-      .unlocksFor(reachedFinal, won)
-      .filter((k) => state.unlocked.indexOf(k) < 0)
-      .map((k) => ({ combo: k, label: R().comboTypeOf(k).label }));
-    const mode = R().modeOf(state.mode);
-    const values = {
-      tournament: config.tournament,
-      title: config.title,
-      version: config.version,
-      name: state.combo.name,
-      combo: state.combo.label,
-      mode: mode.label,
-      round: round.label,
-      rank: o.place,
-      place: o.place ? T.placeLabel[o.place - 1] : '',
-      short: o.short,
-      score: o.score,
-      votes: o.votes,
-    };
-    let template;
-    if (won) template = T.shareWin;
-    else if (round.kind === 'vote') template = T.shareVoteLose;
-    else if (round.kind === 'final') template = T.shareFinalLose;
-    else template = T.sharePrelimLose;
+  function traitView(key) {
+    const t = R().traitOf(key);
+    return { key: t.key, label: t.label, color: t.color, colorLabel: R().colorOf(t.color).label, effect: t.effect };
+  }
+
+  function comboView(state) {
+    const c = state.combo;
+    if (!c) return null;
+    const style = R().styleOf(c.style);
+    const look = R().lookOf(c.look);
     return {
-      won,
-      place: o.place,
-      reached: o.reached,
-      reachedLabel,
-      roundLabel: round.label,
-      reachedFinal,
-      score: o.score,
-      scoreKind: o.scoreKind,
-      votes: o.votes === undefined ? null : o.votes,
-      short: o.short,
-      name: state.combo.name,
-      combo: state.combo.type,
-      comboLabel: state.combo.label,
-      mode: mode.key,
-      modeLabel: mode.label,
-      unlocks,
-      shareText: fill(template, values),
+      name: c.name,
+      style: { key: style.key, label: style.label, feature: style.feature },
+      stars: c.stars,
+      look: { key: look.key, label: look.label, effect: look.effect },
+      members: c.members.map((m, i) => {
+        const l = R().lookOf(m.look);
+        return { index: i, role: m.role, roleLabel: R().roleOf(m.role).label, look: l.key, lookLabel: l.label, traits: m.traits.map(traitView) };
+      }),
+      traitCount: c.members.reduce((n, m) => n + m.traits.length, 0),
     };
   }
-  engine.resultOf = resultOf;
 
-  // ---------------------------------------------------------------------------
-  // view（docs/api.md 7節）：画面が描くのに要るものを平らにして入れる
-  // ---------------------------------------------------------------------------
-  function likeSummary(state) {
-    const config = Dopa.config;
-    const { counts, hidden } = R().likeCounts(state.judges);
-    const items = config.abilities.map((a) => ({ key: a.key, label: a.likeLabel, count: counts[a.key] }));
-    const parts = items.filter((i) => i.count > 0).map((i) => i.label + ' ' + i.count + '人');
-    if (hidden > 0) parts.push(config.judges.hiddenLabel + ' ' + hidden + '人');
-    return { items, hidden, text: parts.join('／') };
+  function abilitiesView(state) {
+    if (!state.abilities) return null;
+    const base = state.yearStart ? state.yearStart.abilities : state.abilities;
+    return C().abilities.map((a) => {
+      const value = U().show(state.abilities[a.key]);
+      return { key: a.key, label: a.label, value, rank: U().rankOf(value), delta: value - U().show(base[a.key]) };
+    });
   }
 
-  const outlookMemo = { key: null, p: null };
-  engine.outlook = function (state) {
-    if (!state || !(state.phase === 'practice' || (state.phase === 'stage' && !state.performed))) return null;
-    // 同じ局面なら前の答えを使う（決勝・最終決戦は数百回ためすので。答えは state だけで決まる）
-    const key = JSON.stringify([state.seed, state.rng, state.mode, state.round, state.abilities, state.judges, state.finalists, state.order]);
-    let p;
-    if (outlookMemo.key === key) p = outlookMemo.p;
-    else {
-      p = R().chance(state);
-      outlookMemo.key = key;
-      outlookMemo.p = p;
-    }
-    if (p === null) return null;
-    const lv = R().outlookLevel(p);
-    return { key: lv.key, label: lv.label, p };
-  };
+  function gaugesView(state) {
+    if (state.chaos === null || state.chaos === undefined) return null;
+    const config = C();
+    const chaos = U().show(state.chaos);
+    const band = R().chaosBand(chaos);
+    const rate = R().incidentRate(chaos, state.mode);
+    const near = R().dangerNear(chaos);
+    const look = state.combo ? R().lookOf(state.combo.look) : null;
+    return {
+      chaos: {
+        label: config.gauges.chaos.label,
+        value: chaos,
+        band: band.key,
+        bandLabel: band.label,
+        incidentRate: rate,
+        incidentText: R().percentText(rate),
+        dangerNear: near,
+        dangerText: near ? config.text.dangerNear : null,
+      },
+      popularity: { label: config.gauges.popularity.label, value: U().show(state.popularity) },
+      look: look ? { key: look.key, label: look.label } : null,
+    };
+  }
+
+  function panelStatus(state, key) {
+    const t = C().text;
+    if (!state || !state.panel) return { status: 'before', label: t.panelBefore };
+    return state.panel.indexOf(key) >= 0 ? { status: 'in', label: t.panelIn } : { status: 'out', label: t.panelOut };
+  }
+
+  function judgesView(state) {
+    return C().judges.map((j, i) => {
+      const p = panelStatus(state, j.key);
+      return { key: j.key, name: j.name, title: j.title, display: R().judgeDisplay(j.key), bond: U().show(state.judges[i].bond), panel: p.status, panelLabel: p.label };
+    });
+  }
+
+  function actionLabel(state, a) {
+    const t = C().text.actions;
+    if (a.type === 'roll') return state.gacha.rolls > 0 ? t.roll : t.rollFirst;
+    return t[a.type] || a.type;
+  }
+
+  // view の actions：actions(state) と同じ操作に、ボタンの文字（label）と主ボタンの印（primary）を付けたもの。
+  // 2回押しの印（confirm）は actions(state) が付けたものをそのまま渡す
+  function actionsView(state) {
+    const list = engine.actions(state);
+    return list.map((a, i) => Object.assign({}, a, { label: actionLabel(state, a), primary: i === list.length - 1 && !a.confirm }));
+  }
+
+  function gachaView(state) {
+    if (state.phase !== 'gacha') return null;
+    const config = C();
+    const reels = state.gacha.reels;
+    return {
+      rolls: state.gacha.rolls,
+      reels: reels
+        ? {
+            style: { index: reels.style, items: state.unlocked.map((k) => R().styleOf(k).label) },
+            upper: { index: reels.upper, items: config.names.upper.slice() },
+            lower: { index: reels.lower, items: config.names.lower.slice() },
+          }
+        : null,
+    };
+  }
+
+  // 年のはじめ（T-412 で見込み・去年の結果・危険水域の知らせを足す）
+  function yearView(state) {
+    if (state.phase !== 'year') return null;
+    return {
+      policies: C().policies.map((p) => ({ key: p.key, label: p.label, growsText: p.growsText, gaugeText: p.gaugeText, costText: p.costText, needsJudge: !!p.needsJudge })),
+    };
+  }
 
   engine.view = function (state) {
-    const config = Dopa.config;
+    const config = C();
     const mode = R().modeOf(state.mode);
-    const round = state.round ? R().roundOf(state.round) : null;
-    const v = {
+    return {
       phase: state.phase,
       version: config.version,
       title: config.title,
       tournament: config.tournament,
       mode: mode.key,
       modeLabel: mode.label,
-      formed: !!state.combo,
-      comboTypes: config.comboTypes.map((t) => ({
-        key: t.key,
-        label: t.label,
-        start: config.abilityKeys.map((k) => ({ key: k, label: R().abilityOf(k).label, value: t.start[k] })),
-        unlocked: state.unlocked.indexOf(t.key) >= 0,
-        unlockNote: t.unlockNote,
-      })),
-      combo: state.combo ? { type: state.combo.type, label: state.combo.label, name: state.combo.name, upper: config.names.upper[state.combo.upper], lower: config.names.lower[state.combo.lower] } : null,
-      abilities: state.abilities
-        ? config.abilities.map((a) => ({
-            key: a.key,
-            label: a.label,
-            value: state.abilities[a.key],
-            rank: Dopa.util.rankOf(state.abilities[a.key]),
-            delta: state.abilities[a.key] - state.start[a.key],
-          }))
-        : [],
-      base: state.abilities ? R().prelimBase(state.abilities) : null,
-      round: round
-        ? {
-            key: round.key,
-            label: round.label,
-            kind: round.kind,
-            border: round.border,
-            number: state.roundsPlayed,
-          }
-        : null,
-      order: state.order,
-      cards: state.phase === 'practice' && state.hand ? state.hand.map((c, i) => Object.assign({ index: i }, cardInfo(c, state.abilities))) : null,
-      judges: state.judges.map((j, i) => {
-        const base = config.judges.list[i];
-        return j.visible
-          ? { judge: i, key: base.key, title: base.title, visible: true, like: j.like, likeLabel: R().abilityOf(j.like).likeLabel }
-          : { judge: i, key: base.key, title: base.title, visible: false, like: null, likeLabel: config.judges.hiddenLabel };
-      }),
-      likes: likeSummary(state),
-      outlook: null,
-      performed: state.phase === 'stage' ? state.performed : false,
-      stage: state.phase === 'stage' && state.performed ? Dopa.util.clone(state.stage) : null,
-      final: null,
-      vote: null,
-      history: state.history.map((h) => Object.assign({ label: R().roundOf(h.round).label }, h)),
-      result: state.phase === 'result' ? resultOf(state) : null,
-      finished: !!state.finished,
+      year: state.year,
+      yearLabel: yearLabel(state.year),
+      years: config.years,
+      month: null, // 年表の途中の月（T-412）
+      combo: comboView(state),
+      abilities: abilitiesView(state),
+      gauges: gaugesView(state),
+      judges: judgesView(state),
+      actions: actionsView(state),
+      checkpoint: state.phase === 'year', // 続きから保存してよい区切り（企画書12節。ほかの区切りは T-412〜T-415）
+      gacha: gachaView(state),
+      yearPlan: yearView(state),
+      history: U().clone(state.history),
     };
-    const o = engine.outlook(state);
-    if (o) v.outlook = { key: o.key, label: o.label, round: round.label };
-    // 決勝：自分の番の前は、自分より先の組だけが出た（暫定）。自分の番のあとは全組
-    if (round && round.kind === 'final' && (state.phase === 'stage' || state.phase === 'practice')) {
-      if (state.final) {
-        v.final = {
-          order: state.order,
-          board: state.final.board.map((e) => Object.assign({ performed: true }, e)),
-          top: state.final.board.slice().sort((a, b) => a.rank - b.rank).slice(0, config.final.advance),
-          scores: state.final.scores,
-          total: state.final.total,
-          rank: state.final.rank,
-          advanced: state.final.advanced,
-          short: state.final.short,
-          perf: state.final.perf,
-          advance: config.final.advance,
-          entries: config.final.entries,
-        };
-      } else {
-        const done = state.rivals.filter((r) => r.order < state.order);
-        const board = [];
-        for (const r of state.rivals) board.push({ name: r.name, order: r.order, me: false, performed: r.order < state.order, total: r.order < state.order ? r.total : null, rank: null });
-        board.push({ name: state.combo.name, order: state.order, me: true, performed: false, total: null, rank: null });
-        board.sort((a, b) => a.order - b.order);
-        v.final = {
-          order: state.order,
-          board,
-          top: R()
-            .rankEntries(done.map((r) => ({ name: r.name, total: r.total, order: r.order, me: false })))
-            .slice(0, config.final.advance)
-            .map((e, i) => Object.assign({ rank: i + 1 }, e)),
-          scores: null,
-          total: null,
-          rank: null,
-          advanced: null,
-          short: null,
-          perf: null,
-          advance: config.final.advance,
-          entries: config.final.entries,
-        };
-      }
-    }
-    if (round && round.kind === 'vote' && state.finalists && (state.phase === 'stage' || state.phase === 'practice')) {
-      v.vote = state.vote
-        ? Dopa.util.clone(state.vote)
-        : { perf: null, votes: null, counts: null, winner: null, place: null, myVotes: null, entries: state.finalists.map((f) => ({ name: f.name, me: f.me, finalTotal: f.total, votes: null, place: null })) };
-    }
-    return v;
   };
 
+  // =========================================================================
+  // 審査員の補足（docs/api.md 7.2節）。judgeBook(null) はプレイの外（タイトルからの名簿）
+  // =========================================================================
+
+  function prefsKnown(state, judge) {
+    if (!state) return false;
+    const p = C().judgePrefs;
+    if (judge.bond >= p.revealBond || judge.revealed) return true;
+    // 持ち味「場を読む」（結成したあとのコンビの持ち味だけ。ガチャの途中の引きでは明かさない）
+    if (state.phase !== 'gacha' && state.combo) return state.combo.members.some((m) => m.traits.indexOf(p.revealTrait) >= 0);
+    return false;
+  }
+
+  function prefView(known, key, labelOf) {
+    const t = C().text;
+    if (!known) return { known: false, key: null, label: t.unknown };
+    if (key === null) return { known: true, key: null, label: t.none };
+    return { known: true, key, label: labelOf(key).label };
+  }
+
+  engine.judgeBook = function (state) {
+    const config = C();
+    const t = config.text;
+    return config.judges.map((j, i) => {
+      const mine = state ? state.judges[i] : null;
+      const known = prefsKnown(state, mine);
+      const stance = R().stanceOf(j.stance);
+      const scoring = j.scoring.map((k) => R().scoringOf(k));
+      const p = panelStatus(state, j.key);
+      return {
+        key: j.key,
+        name: j.name,
+        kana: j.kana,
+        title: j.title,
+        display: R().judgeDisplay(j.key),
+        about: j.about,
+        stance: { key: stance.key, label: stance.label, note: stance.note },
+        scoring: { keys: scoring.map((s) => s.key), label: scoring.map((s) => s.label).join('・') },
+        prefsKnown: known,
+        likeStyle: prefView(known, mine ? mine.likeStyle : null, R().styleOf),
+        dislikeStyle: prefView(known, mine ? mine.dislikeStyle : null, R().styleOf),
+        likeAbility: prefView(known, mine ? mine.likeAbility : null, R().abilityOf),
+        hint: known ? null : U().fill(t.prefsHint, { bond: config.judgePrefs.revealBond }),
+        bond: mine ? U().show(mine.bond) : config.gauges.bond.start,
+        bondMax: config.gauges.bond.max,
+        panel: p.status,
+        panelLabel: p.label,
+        finals: mine ? mine.finals.map((f) => ({ year: f.year, yearLabel: yearLabel(f.year), score: f.score })) : [],
+      };
+    });
+  };
+
+  // 結果（T-415）。終わるまでは null
+  engine.resultOf = function () {
+    return null;
+  };
+
+  engine.STATE_VERSION = STATE_VERSION;
   Dopa.engine = engine;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

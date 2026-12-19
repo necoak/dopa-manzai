@@ -9,6 +9,7 @@
 //   const rng = Dopa.rng.create(state.rng);   // state の整数から作る
 //   rng.chance(0.3);                          // 進める
 //   state.rng = rng.save();                   // 整数に戻して state に書く
+//   Dopa.rng.stream(seed, 'gacha')            // 用途ごとの流れの種（docs/api.md 3節）
 //
 // アルゴリズムは mulberry32（32bitの加算と乗算だけで、どの環境でも同じ値になる）。
 
@@ -96,5 +97,14 @@
     return rng;
   }
 
-  Dopa.rng = { create, toSeed };
+  // 用途ごとの流れの種（docs/api.md 3節「乱数の流れ」）。
+  // プレイの種 seed と、流れの名前 name（'gacha'・'judges' など）と、年などの番号 index から、32bit の種を作る。
+  // 流れを分けておくと、1つの流れで引く回数が変わっても、ほかの流れの結果は変わらない。
+  function stream(seed, name, index) {
+    const parts = [toSeed(seed), String(name)];
+    if (index !== undefined && index !== null) parts.push(String(index));
+    return toSeed(parts.join('/'));
+  }
+
+  Dopa.rng = { create, toSeed, stream };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -6,7 +6,7 @@
 
 - この文書の 3〜8節・9.5節は、M2 の計画（2026-12-19、PM）で**骨組み**（節と、決めておく約束の要点）だけを書いた。**細かい名前と中身は、実装するエンジンのタスク（`docs/backlog.md` の T-411〜T-416）で dev-engine が埋める。** 埋めるときは、骨組みの約束（とくに1節と「UI が持たないもの」）を変えない。変える必要があれば、報告に「api.md の約束を変えたい」と書いて PM に上げる
 - 9.6節の見本の画面と名前は、PM が決めた（画面のタスクの完了条件と同じ）。局面の中身は T-415 で dev-engine が作る
-- T-411 が終わるまでは、コードは 0.1 のまま（この文書とコードが食い違う）。T-401 で画面を title だけにし、T-411 で 0.1 のエンジンを片付ける
+- T-401 で画面を title だけにし、T-411 で 0.1 のエンジン（型・札・1大会の流れ・0.1 の保存・sim・見本）を片付けた。T-411 のあとのエンジンは、結成ガチャから1年目の `year` に入るところまで（`Dopa.save`・`Dopa.sim`・`Dopa.presets` は T-415・T-416 で作る。それまでは名前空間がない）
 
 ## 1. 原則
 
@@ -40,7 +40,7 @@
 | `Dopa.presets` | 見本の局面を作る（9.6節） | dev-engine |
 | `Dopa.ui` | 画面 | dev-ui |
 
-## 3. エンジンの入口（骨組み。T-411 で埋める）
+## 3. エンジンの入口（T-411 で埋めた）
 
 ```js
 Dopa.engine.create(options) -> state        // phase 'gacha'
@@ -54,7 +54,32 @@ Dopa.engine.resultOf(state) -> result | null
 - `apply` は渡された `state` を**書き換えない**
 - 出せない操作は `{ state, events: [{ type: 'rejected', reason }] }`（例外を投げない。返す `state` は渡したものそのもの）
 - `view`・`judgeBook`・`resultOf` はゲームの乱数を引かない（何度呼んでも同じ）。見込みの計算に乱数が要るなら、決まった種の別の乱数を使う（0.1 の `config.outlook` と同じ考え）
-- **決めておくこと（T-411）**：乱数の流れの分け方と種の作り方、各流れの中で引く順（0.1 の3節の「乱数を引く順」の形で書く）
+- 出せない操作のイベントは `{ type: 'rejected', reason, action }`（`reason` は短い日本語の文、`action` は出された操作の `type`）。出せるかどうかは `actions(state)` に同じ `type` があるかで決める（操作の形が悪い・state がないときも rejected）
+- `actions(state)` の要素は操作そのもの（`apply` にそのまま渡せる）。2回押しにする操作には `confirm: true` が付く（4節）。`apply` は `confirm` や、view が足す `label`・`primary` を読まない
+
+### 乱数の流れ（T-411 で決めた）
+
+乱数は用途ごとの流れに分ける。流れの種は `Dopa.rng.stream(seed, name, index)`（プレイの種 `seed`・流れの名前 `name`・年などの番号 `index` を `'/'` でつないだ文字列から、`Dopa.rng.toSeed` で 32bit の整数を作る）。続きから引く流れは、続きの位置（32bit の整数）を `state.rng[name]` に持つ。1つの流れで引く回数が変わっても、ほかの流れの結果は変わらない（`roll` を何回しても審査員の好みは同じ。テスト）。
+
+| 流れ | 種 | いつ引くか | 持ち方 | タスク |
+| --- | --- | --- | --- | --- |
+| 審査員の好み | `stream(seed, 'judges')` | `create` で1回だけ | 引いた結果を `state.judges` に持つ（流れは残さない） | T-411 |
+| 結成ガチャ | `stream(seed, 'gacha')` | `roll` のたびに続きから | `state.rng.gacha` | T-411 |
+| その年の自分の年表・分かれ道・事件 | `stream(seed, 'year', 年)` を予定 | — | — | T-412 で決めて書く |
+| ライバル・大会・エンディング | `stream(seed, 'rivals', 年)`・`stream(seed, 'contest', 年)`・`stream(seed, 'ending')` を予定 | — | — | T-413〜T-415 で決めて書く |
+
+各流れの中で引く順（変えると、見本と基準画像が変わる。T-416 の合格で固める）：
+
+- **審査員の好み**（`create`）：審査員12人を config の順に、1人ずつ「好きな芸風（`int(6)`。芸風6つの config の順）→ 苦手な芸風があるか（`chance(config.judgePrefs.dislikeChance)`）→ あれば苦手な芸風（好きな芸風を除いた5つから `int(5)`）→ 好きな能力（`int(6)`）」
+- **結成ガチャ**（`roll`）：芸風（解放した芸風の並び `state.unlocked` から `int`）→ 2人を順に（見た目 `weighted` → 持ち味の個数 `weighted` → 持ち味ごとに（色 `weighted` → その色の中でコンビがまだ持っていないものから持ち味 `weighted`。候補がなければその1つは飛ばす））→ 能力6つを config の順に揺れ（`between`）→ 破天荒（`between`）→ コンビ名の上の語（`int`）→ 下の語（`int`）
+
+### create が返す state（T-411 の範囲）
+
+`{ v: 2, seed, mode, unlocked, phase: 'gacha', rng: { gacha }, gacha: { rolls, reels }, combo, abilities, chaos, popularity, yearStart, year, judges, panel, history }`。`create` はまだガチャを引かない（`combo` は null、`actions` は `roll` だけ）。画面は「結成する」で `create` → `roll` を続けて呼ぶ。中身の名前は画面が読まない（画面は `view` と `judgeBook` だけを読む）。
+
+- `combo`：`{ name, style, members: [{ role, look, traits }], look, stars }`（2人の見た目からコンビの見た目を決める。Q-11）
+- `judges`：12人ぶん `{ key, likeStyle, dislikeStyle（null あり）, likeAbility, bond, revealed, finals: [{ year, score }] }`
+- `panel`：今年の審査員7人の key（発表の前は null。T-413）
 
 ### create の options
 
@@ -62,9 +87,11 @@ Dopa.engine.resultOf(state) -> result | null
 | --- | --- |
 | `seed` | 整数か文字列 |
 | `mode` | `'normal'`（通常）/ `'easy'`（接待） |
-| `unlocked` | 解放した芸風の key の配列（保存の `profile.unlocked`）。はじめから使える3つは渡さなくても入る |
+| `unlocked` | 解放した芸風の key の配列（保存の `profile.unlocked`）。はじめから使える3つは渡さなくても入る。知らない key は無視する。`state.unlocked` は config の芸風の並び順 |
 
-## 4. 局面（phase）と画面（骨組み。T-411〜T-415 で埋める）
+省いた `seed` は 1、知らない `mode` は `'normal'`。
+
+## 4. 局面（phase）と画面（骨組み。T-411〜T-415 で埋める。gacha と2回押しの印は T-411 で埋めた）
 
 1プレイ＝結成から最長10年。phase は次のとおり（名前は変えてよいが、画面との対応は変えない）。
 
@@ -88,7 +115,9 @@ Dopa.engine.resultOf(state) -> result | null
 
 - 年表の進め方（T-412）：`policy` を受けたら、エンジンは止まるところ（分かれ道・事件・予選での敗退・10月の終わり）まで月を進め、その間の行をイベントで返す。止まるところでだけ phase が変わる。「伝説の一日」などの大当たりは止めずに、行に印を付ける（UI が短い札を出して自動で進む）
 - 大会に出ない年（活動自粛で出られない、優勝のあとに続けた王者の年）の流れ（T-412・T-414）
-- 2回押しにする操作（`disband` など）の印の出し方（`actions` の要素に `confirm: true` を付ける、など。T-411）
+- **2回押しの印（T-411 で決めた）**：取り返せない操作は、`actions(state)` の要素に `confirm: true` を付ける（`disband` など。T-415）。`view.actions` にもそのまま付く。UI は `confirm` の付いた操作を2回押し（`data-confirm`）にし、いちばん下に置かない。主ボタン（`data-primary`）にする操作は `view.actions` の `primary: true`（並びの最後の、`confirm` のない操作）
+- **gacha（T-411）**：`create` の直後は `roll` だけ（ボタンの文字「結成する」）。1回以上引いたら `roll`（「引き直す」）と `commit`（「この2人でいく」。1回押しの主ボタン。Q-12）。`roll` は何度でも出せる。`commit` で `phase: 'year'`、`year: 1` に入る
+- **year（T-411 の時点）**：T-412 までは `year` で止まる（`actions` は空。終わったわけではない）。T-412 で `policy` が入る
 - 「続きから」で保存してよい区切り（年のはじめ、分かれ道、大会のラウンドの区切り。企画書12節）を `view.checkpoint` で示す（T-415）
 - ライバルの組の扱い：決勝・最終決戦で相手の組の点は、自分と**同じ式**で、エンジンが出す（UI は止まり方の演出だけ。T-414）
 
@@ -107,7 +136,24 @@ Dopa.engine.resultOf(state) -> result | null
 { type: 'finish' }                             // 結果を閉じる
 ```
 
-key の名前（芸風・能力・持ち味・方針・審査員）は T-411 で config に決めて、この節に表で書く。
+key の名前（T-411 で config に決めた。`config.js` の表の並び順）：
+
+| 種類 | key（ラベル） |
+| --- | --- |
+| 芸風 `config.styles` | `shabekuri`（しゃべくり）、`konto`（コント漫才）、`system`（システム漫才）、`venom`（毒舌）、`double`（ダブルボケ）、`kaien`（怪演） |
+| 能力 `config.abilities` | `boke`（ボケ）、`tsukkomi`（ツッコミ）、`structure`（構成）、`acting`（演技）、`adlib`（対応）、`presence`（圧） |
+| 持ち味・金 `config.traits` | `read_room`（場を読む）、`own_style`（自分たちの型）、`raw_power`（理屈抜き）、`beloved`（応援される人柄）、`word_demon`（言葉の鬼） |
+| 持ち味・青 | `goodwill`（好感度の盾）、`tightrope`（綱渡り上手）、`self_mock`（自分から落とす）、`flash`（一閃ツッコミ）、`leadoff`（一番手でも平気）、`silhouette`（影絵で分かる）、`soft_tough`（こわもて優しい）、`swap`（入れ替わり） |
+| 持ち味・赤 | `tinder`（火種持ち）、`night_post`（深夜の投稿癖）、`divisive`（賛否両論）、`niche`（通好み）、`too_pretty`（顔が良すぎる）、`short_breath`（息切れ） |
+| 持ち味の色 `config.traitColors` | `gold`（金）、`blue`（青）、`red`（赤） |
+| 方針 `config.policies` | `theater`（劇場で叩き上げ）、`writing`（ネタ作りにこもる）、`tv`（テレビで売る）、`underground`（地下ライブで尖る）、`drink`（先輩と飲み歩く。`judge` を添える） |
+| 審査員 `config.judges` | `gonda`（権田 鉄心）、`makabe`（真壁 論）、`onimaru`（鬼丸 しぶき）、`yunohana`（湯ノ花 ぬくみ）、`hayase`（早瀬 キララ）、`daimon`（大門 寿一）、`nomita`（鑿田 匠）、`fudesaka`（筆坂 ペン太）、`tomoshibi`（灯 もぎり）、`makuai`（幕間 ゆらぎ）、`kamenoya`（亀の家 長寿）、`anizaki`（兄崎 ハジメ） |
+| 役 `config.roles` | `boke`（ボケ）、`tsukkomi`（ツッコミ） |
+| 見た目 `config.gauges.looks` | `plain`（ふつう）、`flashy`（華あり）、`striking`（強烈） |
+| 破天荒の帯 `config.gauges.chaos.bands` | `model`（優等生）、`fine`（ちょうどいい）、`risky`（危ない）、`danger`（危険水域） |
+| 破天荒への向き `config.judgeStances` | `dignity`（品格）、`neutral`（ふつう）、`wild`（型破り） |
+| 採点の傾向 `config.judgeScorings` | `lenient`（甘め）、`normal`（ふつう）、`harsh`（辛め）、`wide`（ばらつき大） |
+| モード `config.modes` | `normal`（通常）、`easy`（接待） |
 
 ## 6. イベント（events）（骨組み）
 
@@ -129,6 +175,15 @@ key の名前（芸風・能力・持ち味・方針・審査員）は T-411 で
 | 終わり | 終わり方（満了・解散・引退）、エンディング、新しく解放した芸風・新しく見たエンディング・持ち味 | T-415 |
 | 出せない操作 | `{ type: 'rejected', reason }` | T-411 |
 
+T-411 で決めたイベント：
+
+| type | いつ | 中身 |
+| --- | --- | --- |
+| `rolled` | `roll` | `count`（何回目の引きか）、`reels: { style, upper, lower }`（リールを止める位置。`style` は `view.gacha.reels.style.items` の添字、`upper`・`lower` はコンビ名の語の添字）、`combo`・`abilities`・`gauges`（引いた直後の view と同じ形。7.1節） |
+| `formed` | `commit` | `combo`（view と同じ形） |
+| `yearStarted` | `commit`（のちに年のはじめごと） | `year`、`yearLabel`（「1年目」） |
+| `rejected` | 出せない操作 | `reason`（短い日本語の文）、`action`（出された操作の `type`） |
+
 ## 7. view（画面が読む形）（骨組み）
 
 ### 7.1 上の段
@@ -146,6 +201,22 @@ key の名前（芸風・能力・持ち味・方針・審査員）は T-411 で
 - phase ごとの中身：`gacha`、`year`（方針5つの札：よく伸びる・ゲージ・損の文、予選の見込み）、`timeline`、`fork`、`incident`、`stage`、`lineup`、`final`、`vote`、`yearEnd`、`ending`、`result`
 - `history`：年ごとの1行の要約（何年目、方針、到達、主な出来事）と、今のコンビのこれまでの年表（「これまでの年表」で読み返す）
 
+T-411 で決めた名前（gacha と year のはじめの範囲。ほかの phase の中身は埋めるタスクが足す）：
+
+| 名前 | 中身 |
+| --- | --- |
+| `phase`・`version`・`title`・`tournament`・`mode`・`modeLabel` | 上のとおり（`modeLabel` は「通常」「接待」） |
+| `year`・`yearLabel`・`years`・`month` | 何年目（ガチャのあいだは 0）、「3年目」（ガチャのあいだは null）、全部の年数（10）、年表の途中の月（T-412 まで null） |
+| `combo` | 引く前は null。`{ name, style: { key, label, feature }, stars, look: { key, label, effect }, members: [{ index, role, roleLabel, look, lookLabel, traits: [{ key, label, color, colorLabel, effect }] }], traitCount }` |
+| `abilities` | 引く前は null。`[{ key, label, value, rank, delta }]`（config の順。`delta` はその年のはじめからの増減。ガチャのあいだは 0） |
+| `gauges` | 引く前は null。`{ chaos: { label, value, band, bandLabel, incidentRate, incidentText, dangerNear, dangerText }, popularity: { label, value }, look: { key, label } }`。`incidentText` は毎月の事件の確率の％の文字列（「0.5%」「6%」「10.5%」。接待は半分）。`dangerNear` は破天荒が `config.gauges.chaos.warnAt`（70）以上で80未満のとき true、`dangerText` は「危険水域が近い」（そうでなければ null） |
+| `judges` | 12人 `[{ key, name, title, display, bond, panel, panelLabel }]`。`panel` は `'before'`（発表前）／`'in'`（今年の審査員）／`'out'` |
+| `actions` | `actions(state)` の操作に `label`（ボタンの文字）と `primary`（主ボタン）を足したもの。2回押しは `confirm: true` |
+| `checkpoint` | T-411 では `year` のはじめだけ true（ほかの区切りは T-412〜T-415） |
+| `gacha` | phase が `gacha` のときだけ。`{ rolls, reels }`。`reels` は引く前は null、引いたあとは `{ style: { index, items }, upper: { index, items }, lower: { index, items } }`（`items` はリールに並べる文字の配列、`index` は止まる位置） |
+| `yearPlan` | phase が `year` のときだけ（`year` は年の数に使うので、方針の札はこの名前）。T-411 では `{ policies: [{ key, label, growsText, gaugeText, costText, needsJudge }] }`。見込み・去年の結果・危険水域の知らせは T-412 |
+| `history` | T-411 では空の配列（T-412） |
+
 ### 7.2 審査員の補足（judgeCard）
 
 **補足ウィンドウの中身は、すべてエンジンが作る。** UI は名前が押されたら、`judgeBook(state)` の該当の1枚を描くだけ。
@@ -156,6 +227,22 @@ key の名前（芸風・能力・持ち味・方針・審査員）は T-411 で
 - 自分との縁（0〜100。バーで描く値）
 - 今年の審査員か（発表の前は「発表前」）
 - 決勝で自分に付けた点の記録（年と点）
+
+judgeCard の名前（T-411 で決めた。`judgeBook` は config の審査員の順に12枚）：
+
+| 名前 | 中身 |
+| --- | --- |
+| `key`・`name`・`kana`・`title`・`display`・`about` | 企画書7節の表のまま。`display` は「権田 鉄心（重鎮）」 |
+| `stance` | `{ key, label, note }`（品格／ふつう／型破り。`note` は「破天荒が高いと減点」など） |
+| `scoring` | `{ keys, label }`（`label` は「辛め・ばらつき大」のように「・」でつないだ文字） |
+| `prefsKnown` | 好みが明かされているか：縁が `config.judgePrefs.revealBond`（30）以上／その人が審査員の年に決勝に出た（`state.judges[i].revealed`。T-414 で立てる）／結成したコンビ（2人のどちらか）が持ち味「場を読む」を持つ。ガチャの途中と `judgeBook(null)` では false |
+| `likeStyle`・`dislikeStyle`・`likeAbility` | `{ known, key, label }`。分からなければ `{ known: false, key: null, label: '？' }`。苦手な芸風がない人は、分かったら `{ known: true, key: null, label: 'なし' }` |
+| `hint` | 分かっていないときの「縁が30以上になる／その人が審査員の年に決勝に出る／持ち味「場を読む」で分かる」。分かっていれば null |
+| `bond`・`bondMax` | 縁（0〜100）と上限（100） |
+| `panel`・`panelLabel` | `'before'`「発表前」／`'in'`「今年の審査員」／`'out'`「今年は審査員ではない」 |
+| `finals` | `[{ year, yearLabel, score }]`（決勝で自分に付けた点。T-414 で積む） |
+
+`judgeBook(null)`（プレイの外の名簿）は、好みが全部「？」とヒント、縁0、「発表前」、`finals` は空。
 
 ### 7.3 年表の行
 
@@ -171,7 +258,7 @@ key の名前（芸風・能力・持ち味・方針・審査員）は T-411 で
 
 | 中身 | 要点 | タスク |
 | --- | --- | --- |
-| `gacha` | リール3本の結果、素質の星、引いた回数 | T-411 |
+| `gacha` | リール3本の結果、素質の星、引いた回数（T-411 で埋めた。名前は 7.1節の表） | T-411 |
 | `year` | 方針5つの札（企画書5節の表の文）、1〜3回戦の見込み、去年の結果、危険水域の知らせ | T-412 |
 | `timeline` | その年の行（7.3節）、止まった理由、次に進む先 | T-412 |
 | `fork` | 文（部品の形）、2〜3の選択肢と、それぞれの増減の目安 | T-412 |

@@ -111,3 +111,22 @@ test('文字列のシードも使える', () => {
   assert.strictEqual(a.next(), b.next());
   assert.notStrictEqual(Dopa.rng.toSeed('a'), Dopa.rng.toSeed('b'));
 });
+
+// ---- 用途ごとの流れ（docs/api.md 3節。T-411）----
+
+test('stream：同じ種・名前・番号なら同じ種、どれかが違えば違う種', () => {
+  const s = Dopa.rng.stream;
+  assert.strictEqual(s(1, 'gacha'), s(1, 'gacha'));
+  assert.strictEqual(s('abc', 'year', 3), s('abc', 'year', 3));
+  const seen = new Set([s(1, 'gacha'), s(2, 'gacha'), s(1, 'judges'), s(1, 'year', 1), s(1, 'year', 2), s(1, 'year')]);
+  assert.strictEqual(seen.size, 6);
+  for (const v of seen) assert.ok(Number.isInteger(v) && v >= 0 && v <= 0xffffffff);
+});
+
+test('stream：流れどうしの並びが似ていない', () => {
+  const a = Dopa.rng.create(Dopa.rng.stream(5, 'gacha'));
+  const b = Dopa.rng.create(Dopa.rng.stream(5, 'judges'));
+  let same = 0;
+  for (let i = 0; i < 100; i += 1) if (a.int(6) === b.int(6)) same += 1;
+  assert.ok(same < 40, '別の流れなのに並びが似ている: ' + same);
+});
