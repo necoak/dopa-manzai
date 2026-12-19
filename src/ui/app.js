@@ -1,7 +1,10 @@
-// ドパ漫の画面の土台（状態の持ち方、画面の切り替え、演出の順番、見本）。
-// UI はゲームのルールを持たない（CLAUDE.md「コードの決まり」）。Dopa.engine の create / apply / view / actions を呼び、
-// 返ってきた状態とイベントを描くだけ。画面と見本は Dopa.ui.listScreens()・listPresets() に登録する（docs/api.md 9節）。
+// ドパ漫の画面の土台（画面の切り替え、演出の順番、起動）。
+// UI はゲームのルールを持たない（CLAUDE.md「コードの決まり」）。画面と見本は Dopa.ui.listScreens()・listPresets() に登録する（docs/api.md 9節）。
 // 画面ごとの描き方は src/ui/screens.js、起動は src/ui/boot.js。
+//
+// M2 の移行のあいだ（T-401〜T-416）は、画面は title（仮）だけ。0.1 のエンジンにも、0.2 のエンジンにも頼らない
+// （エンジンの置き換えのあいだも画面のゲートが落ちないように。docs/decisions.md P-01）。
+// エンジンの状態を描く画面は T-421 から足す。
 (function () {
   'use strict';
   var Dopa = (globalThis.Dopa = globalThis.Dopa || {});
@@ -9,27 +12,15 @@
   var doc = globalThis.document;
 
   // 画面の一覧（tools/shot.mjs と e2e が読む）
-  var SCREENS = ['title', 'form', 'practice', 'stage', 'result', 'book'];
-  // エンジンの見本（Dopa.presets.list()。企画書9節）に、画面側で足す見本（エンジンの見本に操作を1つ足したもの）
-  var EXTRA_PRESETS = [
-    { screen: 'form', preset: 'formed' }, // 結成のあと（コンビ名のリールが止まったところ）
-    { screen: 'practice', preset: 'vote' }, // 最終決戦の前のネタ合わせ
-    { screen: 'stage', preset: 'final-ready' }, // 決勝の披露の前
-    { screen: 'stage', preset: 'vote-ready' }, // 最終決戦の披露の前
-  ];
+  var SCREENS = ['title'];
+  // 見本の一覧（{ screen, preset }）。移行のあいだは空（docs/backlog.md T-401）
+  var PRESETS = [];
 
   ui.listScreens = function () {
     return SCREENS.slice();
   };
   ui.listPresets = function () {
-    var list = Dopa.presets.list().concat(EXTRA_PRESETS);
-    var out = [];
-    SCREENS.forEach(function (s) {
-      list.forEach(function (p) {
-        if (p.screen === s) out.push({ screen: p.screen, preset: p.preset });
-      });
-    });
-    return out;
+    return PRESETS.map(function (p) { return { screen: p.screen, preset: p.preset }; });
   };
 
   // 演出のテンポ（ミリ秒。画面の見せ方の値で、ゲームの数値ではない）
@@ -44,17 +35,9 @@
   };
   ui.TEMPO = TEMPO;
 
-  var DEFAULT_SEED = 1; // ?screen= で開くときのシード（ゲームの数値ではない）
-
   var app = (ui.app = {
-    state: null,
-    events: [],
     screen: 'title',
-    mode: 'normal',
-    profile: null,
     live: false, // 本番の遊び（演出を動かす・保存する）。確認用の URL では false
-    saved: false,
-    copied: null,
   });
 
   // ---- 道具 ----
@@ -94,17 +77,6 @@
     } catch (e) {
       /* 振動できなくても遊べる */
     }
-  };
-
-  // いちばん長いコンビ名（?name=long の見本。名前の折れの確認）。語の一覧から作るだけ
-  function longestName() {
-    var longest = function (list) {
-      return list.reduce(function (a, b) { return b.length > a.length ? b : a; }, '');
-    };
-    return longest(Dopa.config.names.upper) + longest(Dopa.config.names.lower);
-  }
-  ui.comboName = function (name) {
-    return ui.params && ui.params.name === 'long' ? longestName() : name;
   };
 
   // ---- 演出の順番 ----
@@ -204,112 +176,6 @@
     };
   };
 
-  // ---- 状態の作り方（エンジンを呼ぶだけ） ----
-  function act(action) {
-    var r = Dopa.engine.apply(app.state, action);
-    app.state = r.state;
-    app.events = r.events;
-    return r;
-  }
-  ui.act = act;
-
-  var PHASE_SCREEN = { form: 'form', practice: 'practice', stage: 'stage', result: 'result' };
-
-  // 操作を出して、局面に合う画面を出す。結果に入ったら名鑑に残す（docs/api.md 4節）
-  ui.go = function (action) {
-    var r = act(action);
-    if (r.events.some(function (e) { return e.type === 'rejected'; })) return;
-    if (app.state.phase === 'result') recordResult();
-    show(PHASE_SCREEN[app.state.phase] || 'title');
-  };
-
-  function recordResult() {
-    if (app.saved) return;
-    app.saved = true;
-    try {
-      var r = Dopa.save.add(app.profile || Dopa.save.empty(), app.state);
-      app.profile = r.profile;
-      ui.store.saveProfile(app.profile);
-    } catch (e) {
-      /* 保存できなくても遊べる */
-    }
-  }
-
-  function newSeed() {
-    if (ui.params && ui.params.seed !== null && ui.params.seed !== '' && Number.isFinite(Number(ui.params.seed))) return Number(ui.params.seed);
-    return Math.floor(Math.random() * 4294967296); // 本番の1大会ごとのシード
-  }
-
-  // タイトルの「結成する」：新しい大会を作り、型の選択へ
-  ui.startTournament = function () {
-    app.state = Dopa.engine.create({ seed: newSeed(), mode: app.mode, unlocked: (app.profile && app.profile.unlocked) || [] });
-    app.events = [];
-    app.saved = false;
-    app.copied = null;
-    show('form');
-  };
-
-  // 結果を閉じる（finish は1回だけ）
-  ui.closeResult = function () {
-    if (app.state && app.state.phase === 'result' && Dopa.engine.actions(app.state).some(function (a) { return a.type === 'finish'; })) act({ type: 'finish' });
-  };
-
-  // ---- 見本 ----
-  function fromPreset(screen, preset) {
-    var p = Dopa.presets.make(screen, preset);
-    if (!p) return null;
-    return p;
-  }
-
-  function firstUnlocked(state) {
-    var v = Dopa.engine.view(state);
-    var t = v.comboTypes.filter(function (c) { return c.unlocked; })[0];
-    return t ? t.key : null;
-  }
-
-  // 見本を読み込む。知らない見本なら false
-  function loadPreset(screen, preset) {
-    var p = null;
-    var extra = null; // 見本の局面に足す操作
-    if (screen === 'form' && preset === 'formed') {
-      p = fromPreset('form', 'first');
-      if (p) extra = [{ type: 'form', combo: firstUnlocked(p.state) }];
-    } else if (screen === 'practice' && preset === 'vote') {
-      p = fromPreset('stage', 'final');
-      extra = [{ type: 'next' }];
-    } else if (screen === 'stage' && preset === 'final-ready') {
-      p = fromPreset('practice', 'final');
-      extra = [{ type: 'pick', index: 0 }];
-    } else if (screen === 'stage' && preset === 'vote-ready') {
-      p = fromPreset('stage', 'final');
-      extra = [{ type: 'next' }, { type: 'pick', index: 0 }];
-    } else {
-      p = fromPreset(screen, preset);
-    }
-    if (!p) return false;
-    app.state = p.state;
-    app.events = p.events || [];
-    app.profile = p.profile || Dopa.save.empty();
-    if (app.state) app.mode = app.state.mode || app.mode;
-    if (extra) extra.forEach(act);
-    app.saved = true; // 見本は保存しない
-    return true;
-  }
-
-  // ?screen= だけで開いたときの局面（見本と同じ作り方。開くたびに同じ見た目）
-  function loadDefault(screen) {
-    if (screen === 'form') return loadPreset('form', 'first');
-    if (screen === 'practice') return loadPreset('practice', 'r1');
-    if (screen === 'stage') {
-      // 1回戦の札を選んだところ（披露の前。伸びのリールが止まった見た目）
-      if (!loadPreset('practice', 'r1')) return false;
-      act({ type: 'pick', index: 0 });
-      return true;
-    }
-    if (screen === 'result') return loadPreset('result', 'lose');
-    return true;
-  }
-
   // ---- 画面 ----
   var RENDER = (ui.screens = ui.screens || {});
 
@@ -330,6 +196,11 @@
   }
   ui.show = show;
 
+  // 見本があるか（listPresets() に載っているか）
+  function knownPreset(screen, preset) {
+    return PRESETS.some(function (p) { return p.screen === screen && p.preset === preset; });
+  }
+
   // ---- 起動（src/ui/boot.js から呼ぶ） ----
   function params() {
     try {
@@ -349,7 +220,6 @@
     var checking = q.has('seed') || q.has('screen') || q.has('preset') || q.has('selftest');
     if (checking) ui.store.disable();
     app.live = !(q.has('screen') || q.has('preset') || q.has('selftest'));
-    app.profile = ui.store.loadProfile();
 
     var want = ui.params.screen || 'title';
     var known = SCREENS.indexOf(want) >= 0;
@@ -358,10 +228,8 @@
     var failure = null;
     try {
       if (ui.params.preset) {
-        if (!loadPreset(screen, ui.params.preset)) throw new Error('知らない見本: ' + screen + ':' + ui.params.preset);
+        if (!knownPreset(screen, ui.params.preset)) throw new Error('知らない見本: ' + screen + ':' + ui.params.preset);
         html.setAttribute('data-preset', ui.params.preset);
-      } else if (!loadDefault(screen)) {
-        throw new Error('画面の局面を作れません: ' + screen);
       }
       show(screen);
       if (!known) root.setAttribute('data-screen-unknown', want);

@@ -18,9 +18,6 @@
   --accent: #ffe45c;
   --win: #8ff0b8;         /* 通過・優勝（#111c3d に対して 12.4:1） */
   --lose: #c9b8ff;        /* 敗退（#111c3d に対して 9.6:1） */
-  --like-neta: #9fd6ff;
-  --like-talk: #ffd0a0;
-  --like-hana: #f5b8ec;
 
   /* 字の大きさ（企画書 U6：最小12px、ラベルと項目名は13px以上） */
   --fs-min: 12px;
