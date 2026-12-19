@@ -5,13 +5,16 @@
 //
 // T-411 で作ったのは、結成ガチャ（gacha：roll を何度でも → commit）と、1年目の year に入るところまで。
 // T-412 で1年の流れ（方針・年表・分かれ道・事件・縁・年末（仮）・終わり（仮））を足した。中身は career.js（Dopa.career）。
-// 大会の準々決勝から先（T-413・T-414）、年末・エンディング・結果・保存（T-415）はそのタスクで足す。
+// T-413 でライバル40組・準々決勝〜準決勝・敗者復活戦・今年の審査員の発表・年末のニュースを足した。中身は contest.js（Dopa.contest）。
+// 決勝（T-414）、年末・エンディング・結果・保存（T-415）はそのタスクで足す。
 //
 // 乱数の流れ（docs/api.md 3節。流れを分けたので、1つの流れで引く回数が変わっても、ほかの流れの結果は変わらない）：
 //   'judges'（create で1回）：審査員12人を config の順に（好きな芸風 int → 苦手な芸風があるか chance → あれば苦手な芸風 int → 好きな能力 int）
 //   'gacha' （roll のたびに続きから）：芸風 int → 2人を順に（見た目 weighted → 持ち味の個数 weighted → 持ち味ごとに（色 weighted → 持ち味 weighted））
 //             → 能力6つを config の順に揺れ between → 破天荒 between → 上の語 int → 下の語 int
 //   'year'  （年ごと。policy で作り、止まっても続きから）：引く順は career.js の冒頭と docs/api.md 3節
+//   'rivals'（0：commit ではじめの40組。年：policy でその年を引き、年末に続きから）・'contest'（年：自分の舞台の出来）・
+//   'panel'（年：今年の審査員の発表）：引く順は contest.js の冒頭と docs/api.md 3節
 
 (function (global) {
   const Dopa = (global.Dopa = global.Dopa || {});
@@ -95,6 +98,15 @@
       yearEnd: null, // 年末のまとめ（仮）
       end: null, // 終わり方 { reason, year, month }（T-415 で作り直す）
       finished: false, // 結果を閉じたか
+      // ---- ライバルと大会（T-413。docs/api.md 3節・contest.js） ----
+      rivals: [], // いまいるライバル（約40組。commit で作る）
+      rivalSeq: 0, // ライバルの id の通し番号
+      rivalNames: [], // このプレイで使ったライバルの名前（重ねない）
+      season: null, // 今年のライバルの事件・大会の出来と、準決勝・敗者復活戦・決勝（仮）の決まり、年末のニュース
+      stage: null, // 自分の舞台 { round, performed, result }（phase 'stage'）
+      prevPanel: null, // 前の年の審査員7人（入れ替わりの元）
+      panelYear: 0, // panel を発表した年
+      panelChange: null, // 今年の発表 { joined, left, at: 'stage'/'yearEnd' }
     };
   };
 
@@ -204,6 +216,7 @@
     state.phase = 'year';
     state.year = 1;
     state.yearStart = { abilities: U().clone(state.abilities), chaos: state.chaos, popularity: state.popularity };
+    Dopa.contest.createRivals(state); // ライバル40組（流れ 'rivals' 0。T-413）
     events.push({ type: 'formed', combo: comboView(state) });
     events.push({ type: 'yearStarted', year: state.year, yearLabel: yearLabel(state.year) });
   }
@@ -211,6 +224,21 @@
   // =========================================================================
   // apply
   // =========================================================================
+
+  // apply の入口の複製。ライバル（state.rivals の1組ずつ）と今年の大会（state.season）は大きいので、深くは写さずに前の state と共有する
+  // （T-413。年表の途中の操作では変わらないので、写すと遅いだけ）。共有したものを書き換えるのは contest.js だけで、
+  // 書き換える前に必ず自分の写しに取り替える（contest.js の ownRivals・ownRival・ownSeason）。JSON にしたときの中身は深く写したときと同じ
+  function cloneState(input) {
+    const out = {};
+    for (const key of Object.keys(input)) {
+      const v = input[key];
+      if (v === undefined) continue;
+      if (key === 'rivals' && Array.isArray(v)) out[key] = v.slice();
+      else if (key === 'season') out[key] = v;
+      else out[key] = U().clone(v);
+    }
+    return out;
+  }
 
   engine.apply = function (input, action) {
     if (!input || typeof input !== 'object') return reject(input, action, '状態がありません');
@@ -222,7 +250,7 @@
       if (problem) return reject(input, action, problem);
     }
     if (!list.some((a) => sameAction(a, action))) return reject(input, action, action.type === 'choose' ? 'その選択肢はありません' : 'いまは出せない操作です');
-    const state = U().clone(input);
+    const state = cloneState(input);
     const events = [];
     const K = Dopa.career;
     if (action.type === 'roll') roll(state, events);
@@ -230,6 +258,7 @@
     else if (action.type === 'policy') K.policy(state, action, events);
     else if (action.type === 'choose') K.choose(state, action, events);
     else if (action.type === 'next') K.next(state, events);
+    else if (action.type === 'perform') Dopa.contest.perform(state, events);
     else if (action.type === 'continue') K.continueYear(state, events);
     else if (action.type === 'finish') K.finish(state, events);
     else return reject(input, action, 'いまは出せない操作です');
@@ -381,12 +410,14 @@
       gauges: gaugesView(state),
       judges: judgesView(state),
       actions: actionsView(state),
-      checkpoint: state.phase === 'year' || state.phase === 'fork', // 続きから保存してよい区切り（企画書12節：年のはじめ・分かれ道。大会の区切りは T-413・T-414）
+      // 続きから保存してよい区切り（企画書12節：年のはじめ・分かれ道・大会のラウンドの区切り＝舞台の披露の前。決勝は T-414）
+      checkpoint: state.phase === 'year' || state.phase === 'fork' || (state.phase === 'stage' && !!state.stage && !state.stage.performed),
       gacha: gachaView(state),
       yearPlan: yearView(state),
       timeline: Dopa.career.timelineView(state),
       fork: Dopa.career.forkView(state),
       incident: Dopa.career.incidentView(state),
+      stage: Dopa.contest.stageView(state),
       yearEnd: Dopa.career.yearEndView(state),
       ending: Dopa.career.endingView(state),
       history: U().clone(state.history),

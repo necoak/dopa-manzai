@@ -5,12 +5,18 @@
 //
 // T-411 で置いたもの：表を引く、地力（芸風の重み）、破天荒の帯と毎月の事件の確率、素質の星、コンビの見た目。
 // T-412 で足したもの：事件の確率の持ち味と方針の効き、確率の見せ方（D-006）、事件の重さの重み、予選の点と出来のリール、見込み。
-// 持ち味の効きのうち大会のもの（地力の1.5倍、決勝の ±1 など）は T-413・T-414 で足す。
+// T-413 で足したもの：持ち味「理屈抜き」の地力、舞台（準々決勝・準決勝・敗者復活戦）の地力と出来の分布、敗者復活戦の投票。
+// 持ち味の効きのうち決勝のもの（決勝の ±1 など）は T-414 で足す。
 
 (function (global) {
   const Dopa = (global.Dopa = global.Dopa || {});
 
   const rules = {};
+
+  // よく呼ぶ Math の関数を先に手元に置く（テストと sim は vm の中でエンジンを動かすので、毎回探すと遅い。T-413。値は変わらない）
+  const floor = Math.floor;
+  const max = Math.max;
+  const min = Math.min;
 
   function C() {
     return Dopa.config;
@@ -63,13 +69,16 @@
     return out;
   };
 
-  // 地力＝6つの能力を芸風の重みで平均したもの（企画書3節）
+  // 地力＝6つの能力を芸風の重みで平均したもの（企画書3節）。
+  // 持ち味「理屈抜き」（演技と圧が地力に1.5倍で効く。T-413）：その能力の値を powerMult 倍にして足す（割る数＝重みの合計は変えない）
   rules.power = function (abilities, styleKey, traitKeys) {
     const w = rules.weightsOf(styleKey, traitKeys);
+    const raw = rules.hasTrait(traitKeys, 'raw_power') ? C().traitEffects.raw_power.powerMult : null;
     let sum = 0;
     let total = 0;
     for (const key of C().abilityKeys) {
-      sum += abilities[key] * w[key];
+      const mult = raw && raw[key] !== undefined ? raw[key] : 1;
+      sum += abilities[key] * w[key] * mult;
       total += w[key];
     }
     return total > 0 ? sum / total : 0;
@@ -193,12 +202,12 @@
       if (R.top.indexOf(tier.key) >= 0) w *= top;
       if (R.bottom.indexOf(tier.key) >= 0) w *= bot;
       if (tier.key === R.flop) w *= flop;
-      return Math.max(0, w);
+      return max(0, w);
     });
     const step = ctx.qualStep || 0;
     for (let s = 0; s < step; s += 1) {
       const shifted = probs.map(() => 0);
-      for (let i = 0; i < probs.length; i += 1) shifted[Math.min(i + 1, probs.length - 1)] += probs[i];
+      for (let i = 0; i < probs.length; i += 1) shifted[min(i + 1, probs.length - 1)] += probs[i];
       probs = shifted;
     }
     let sum = 0;
@@ -206,9 +215,36 @@
     return R.tiers.map((tier, i) => ({ tier, prob: sum > 0 ? probs[i] / sum : 1 / R.tiers.length }));
   };
 
+  // 舞台（T-413）：準々決勝は予選（ボーダーのあるラウンド）なので予選の地力（通好み +3）、準決勝・敗者復活戦は地力だけ
+  rules.isPrelimRound = function (round) {
+    return round !== C().stages.sf.key && round !== C().stages.revival.key;
+  };
+  rules.stagePower = function (abilities, styleKey, traitKeys, round) {
+    return rules.isPrelimRound(round) ? rules.prelimPower(abilities, styleKey, traitKeys) : rules.power(abilities, styleKey, traitKeys);
+  };
+  // 舞台の出来のリールの分布。ctx は performProbs と同じ（prelim・december・qualStep は round から決める。qualStep は予選のときだけ ctx.qualStep）
+  rules.stageProbs = function (ctx, round) {
+    const prelim = rules.isPrelimRound(round);
+    return rules.performProbs(Object.assign({}, ctx, { prelim, december: !prelim, qualStep: prelim ? ctx.qualStep || 0 : 0 }));
+  };
+
+  // 敗者復活戦の投票の点（企画書8節「予選の式の点＋人気×係数」。Q-01）。応援される人柄は強く、通好みは不利（企画書4節）
+  rules.revivalVote = function (popularity, traitKeys) {
+    const config = C();
+    let v = popularity * config.stages.revival.popularityCoef;
+    let bonus = 0;
+    for (const key of ['beloved', 'niche']) {
+      if (!rules.hasTrait(traitKeys, key)) continue;
+      const fx = config.traitEffects[key];
+      v *= fx.voteMult;
+      bonus += fx.voteBonus;
+    }
+    return Math.round(v + bonus);
+  };
+
   // 予選の点数（表示は切り捨て）
   rules.prelimScore = function (power, delta) {
-    return Math.floor(power + delta);
+    return floor(power + delta);
   };
 
   // ボーダーを通る確率（出来のリールの分布から正確に。乱数を引かない）

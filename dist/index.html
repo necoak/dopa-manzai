@@ -270,9 +270,17 @@ levels: [
 
 
 
+
 const names = {
-upper: ['ちくわ', '夜明け', 'こたつ', '湯たんぽ', '綿あめ', '灯台', '回覧板', '鉛筆', '金平糖', 'ふすま'],
-lower: ['商会', '座', 'ダイヤル', '通信', '工房', '堂', '横丁', '便', '楽団', '研究所'],
+upper: [
+'ちくわ', '夜明け', 'こたつ', '湯たんぽ', '綿あめ', '灯台', '回覧板', '鉛筆', '金平糖', 'ふすま',
+'風鈴', '縁側', '物干し', '時刻表', '万華鏡', '雨戸', '輪ゴム', '下駄箱', '三輪車', '竹とんぼ',
+'夕焼け', '駄菓子', '乾電池', '茶柱', '土鍋', '黒電話', '角砂糖', '豆電球', '糸電話', '鳩時計',
+],
+lower: [
+'商会', '座', 'ダイヤル', '通信', '工房', '堂', '横丁', '便', '楽団', '研究所',
+'書房', '製作所', '本舗', '文庫', '商店', '荘', '印刷', '運輸', '電機', '倉庫',
+],
 };
 
 
@@ -312,8 +320,15 @@ likeAbilityWeight: 2,
 revealBond: 30,
 revealTrait: 'read_room',
 };
+
+
+
 const panel = {
 size: 7,
+swapWeights: [
+{ n: 1, weight: 50 },
+{ n: 2, weight: 50 },
+],
 };
 
 
@@ -405,16 +420,22 @@ const traitEffects = {
 tightrope: { incidentMult: 0.5 },
 tinder: { incidentFloor: 0.004 },
 night_post: { monthlyChaos: 2 },
-beloved: { bondMult: 1.5 },
+
+beloved: { bondMult: 1.5, voteMult: 1.5, voteBonus: 3 },
 word_demon: { growMult: { boke: 1.5 } },
 flash: { growMult: { tsukkomi: 1.5 } },
 soft_tough: { tvPopularityMult: 2 },
 too_pretty: { popularityMult: 1.5 },
 goodwill: { keepTop: true },
 silhouette: { prelimFlopMult: 0 },
-niche: { prelimPower: 3 },
+
+
+niche: { prelimPower: 3, voteMult: 0.5, voteBonus: -3 },
 own_style: { style: 'system', topMult: 1.5 },
 short_breath: { decemberTopMult: 0.6 },
+
+
+raw_power: { powerMult: { acting: 1.5, presence: 1.5 } },
 };
 
 const lookEffects = {
@@ -634,6 +655,79 @@ retire: ['週刊誌の報道が決定打になり、2人は引退を決めた', 
 };
 
 
+
+
+
+
+
+const stages = {
+qf: { key: 'qf', label: '準々決勝', month: 11, border: 58 },
+
+
+sf: { key: 'sf', label: '準決勝', month: 12, size: 30, finalists: 9 },
+
+
+revival: { key: 'revival', label: '敗者復活戦', month: 12, from: 10, to: 20, popularityCoef: 0.3 },
+
+fillerScore: [44, 56],
+};
+
+
+
+
+
+
+const rivals = {
+count: 40,
+minNew: 2,
+startYears: 9,
+graduateAt: 10,
+
+styleWeights: { shabekuri: 24, konto: 22, system: 18, venom: 13, double: 10, kaien: 13 },
+
+growths: [
+{ key: 'S', label: 'S', weight: 10, ability: [8, 11], popularity: [3, 9] },
+{ key: 'A', label: 'A', weight: 25, ability: [7, 9], popularity: [2, 8] },
+{ key: 'B', label: 'B', weight: 45, ability: [6, 8], popularity: [1, 7] },
+{ key: 'C', label: 'C', weight: 20, ability: [4, 7], popularity: [0, 6] },
+],
+rivalGrowths: ['S', 'A'],
+heavyBonus: [0, 2],
+jitter: [-6, 6],
+startBonus: [4, 10],
+chaos: { extra: [-10, 30], yearly: [-6, 8] },
+popularity: { start: [0, 8], breakChance: 0.12, breakRange: [8, 16] },
+traitCountWeights: [50, 35, 15],
+
+bonds: { countWeights: [{ n: 1, weight: 60 }, { n: 2, weight: 40 }], perPopularity: 0.25, min: 1 },
+initBondYears: 3,
+incidentMonths: 12,
+incidentCauses: ['生放送の発言', '書き込み', '週刊誌の報道'],
+};
+
+
+const nicknames = [
+{ key: 'runner_up', label: '前年の準優勝', cond: 'runnerUpLastYear' },
+{ key: 'regular', label: '決勝の常連', cond: 'finals', min: 3 },
+{ key: 'first_final', label: '初の決勝', cond: 'firstFinal' },
+{ key: 'last_year', label: '最後の年', cond: 'lastYear' },
+{ key: 'sync', label: '同期の宿敵', cond: 'sync' },
+{ key: 'tv_star', label: 'テレビの人気者', cond: 'popularity', min: 80 },
+{ key: 'monster', label: '地下の怪物', cond: 'underground', chaosMin: 70, popularityBelow: 40 },
+{ key: 'craftsman', label: '劇場の職人', cond: 'abilities', keys: ['structure', 'tsukkomi'], min: 70 },
+{ key: 'revival', label: '敗者復活から', cond: 'revival' },
+];
+
+
+
+const news = {
+min: 3,
+max: 5,
+order: ['winner', 'sync', 'flame', 'retire', 'graduate', 'revival', 'firstFinal', 'formed', 'finalist'],
+graduateNames: 2,
+};
+
+
 const percent = {
 scale: 100,
 smallBelow: 1,
@@ -667,6 +761,11 @@ continue: '次の年へ',
 last: 'その後の人生へ',
 ending: '結果へ',
 finish: '閉じる',
+
+toQuarter: '準々決勝へ',
+perform: 'ネタを披露する',
+toSemi: '準決勝へ',
+toRevival: '敗者復活戦へ',
 },
 
 decide: 'この方針でいく',
@@ -725,6 +824,55 @@ qualified: '3回戦を通過',
 barred: '活動自粛で出場できず',
 champion: '王者の年（大会に出ない）',
 retired: '事件で引退',
+
+qf: '準々決勝で敗退',
+sf: '準決勝で敗退',
+revival: '敗者復活戦で敗退',
+final: '決勝に進出',
+},
+
+stage: {
+border: 'ボーダー {n}点',
+sfRule: '上位{n}組が決勝へ',
+revivalRule: '{from}〜{to}位の{n}組から、投票で1組が決勝へ',
+outlook: {
+qf: '準々決勝を通る見込み：{label}',
+sf: '決勝に残る見込み：{label}',
+revival: '敗者復活の見込み：{label}',
+},
+rank: '{n}位',
+cut: '準々決勝の点の上位{n}組に入れなかった',
+sfFinal: '決勝に進出',
+sfRevival: '敗者復活戦へ',
+sfOut: '準決勝で敗退',
+revivalWon: '敗者復活で決勝へ',
+revivalLost: '敗者復活ならず',
+vote: '投票 {n}',
+},
+rivalYear: '結成{n}年目',
+filler: '（名前のない組）',
+finalsFirst: '初',
+finalsNth: '{n}回目',
+panel: {
+title: '今年の審査員',
+text: '今年の審査員7人が発表された',
+joined: '新しく入った',
+left: '外れた',
+},
+newsText: {
+winnerFirst: '{name}が、初の決勝で優勝',
+winner: '{name}が、{n}回目の決勝で悲願の優勝',
+syncFirst: '同期の{name}、初の決勝へ',
+sync: '同期の{name}、{n}回目の決勝へ',
+flame: '{name}、{cause}で活動自粛',
+retire: '{name}、{cause}が決定打になり引退',
+graduate: '{names}、出場資格を終えて卒業',
+graduateMany: '{names}ほか{n}組が、出場資格を終えて卒業',
+revival: '{name}が、敗者復活戦から決勝へ',
+firstFinal: '{name}が、初の決勝へ',
+finalist: '{name}が、{n}回目の決勝へ',
+formed: '来年に向けて、{n}組が新しく結成',
+joinName: '・',
 },
 endReasons: {
 full: '10年の満了',
@@ -757,6 +905,10 @@ judgeScorings,
 judges,
 judgePrefs,
 panel,
+stages,
+rivals,
+nicknames,
+news,
 policies,
 modes,
 calendar,
@@ -791,6 +943,12 @@ const Dopa = (global.Dopa = global.Dopa || {});
 
 const util = {};
 
+
+const floor = Math.floor;
+const isArray = Array.isArray;
+const keysOf = Object.keys;
+const Str = String;
+
 util.clamp = function (value, min, max) {
 if (value < min) return min;
 if (value > max) return max;
@@ -799,7 +957,7 @@ return value;
 
 
 util.show = function (value) {
-return Math.floor(value);
+return floor(value);
 };
 
 
@@ -853,21 +1011,26 @@ return out;
 
 
 
-util.clone = function (value) {
+
+function clone(value) {
 if (value === null || typeof value !== 'object') return value;
-if (Array.isArray(value)) {
-const out = new Array(value.length);
-for (let i = 0; i < value.length; i += 1) out[i] = util.clone(value[i]);
+if (isArray(value)) {
+const out = [];
+const n = value.length;
+for (let i = 0; i < n; i += 1) out.push(clone(value[i]));
 return out;
 }
 const out = {};
-for (const key of Object.keys(value)) {
+const keys = keysOf(value);
+for (let i = 0; i < keys.length; i += 1) {
+const key = keys[i];
 const v = value[key];
 if (v === undefined) continue;
-out[key] = util.clone(v);
+out[key] = clone(v);
 }
 return out;
-};
+}
+util.clone = clone;
 
 
 util.round = function (value, digits) {
@@ -875,9 +1038,10 @@ const p = Math.pow(10, digits || 0);
 return Math.round(value * p) / p;
 };
 
+const FILL = /\{(\w+)\}/g;
 
 util.fill = function (template, values) {
-return String(template).replace(/\{(\w+)\}/g, (m, k) => (values && values[k] !== undefined && values[k] !== null ? String(values[k]) : m));
+return Str(template).replace(FILL, (m, k) => (values && values[k] !== undefined && values[k] !== null ? Str(values[k]) : m));
 };
 
 Dopa.util = util;
@@ -905,13 +1069,18 @@ Dopa.util = util;
 const Dopa = (global.Dopa = global.Dopa || {});
 
 
+const imul = Math.imul;
+const floor = Math.floor;
+const max = Math.max;
+
+
 function toSeed(value) {
 if (typeof value === 'number' && Number.isFinite(value)) return value >>> 0;
 const text = String(value === undefined || value === null ? '' : value);
 let h = 2166136261 >>> 0;
 for (let i = 0; i < text.length; i += 1) {
 h ^= text.charCodeAt(i);
-h = Math.imul(h, 16777619);
+h = imul(h, 16777619);
 }
 return h >>> 0;
 }
@@ -922,8 +1091,8 @@ let a = toSeed(seed);
 
 function next() {
 a = (a + 0x6d2b79f5) >>> 0;
-let t = Math.imul(a ^ (a >>> 15), 1 | a);
-t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+let t = imul(a ^ (a >>> 15), 1 | a);
+t = (t + imul(t ^ (t >>> 7), 61 | t)) ^ t;
 return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
@@ -932,12 +1101,12 @@ next,
 
 int(n) {
 if (n <= 0) return 0;
-return Math.floor(next() * n);
+return floor(next() * n);
 },
 
 between(min, max) {
 if (max <= min) return min;
-return min + Math.floor(next() * (max - min + 1));
+return min + floor(next() * (max - min + 1));
 },
 
 float(min, max) {
@@ -950,18 +1119,18 @@ return next() < p;
 },
 pick(list) {
 if (!list || !list.length) return null;
-return list[Math.floor(next() * list.length)];
+return list[floor(next() * list.length)];
 },
 
 weighted(list, weightOf) {
 if (!list || !list.length) return null;
 const weight = weightOf || ((item) => (item.rate !== undefined ? item.rate : item.prob));
 let sum = 0;
-for (const item of list) sum += Math.max(0, weight(item));
+for (const item of list) sum += max(0, weight(item));
 if (sum <= 0) return list[0];
 let r = next() * sum;
 for (const item of list) {
-r -= Math.max(0, weight(item));
+r -= max(0, weight(item));
 if (r < 0) return item;
 }
 return list[list.length - 1];
@@ -970,7 +1139,7 @@ return list[list.length - 1];
 shuffle(list) {
 const out = list.slice();
 for (let i = out.length - 1; i > 0; i -= 1) {
-const j = Math.floor(next() * (i + 1));
+const j = floor(next() * (i + 1));
 const t = out[i];
 out[i] = out[j];
 out[j] = t;
@@ -1009,10 +1178,16 @@ Dopa.rng = { create, toSeed, stream };
 
 
 
+
 (function (global) {
 const Dopa = (global.Dopa = global.Dopa || {});
 
 const rules = {};
+
+
+const floor = Math.floor;
+const max = Math.max;
+const min = Math.min;
 
 function C() {
 return Dopa.config;
@@ -1066,12 +1241,15 @@ return out;
 };
 
 
+
 rules.power = function (abilities, styleKey, traitKeys) {
 const w = rules.weightsOf(styleKey, traitKeys);
+const raw = rules.hasTrait(traitKeys, 'raw_power') ? C().traitEffects.raw_power.powerMult : null;
 let sum = 0;
 let total = 0;
 for (const key of C().abilityKeys) {
-sum += abilities[key] * w[key];
+const mult = raw && raw[key] !== undefined ? raw[key] : 1;
+sum += abilities[key] * w[key] * mult;
 total += w[key];
 }
 return total > 0 ? sum / total : 0;
@@ -1195,12 +1373,12 @@ let w = tier.prob;
 if (R.top.indexOf(tier.key) >= 0) w *= top;
 if (R.bottom.indexOf(tier.key) >= 0) w *= bot;
 if (tier.key === R.flop) w *= flop;
-return Math.max(0, w);
+return max(0, w);
 });
 const step = ctx.qualStep || 0;
 for (let s = 0; s < step; s += 1) {
 const shifted = probs.map(() => 0);
-for (let i = 0; i < probs.length; i += 1) shifted[Math.min(i + 1, probs.length - 1)] += probs[i];
+for (let i = 0; i < probs.length; i += 1) shifted[min(i + 1, probs.length - 1)] += probs[i];
 probs = shifted;
 }
 let sum = 0;
@@ -1209,8 +1387,35 @@ return R.tiers.map((tier, i) => ({ tier, prob: sum > 0 ? probs[i] / sum : 1 / R.
 };
 
 
+rules.isPrelimRound = function (round) {
+return round !== C().stages.sf.key && round !== C().stages.revival.key;
+};
+rules.stagePower = function (abilities, styleKey, traitKeys, round) {
+return rules.isPrelimRound(round) ? rules.prelimPower(abilities, styleKey, traitKeys) : rules.power(abilities, styleKey, traitKeys);
+};
+
+rules.stageProbs = function (ctx, round) {
+const prelim = rules.isPrelimRound(round);
+return rules.performProbs(Object.assign({}, ctx, { prelim, december: !prelim, qualStep: prelim ? ctx.qualStep || 0 : 0 }));
+};
+
+
+rules.revivalVote = function (popularity, traitKeys) {
+const config = C();
+let v = popularity * config.stages.revival.popularityCoef;
+let bonus = 0;
+for (const key of ['beloved', 'niche']) {
+if (!rules.hasTrait(traitKeys, key)) continue;
+const fx = config.traitEffects[key];
+v *= fx.voteMult;
+bonus += fx.voteBonus;
+}
+return Math.round(v + bonus);
+};
+
+
 rules.prelimScore = function (power, delta) {
-return Math.floor(power + delta);
+return floor(power + delta);
 };
 
 
@@ -1273,8 +1478,925 @@ Dopa.rules = rules;
 //# sourceURL=src/engine/rules.js
 </script>
 <script>
+/* ---- src/engine/contest.js ---- */
+'use strict';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+(function (global) {
+const Dopa = (global.Dopa = global.Dopa || {});
+
+const contest = {};
+
+function C() {
+return Dopa.config;
+}
+function R() {
+return Dopa.rules;
+}
+function U() {
+return Dopa.util;
+}
+
+const ME = 'me';
+
+
+const floor = Math.floor;
+const round = Math.round;
+const mathMax = Math.max;
+const mathMin = Math.min;
+const pow = Math.pow;
+const keysOf = Object.keys;
+const assign = Object.assign;
+const SetOf = Set;
+
+
+
+
+
+function yearN(r, year) {
+return year - r.formed + 1;
+}
+function yearLabelOf(n) {
+return U().fill(C().text.yearLabel, { n });
+}
+function monthLabel(m) {
+return U().fill(C().text.monthLabel, { n: m });
+}
+function rivalById(state, id) {
+for (const r of state.rivals) if (r.id === id) return r;
+return null;
+}
+function entryOf(state, id) {
+for (const e of state.season.entries) if (e.id === id) return e;
+return null;
+}
+function growthOf(key) {
+for (const g of C().rivals.growths) if (g.key === key) return g;
+return C().rivals.growths[0];
+}
+function playerTraits(state) {
+return R().comboTraits(state.combo);
+}
+function normalMode() {
+return C().modes[0].key;
+}
+function stageOf(round) {
+return C().stages[round];
+}
+function finalsLabel(n) {
+const t = C().text;
+return n <= 1 ? t.finalsFirst : U().fill(t.finalsNth, { n });
+}
+
+
+function ownRivals(state) {
+state.rivals = state.rivals.map((r) => U().clone(r));
+}
+function ownRival(state, id) {
+const i = state.rivals.findIndex((r) => r.id === id);
+if (i < 0) return null;
+state.rivals[i] = U().clone(state.rivals[i]);
+return state.rivals[i];
+}
+function ownSeason(state) {
+if (state.season) state.season = U().clone(state.season);
+}
+
+
+function drawTier(rng, probs) {
+return rng.weighted(probs, (row) => row.prob).tier;
+}
+
+
+function rivalCtx(r) {
+return { abilities: r.abilities, chaos: r.chaos, mode: normalMode(), traits: r.traits, style: r.style, look: null, qualStep: 0 };
+}
+
+function playerCtx(state) {
+const pe = (state.policy && C().policyEffects[state.policy.key]) || {};
+return { abilities: state.abilities, chaos: state.chaos, mode: state.mode, traits: playerTraits(state), style: state.combo.style, look: state.combo.look, qualStep: pe.qualStep || 0 };
+}
+function rivalPower(r, round) {
+return R().stagePower(r.abilities, r.style, r.traits, round);
+}
+function playerPower(state, round) {
+return R().stagePower(state.abilities, state.combo.style, playerTraits(state), round);
+}
+
+
+
+
+
+
+
+function uniqueName(state, rng) {
+const N = C().names;
+const L = N.lower.length;
+const all = N.upper.length * L;
+const used = new SetOf(state.rivalNames);
+if (state.combo) used.add(state.combo.name);
+const start = rng.int(N.upper.length) * L + rng.int(L);
+for (let k = 0; k < all; k += 1) {
+const i = (start + k) % all;
+const name = N.upper[floor(i / L)] + N.lower[i % L];
+if (!used.has(name)) return name;
+}
+return N.upper[floor(start / L)] + N.lower[start % L];
+}
+
+
+
+function newRival(state, rng, formed, growthKeys) {
+const config = C();
+const RV = config.rivals;
+const style = rng.weighted(config.styles, (s) => RV.styleWeights[s.key] || 0);
+const pool = growthKeys ? RV.growths.filter((g) => growthKeys.indexOf(g.key) >= 0) : RV.growths;
+const growth = rng.weighted(pool, (g) => g.weight);
+const name = uniqueName(state, rng);
+const abilities = {};
+for (const key of config.abilityKeys) {
+const v = style.start[key] + rng.between(RV.jitter[0], RV.jitter[1]) + rng.between(RV.startBonus[0], RV.startBonus[1]);
+abilities[key] = R().clampAbility(v);
+}
+const g = config.gauges;
+const chaos = U().clamp(rng.between(style.chaos[0], style.chaos[1]) + rng.between(RV.chaos.extra[0], RV.chaos.extra[1]), g.chaos.min, g.chaos.max);
+const popularity = U().clamp(rng.between(RV.popularity.start[0], RV.popularity.start[1]), g.popularity.min, g.popularity.max);
+const counts = RV.traitCountWeights.map((w, n) => ({ n, w }));
+const count = rng.weighted(counts, (c) => c.w).n;
+const traits = [];
+for (let i = 0; i < count; i += 1) {
+const color = rng.weighted(config.traitColors, (c) => config.gacha.traitColorWeights[c.key]).key;
+const candidates = config.traits.filter((t) => t.color === color && traits.indexOf(t.key) < 0);
+if (!candidates.length) continue;
+traits.push(candidates[rng.int(candidates.length)].key);
+}
+state.rivalSeq += 1;
+state.rivalNames.push(name);
+return {
+id: 'r' + state.rivalSeq,
+name,
+style: style.key,
+growth: growth.key,
+formed,
+abilities,
+chaos,
+popularity,
+traits,
+bonds: {},
+finals: 0,
+lastFinal: null,
+runnerUp: null,
+revival: null,
+won: null,
+sync: false,
+};
+}
+
+
+function grow(rng, r) {
+const config = C();
+const RV = config.rivals;
+const g = growthOf(r.growth);
+const heavy = R().styleOf(r.style).heavy;
+for (const key of config.abilityKeys) {
+let amount = rng.between(g.ability[0], g.ability[1]);
+if (heavy.indexOf(key) >= 0) amount += rng.between(RV.heavyBonus[0], RV.heavyBonus[1]);
+r.abilities[key] = R().clampAbility(r.abilities[key] + amount);
+}
+const gp = config.gauges.popularity;
+let pop = rng.between(g.popularity[0], g.popularity[1]);
+if (rng.chance(RV.popularity.breakChance)) pop += rng.between(RV.popularity.breakRange[0], RV.popularity.breakRange[1]);
+r.popularity = U().clamp(r.popularity + pop, gp.min, gp.max);
+const gc = config.gauges.chaos;
+r.chaos = U().clamp(r.chaos + rng.between(RV.chaos.yearly[0], RV.chaos.yearly[1]), gc.min, gc.max);
+}
+
+
+
+
+function growYears(rng, r, years) {
+const config = C();
+const RV = config.rivals;
+const g = growthOf(r.growth);
+const heavy = R().styleOf(r.style).heavy;
+for (const key of config.abilityKeys) {
+let amount = rng.between(g.ability[0] * years, g.ability[1] * years);
+if (heavy.indexOf(key) >= 0) amount += rng.between(RV.heavyBonus[0] * years, RV.heavyBonus[1] * years);
+r.abilities[key] = R().clampAbility(r.abilities[key] + amount);
+}
+const gp = config.gauges.popularity;
+let pop = rng.between(g.popularity[0] * years, g.popularity[1] * years);
+if (rng.chance(1 - pow(1 - RV.popularity.breakChance, years))) pop += rng.between(RV.popularity.breakRange[0], RV.popularity.breakRange[1]);
+r.popularity = U().clamp(r.popularity + pop, gp.min, gp.max);
+const gc = config.gauges.chaos;
+for (let k = 0; k < years; k += 1) r.chaos = U().clamp(r.chaos + rng.between(RV.chaos.yearly[0], RV.chaos.yearly[1]), gc.min, gc.max);
+}
+
+
+
+function gainBonds(rng, r, mult) {
+const config = C();
+const B = config.rivals.bonds;
+const n = rng.weighted(B.countWeights, (c) => c.weight).n;
+let amount = mathMax(B.min, round(r.popularity * B.perPopularity)) * (mult || 1);
+if (R().hasTrait(r.traits, 'beloved')) amount = round(amount * config.traitEffects.beloved.bondMult);
+const pool = config.judges.map((j) => j.key);
+const g = config.gauges.bond;
+for (let i = 0; i < n && pool.length; i += 1) {
+const key = pool.splice(rng.int(pool.length), 1)[0];
+r.bonds[key] = U().clamp((r.bonds[key] || 0) + amount, g.min, g.max);
+}
+}
+
+
+function decayBonds(r) {
+const g = C().gauges.bond;
+for (const key of keysOf(r.bonds)) {
+const v = U().clamp(r.bonds[key] - g.yearlyDecay, g.min, g.max);
+if (v > 0) r.bonds[key] = v;
+else delete r.bonds[key];
+}
+}
+
+
+
+contest.createRivals = function (state) {
+const RV = C().rivals;
+const rng = Dopa.rng.create(Dopa.rng.stream(state.seed, 'rivals', 0));
+state.rivals = [];
+state.rivalSeq = 0;
+state.rivalNames = [];
+for (let i = 0; i < RV.count; i += 1) {
+const n = (i % RV.startYears) + 1;
+const sync = i === 0;
+const r = newRival(state, rng, state.year - (n - 1), sync ? RV.rivalGrowths : null);
+r.sync = sync;
+if (n > 1) {
+growYears(rng, r, n - 1);
+gainBonds(rng, r, mathMin(n - 1, RV.initBondYears));
+decayBonds(r);
+}
+state.rivals.push(r);
+}
+};
+
+
+
+
+
+
+
+
+
+
+
+
+contest.openSeason = function (state) {
+const config = C();
+const RV = config.rivals;
+const Y = state.year;
+const rng = Dopa.rng.create(Dopa.rng.stream(state.seed, 'rivals', Y));
+ownRivals(state);
+const season = { year: Y, incidents: [], entries: [], fillers: [], sf: null, revival: null, final: null, graduates: [], formed: 0, news: null };
+const out = {};
+const sevs = config.incidents.severities;
+for (const r of state.rivals) {
+const monthly = R().incidentRate(r.chaos, normalMode(), { traits: r.traits });
+const p = 1 - pow(1 - monthly, RV.incidentMonths);
+if (!rng.chance(p)) continue;
+const w = R().severityWeights(r.chaos);
+let key = rng.weighted(sevs, (s) => w[s.key]).key;
+const cause = rng.int(RV.incidentCauses.length);
+if (key === 'retire' && r.sync) key = 'flame';
+const sev = R().severityOf(key);
+const g = config.gauges;
+if (sev.popularity) r.popularity = U().clamp(r.popularity + sev.popularity, g.popularity.min, g.popularity.max);
+if (sev.chaos) r.chaos = U().clamp(r.chaos + sev.chaos, g.chaos.min, g.chaos.max);
+if (key !== 'small') out[r.id] = key;
+season.incidents.push({ id: r.id, name: r.name, key, cause });
+}
+for (const r of state.rivals) if (out[r.id] !== 'retire') gainBonds(rng, r);
+const rounds = config.qualifiers.rounds;
+const qf = config.stages.qf;
+for (const r of state.rivals) {
+if (out[r.id]) continue;
+const entry = { id: r.id, reach: null, qf: null, sf: null, sfTier: null, rev: null, revTier: null, fin: null };
+const probs = R().stageProbs(rivalCtx(r), qf.key);
+const power = rivalPower(r, qf.key);
+for (const round of rounds) {
+const score = R().prelimScore(power, drawTier(rng, probs).delta);
+if (score < round.border) {
+entry.reach = round.key;
+break;
+}
+}
+if (!entry.reach) {
+entry.qf = R().prelimScore(power, drawTier(rng, probs).delta);
+entry.reach = entry.qf >= qf.border ? 'passed' : qf.key;
+}
+season.entries.push(entry);
+}
+let passers = 0;
+for (const e of season.entries) {
+if (e.reach !== 'passed') continue;
+passers += 1;
+const r = rivalById(state, e.id);
+const probs = R().stageProbs(rivalCtx(r), config.stages.sf.key);
+const power = rivalPower(r, config.stages.sf.key);
+const sfTier = drawTier(rng, probs);
+e.sf = R().prelimScore(power, sfTier.delta);
+e.sfTier = sfTier.key;
+const revTier = drawTier(rng, probs);
+e.rev = R().prelimScore(power, revTier.delta);
+e.revTier = revTier.key;
+e.fin = R().prelimScore(power, drawTier(rng, probs).delta);
+}
+const F = config.stages.fillerScore;
+for (let i = passers; i < config.stages.sf.size; i += 1) season.fillers.push(rng.between(F[0], F[1]));
+season.out = out;
+state.season = season;
+
+if (state.contest) assign(state.contest, { qf: null, sf: null, sfTier: null, revival: null, revivalTier: null, log: [] });
+state.rng.rivals = rng.save();
+state.rng.contest = Dopa.rng.stream(state.seed, 'contest', Y);
+};
+
+
+
+
+
+function tierOf(key) {
+for (const t of C().performReel.tiers) if (t.key === key) return t;
+return null;
+}
+
+
+
+function semiField(state, withMe) {
+const S = C().stages.sf;
+const list = [];
+state.season.entries.forEach((e, i) => {
+if (e.reach === 'passed') list.push({ id: e.id, qf: e.qf, order: i });
+});
+if (withMe) list.push({ id: ME, qf: state.contest.qf, order: -1 });
+list.sort((a, b) => b.qf - a.qf || a.order - b.order);
+const field = list.slice(0, S.size).map((x) => ({ id: x.id, qf: x.qf, filler: false }));
+let k = 0;
+while (field.length < S.size) {
+k += 1;
+field.push({ id: 'f' + k, qf: null, filler: true, fillerIndex: k - 1 });
+}
+return field;
+}
+
+
+function resolveSemis(state) {
+const season = state.season;
+if (season.sf) return;
+const S = C().stages.sf;
+const withMe = !!(state.contest && state.contest.sf !== null && state.contest.sf !== undefined);
+const field = semiField(state, withMe);
+const scored = field.map((f, i) => {
+if (f.id === ME) return { id: ME, score: state.contest.sf, tier: state.contest.sfTier, qf: f.qf, at: i };
+if (f.filler) return { id: f.id, score: season.fillers[f.fillerIndex], tier: null, qf: f.qf, at: i };
+const e = entryOf(state, f.id);
+return { id: f.id, score: e.sf, tier: e.sfTier, qf: f.qf, at: i };
+});
+scored.sort((a, b) => b.score - a.score || (b.qf === null ? -1 : b.qf) - (a.qf === null ? -1 : a.qf) || (a.id === ME ? -1 : b.id === ME ? 1 : 0) || a.at - b.at);
+season.sf = { ranking: scored.map((x, i) => ({ id: x.id, score: x.score, tier: x.tier, qf: x.qf, rank: i + 1 })) };
+for (const x of season.sf.ranking.slice(0, S.finalists)) markFinalist(state, x.id, false);
+}
+
+function markFinalist(state, id, viaRevival) {
+const r = ownRival(state, id);
+if (!r) return;
+r.finals += 1;
+r.lastFinal = state.year;
+if (viaRevival) r.revival = state.year;
+}
+
+
+function resolveRevival(state) {
+const season = state.season;
+if (season.revival) return;
+resolveSemis(state);
+const V = C().stages.revival;
+const cands = season.sf.ranking.slice(V.from - 1, V.to);
+const scored = cands.map((c) => {
+let score;
+let tier = null;
+let vote = 0;
+if (c.id === ME) {
+score = state.contest.revival;
+tier = state.contest.revivalTier;
+vote = R().revivalVote(state.popularity, playerTraits(state));
+} else if (c.id.charAt(0) === 'f') {
+score = c.score;
+} else {
+const e = entryOf(state, c.id);
+const r = rivalById(state, c.id);
+score = e.rev;
+tier = e.revTier;
+vote = R().revivalVote(r.popularity, r.traits);
+}
+return { id: c.id, score, tier, vote, total: score + vote, sfRank: c.rank };
+});
+scored.sort((a, b) => b.total - a.total || a.sfRank - b.sfRank);
+season.revival = { ranking: scored.map((x, i) => assign({}, x, { rank: i + 1 })), winner: scored.length ? scored[0].id : null };
+if (season.revival.winner) markFinalist(state, season.revival.winner, true);
+}
+
+
+function resolveFinal(state) {
+const season = state.season;
+if (season.final) return;
+resolveRevival(state);
+const S = C().stages.sf;
+const ids = season.sf.ranking.slice(0, S.finalists).map((x) => x.id);
+if (season.revival.winner) ids.push(season.revival.winner);
+const rank = {};
+season.sf.ranking.forEach((x) => (rank[x.id] = x.rank));
+const rivals = ids.filter((id) => rivalById(state, id));
+rivals.sort((a, b) => entryOf(state, b).fin - entryOf(state, a).fin || rank[a] - rank[b]);
+const winner = rivals[0] || null;
+const runnerUp = rivals[1] || null;
+if (winner) ownRival(state, winner).won = state.year;
+if (runnerUp) ownRival(state, runnerUp).runnerUp = state.year;
+season.final = { finalists: ids, winner, runnerUp, provisional: true };
+}
+
+
+
+
+
+
+
+function announcePanel(state, events, where) {
+if (state.panelYear === state.year) return false;
+const config = C();
+const P = config.panel;
+const rng = Dopa.rng.create(Dopa.rng.stream(state.seed, 'panel', state.year));
+const keys = config.judges.map((j) => j.key);
+let panel;
+const joined = [];
+const left = [];
+if (!state.prevPanel) {
+panel = rng.shuffle(keys).slice(0, P.size);
+} else {
+const n = rng.weighted(P.swapWeights, (s) => s.weight).n;
+const stay = state.prevPanel.slice();
+const others = keys.filter((k) => stay.indexOf(k) < 0);
+for (let i = 0; i < n && stay.length; i += 1) left.push(stay.splice(rng.int(stay.length), 1)[0]);
+for (let i = 0; i < n && others.length; i += 1) joined.push(others.splice(rng.int(others.length), 1)[0]);
+panel = stay.concat(joined);
+}
+const order = (k) => keys.indexOf(k);
+panel.sort((a, b) => order(a) - order(b));
+joined.sort((a, b) => order(a) - order(b));
+left.sort((a, b) => order(a) - order(b));
+state.panel = panel;
+state.panelYear = state.year;
+state.panelChange = { joined, left, at: where };
+events.push({ type: 'panelAnnounced', at: where, panel: contest.panelView(state) });
+return true;
+}
+
+
+contest.panelView = function (state) {
+if (!state.panel || state.panelYear !== state.year || !state.panelChange) return null;
+const config = C();
+const t = config.text;
+const book = Dopa.engine.judgeBook(state);
+const ch = state.panelChange;
+const who = (k) => ({ key: k, display: R().judgeDisplay(k) });
+return {
+year: state.year,
+yearLabel: yearLabelOf(state.year),
+title: t.panel.title,
+text: t.panel.text,
+at: ch.at,
+judges: state.panel.map((k) => {
+const c = book.find((x) => x.key === k);
+return {
+key: k,
+name: c.name,
+title: c.title,
+display: c.display,
+bond: c.bond,
+isNew: ch.joined.indexOf(k) >= 0,
+newLabel: ch.joined.indexOf(k) >= 0 ? t.panel.joined : null,
+prefsKnown: c.prefsKnown,
+likeStyle: c.likeStyle,
+dislikeStyle: c.dislikeStyle,
+likeAbility: c.likeAbility,
+};
+}),
+joined: ch.joined.map(who),
+left: ch.left.map(who),
+};
+};
+
+
+
+
+
+contest.nickname = function (state, r) {
+const config = C();
+const Y = state.year;
+for (const n of config.nicknames) {
+let hit = false;
+if (n.cond === 'runnerUpLastYear') hit = r.runnerUp === Y - 1;
+else if (n.cond === 'finals') hit = r.finals >= n.min;
+else if (n.cond === 'firstFinal') hit = r.lastFinal === Y && r.finals === 1;
+else if (n.cond === 'lastYear') hit = yearN(r, Y) >= config.rivals.graduateAt;
+else if (n.cond === 'sync') hit = !!r.sync;
+else if (n.cond === 'popularity') hit = r.popularity >= n.min;
+else if (n.cond === 'underground') hit = r.chaos >= n.chaosMin && r.popularity < n.popularityBelow;
+else if (n.cond === 'abilities') hit = n.keys.every((k) => r.abilities[k] >= n.min);
+else if (n.cond === 'revival') hit = r.revival === Y;
+if (hit) return { key: n.key, label: n.label };
+}
+return null;
+};
+
+
+function entryView(state, id) {
+const t = C().text;
+if (id === ME) {
+const st = R().styleOf(state.combo.style);
+return { id, me: true, filler: false, name: state.combo.name, style: st.key, styleLabel: st.label, yearN: state.year, yearLabel: U().fill(t.rivalYear, { n: state.year }), nickname: null, nicknameLabel: null };
+}
+const r = rivalById(state, id);
+if (!r) return { id, me: false, filler: true, name: t.filler, style: null, styleLabel: null, yearN: null, yearLabel: null, nickname: null, nicknameLabel: null };
+const st = R().styleOf(r.style);
+const nick = contest.nickname(state, r);
+const n = yearN(r, state.year);
+return { id, me: false, filler: false, name: r.name, style: st.key, styleLabel: st.label, yearN: n, yearLabel: U().fill(t.rivalYear, { n }), nickname: nick ? nick.key : null, nicknameLabel: nick ? nick.label : null };
+}
+
+
+contest.rivalView = function (state, r) {
+const v = entryView(state, r.id);
+return assign(v, { finals: r.finals, finalsLabel: r.finals ? finalsLabel(r.finals) : null, popularity: U().show(r.popularity), sync: !!r.sync });
+};
+
+
+
+
+
+contest.enterQuarter = function (state, events) {
+openStage(state, events, C().stages.qf.key);
+};
+
+function openStage(state, events, round) {
+state.phase = 'stage';
+state.stage = { round, performed: false, result: null };
+events.push({ type: 'stageOpened', stage: contest.stageView(state) });
+}
+
+
+function outlookOf(state, round) {
+const config = C();
+const t = config.text;
+const probs = R().stageProbs(playerCtx(state), round);
+const power = playerPower(state, round);
+let p;
+if (round === config.stages.qf.key) {
+p = R().passProb(power, config.stages.qf.border, probs);
+} else if (round === config.stages.sf.key) {
+const others = semiField(state, true)
+.filter((f) => f.id !== ME)
+.map((f) => (f.filler ? (config.stages.fillerScore[0] + config.stages.fillerScore[1]) / 2 : rivalPower(rivalById(state, f.id), round)))
+.sort((a, b) => b - a);
+const k = config.stages.sf.finalists;
+const mark = others.length >= k ? others[k - 1] : 0;
+p = R().passProb(power, floor(mark) + 1, probs);
+} else {
+const others = revivalCands(state)
+.filter((c) => c.id !== ME)
+.map((c) => {
+const r = rivalById(state, c.id);
+return r ? rivalPower(r, round) + R().revivalVote(r.popularity, r.traits) : c.score;
+});
+const best = others.length ? mathMax.apply(null, others) : 0;
+const vote = R().revivalVote(state.popularity, playerTraits(state));
+p = R().passProb(power + vote, floor(best) + 1, probs);
+}
+const lv = R().outlookLevel(p);
+return { key: lv.key, label: lv.label, text: U().fill(t.stage.outlook[round], { label: lv.label }) };
+}
+
+
+function revivalCands(state) {
+const V = C().stages.revival;
+if (!state.season || !state.season.sf) return [];
+return state.season.sf.ranking.slice(V.from - 1, V.to);
+}
+
+function ruleOf(round) {
+const config = C();
+const t = config.text.stage;
+if (round === config.stages.qf.key) return U().fill(t.border, { n: config.stages.qf.border });
+if (round === config.stages.sf.key) return U().fill(t.sfRule, { n: config.stages.sf.finalists });
+const V = config.stages.revival;
+return U().fill(t.revivalRule, { from: V.from, to: V.to, n: V.to - V.from + 1 });
+}
+
+
+contest.perform = function (state, events) {
+const config = C();
+const t = config.text;
+const st = state.stage;
+const round = st.round;
+ownSeason(state);
+const rng = Dopa.rng.create(state.rng.contest);
+const tier = drawTier(rng, R().stageProbs(playerCtx(state), round));
+state.rng.contest = rng.save();
+const score = R().prelimScore(playerPower(state, round), tier.delta);
+const perform = { key: tier.key, label: tier.label, delta: tier.delta };
+const c = state.contest;
+let result;
+if (round === config.stages.qf.key) {
+const border = config.stages.qf.border;
+c.qf = score;
+const over = score >= border;
+const inField = over && semiField(state, true).some((f) => f.id === ME);
+const passed = over && inField;
+const diff = score - border;
+result = {
+perform,
+score,
+border,
+diff,
+passed,
+cut: over && !inField,
+resultLabel: passed ? t.pass : t.miss,
+shortText: over && !inField ? U().fill(t.stage.cut, { n: config.stages.sf.size }) : over ? U().fill(t.over, { n: diff }) : U().fill(t.short, { n: -diff }),
+};
+if (!passed) {
+c.status = 'out';
+c.reach = round;
+}
+} else if (round === config.stages.sf.key) {
+c.sf = score;
+c.sfTier = tier.key;
+resolveSemis(state);
+const ranking = state.season.sf.ranking;
+const me = ranking.find((x) => x.id === ME);
+const S = config.stages.sf;
+const V = config.stages.revival;
+const finalist = me.rank <= S.finalists;
+const toRevival = !finalist && me.rank >= V.from && me.rank <= V.to;
+result = {
+perform,
+score,
+rank: me.rank,
+rankLabel: U().fill(t.stage.rank, { n: me.rank }),
+total: ranking.length,
+passed: finalist,
+revival: toRevival,
+resultLabel: finalist ? t.stage.sfFinal : toRevival ? t.stage.sfRevival : t.stage.sfOut,
+ranking: ranking.map((x) => assign(entryView(state, x.id), { score: x.score, rank: x.rank, mark: x.rank <= S.finalists ? 'final' : x.rank >= V.from && x.rank <= V.to ? 'revival' : null })),
+};
+if (finalist) c.status = 'final';
+else if (!toRevival) {
+c.status = 'out';
+c.reach = round;
+}
+} else {
+c.revival = score;
+c.revivalTier = tier.key;
+resolveRevival(state);
+const rv = state.season.revival;
+const me = rv.ranking.find((x) => x.id === ME);
+const won = rv.winner === ME;
+result = {
+perform,
+score,
+vote: me.vote,
+voteText: U().fill(t.stage.vote, { n: me.vote }),
+total: me.total,
+rank: me.rank,
+rankLabel: U().fill(t.stage.rank, { n: me.rank }),
+passed: won,
+resultLabel: won ? t.stage.revivalWon : t.stage.revivalLost,
+ranking: rv.ranking.map((x) => assign(entryView(state, x.id), { score: x.score, vote: x.vote, total: x.total, rank: x.rank, winner: x.id === rv.winner })),
+};
+if (won) c.status = 'final';
+else {
+c.status = 'out';
+c.reach = round;
+}
+}
+c.log.push({ round, roundLabel: stageOf(round).label, score, resultLabel: result.resultLabel, detail: result.rankLabel || U().fill(t.stage.border, { n: config.stages.qf.border }) });
+st.performed = true;
+st.result = result;
+events.push({ type: 'stagePerformed', round, roundLabel: stageOf(round).label, result: U().clone(result) });
+
+if (round === config.stages.qf.key && result.passed) announcePanel(state, events, 'stage');
+};
+
+
+contest.next = function (state, events) {
+const config = C();
+const st = state.stage;
+const res = st.result;
+if (st.round === config.stages.qf.key && res.passed) {
+openStage(state, events, config.stages.sf.key);
+return false;
+}
+if (st.round === config.stages.sf.key && res.revival) {
+openStage(state, events, config.stages.revival.key);
+return false;
+}
+return true;
+};
+
+contest.actions = function (state) {
+return state.stage && state.stage.performed ? [{ type: 'next' }] : [{ type: 'perform' }];
+};
+
+contest.nextLabel = function (state) {
+const config = C();
+const t = config.text.actions;
+const st = state.stage;
+if (st.round === config.stages.qf.key && st.result.passed) return t.toSemi;
+if (st.round === config.stages.sf.key && st.result.revival) return t.toRevival;
+return t.toYearEnd;
+};
+
+contest.stageView = function (state) {
+if (state.phase !== 'stage' || !state.stage) return null;
+const config = C();
+const st = state.stage;
+const cfg = stageOf(st.round);
+let field = null;
+if (st.round === config.stages.sf.key) field = semiField(state, true).map((f) => entryView(state, f.id));
+else if (st.round === config.stages.revival.key) {
+field = revivalCands(state).map((c) => {
+const r = rivalById(state, c.id);
+const vote = c.id === ME ? R().revivalVote(state.popularity, playerTraits(state)) : r ? R().revivalVote(r.popularity, r.traits) : 0;
+return assign(entryView(state, c.id), { sfRank: c.rank, vote });
+});
+}
+const announced = st.round === config.stages.qf.key && st.performed && st.result.passed ? contest.panelView(state) : null;
+return {
+round: st.round,
+roundLabel: cfg.label,
+year: state.year,
+yearLabel: yearLabelOf(state.year),
+month: cfg.month,
+monthLabel: monthLabel(cfg.month),
+performed: st.performed,
+rule: ruleOf(st.round),
+border: st.round === config.stages.qf.key ? config.stages.qf.border : null,
+outlook: st.performed ? null : outlookOf(state, st.round),
+field,
+result: st.result ? U().clone(st.result) : null,
+panel: announced,
+};
+};
+
+
+
+
+
+
+
+
+contest.closeSeason = function (state, events) {
+const config = C();
+const RV = config.rivals;
+ownSeason(state);
+ownRivals(state);
+const season = state.season;
+const Y = state.year;
+if (season) resolveFinal(state);
+announcePanel(state, events, 'yearEnd');
+if (!season) return;
+
+const snapshot = {};
+for (const r of state.rivals) snapshot[r.id] = { name: r.name, finals: r.finals, sync: !!r.sync };
+const gone = [];
+for (const r of state.rivals) {
+if (yearN(r, Y) >= RV.graduateAt) {
+season.graduates.push(r.name);
+gone.push(r.id);
+} else if (r.won === Y || (season.out && season.out[r.id] === 'retire')) gone.push(r.id);
+}
+if (Y < config.years) {
+const rng = Dopa.rng.create(state.rng.rivals);
+state.rivals = state.rivals.filter((r) => gone.indexOf(r.id) < 0);
+for (const r of state.rivals) decayBonds(r);
+for (const r of state.rivals) grow(rng, r);
+const n = mathMax(RV.minNew, RV.count - state.rivals.length);
+for (let i = 0; i < n; i += 1) state.rivals.push(newRival(state, rng, Y + 1, null));
+season.formed = n;
+state.rng.rivals = rng.save();
+}
+season.news = buildNews(state, snapshot);
+events.push({ type: 'newsReported', year: Y, news: U().clone(season.news) });
+};
+
+
+function buildNews(state, snapshot) {
+const config = C();
+const t = config.text.newsText;
+const N = config.news;
+const season = state.season;
+const fin = season.final;
+const lines = [];
+const said = new SetOf();
+const add = (key, text, id) => {
+lines.push({ key, text, rival: id || null });
+if (id) said.add(id);
+};
+
+const finalists = fin ? fin.finalists.filter((id) => snapshot[id]) : [];
+const finalInfo = {};
+for (const id of finalists) finalInfo[id] = snapshot[id];
+for (const key of N.order) {
+if (key === 'winner' && fin && fin.winner && finalInfo[fin.winner]) {
+const w = finalInfo[fin.winner];
+add(key, w.finals <= 1 ? U().fill(t.winnerFirst, { name: w.name }) : U().fill(t.winner, { name: w.name, n: w.finals }), fin.winner);
+} else if (key === 'sync') {
+const id = finalists.find((x) => !said.has(x) && finalInfo[x].sync);
+if (id) add(key, finalInfo[id].finals <= 1 ? U().fill(t.syncFirst, { name: finalInfo[id].name }) : U().fill(t.sync, { name: finalInfo[id].name, n: finalInfo[id].finals }), id);
+} else if (key === 'flame' || key === 'retire') {
+for (const inc of season.incidents) if (inc.key === key) add(key, U().fill(t[key], { name: inc.name, cause: config.rivals.incidentCauses[inc.cause] }), inc.id);
+} else if (key === 'graduate' && season.graduates.length) {
+const shown = season.graduates.slice(0, N.graduateNames);
+const names = shown.join(t.joinName);
+const rest = season.graduates.length - shown.length;
+add(key, rest > 0 ? U().fill(t.graduateMany, { names, n: rest }) : U().fill(t.graduate, { names }));
+} else if (key === 'revival' && season.revival && season.revival.winner && finalInfo[season.revival.winner] && !said.has(season.revival.winner)) {
+add(key, U().fill(t.revival, { name: finalInfo[season.revival.winner].name }), season.revival.winner);
+} else if (key === 'firstFinal') {
+for (const id of finalists) if (!said.has(id) && finalInfo[id].finals === 1) add(key, U().fill(t.firstFinal, { name: finalInfo[id].name }), id);
+} else if (key === 'formed' && season.formed > 0) {
+add(key, U().fill(t.formed, { n: season.formed }));
+} else if (key === 'finalist') {
+for (const id of finalists) if (!said.has(id)) add(key, finalInfo[id].finals <= 1 ? U().fill(t.firstFinal, { name: finalInfo[id].name }) : U().fill(t.finalist, { name: finalInfo[id].name, n: finalInfo[id].finals }), id);
+}
+}
+return lines.slice(0, N.max);
+}
+
+
+contest.yearEndExtra = function (state) {
+const t = C().text;
+const rounds = [];
+for (const row of state.timeline) {
+if (row.kind !== 'qualifier') continue;
+const q = row.qualifier;
+rounds.push({ round: q.round, roundLabel: q.roundLabel, score: q.score, resultLabel: q.resultLabel, detail: U().fill(t.stage.border, { n: q.border }) });
+}
+if (state.contest && state.contest.log) for (const x of state.contest.log) rounds.push(U().clone(x));
+return {
+rounds,
+news: state.season && state.season.news ? U().clone(state.season.news) : [],
+panel: state.panelChange && state.panelChange.at === 'yearEnd' ? contest.panelView(state) : null,
+panelLabel: t.panel.title,
+};
+};
+
+
+contest.resetYear = function (state) {
+if (state.panel) state.prevPanel = state.panel.slice();
+state.panel = null;
+state.panelChange = null;
+state.season = null;
+state.stage = null;
+};
+
+contest.ME = ME;
+Dopa.contest = contest;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+//# sourceURL=src/engine/contest.js
+</script>
+<script>
 /* ---- src/engine/career.js ---- */
 'use strict';
+
 
 
 
@@ -1829,6 +2951,9 @@ state.timeline = [];
 state.stop = null;
 state.fork = null;
 state.incident = null;
+state.stage = null;
+
+Dopa.contest.openSeason(state);
 events.push({
 type: 'policyChosen',
 key: p.key,
@@ -1900,7 +3025,13 @@ run(state, events);
 return;
 }
 if (state.phase === 'timeline') {
-enterYearEnd(state, events);
+
+if (state.stop && state.stop.reason === 'qualified') Dopa.contest.enterQuarter(state, events);
+else enterYearEnd(state, events);
+return;
+}
+if (state.phase === 'stage') {
+if (Dopa.contest.next(state, events)) enterYearEnd(state, events);
 return;
 }
 if (state.phase === 'yearEnd') {
@@ -1921,6 +3052,7 @@ function reachOf(state) {
 const c = state.contest;
 if (!c) return 'champion';
 if (c.status === 'out') return c.reach;
+if (c.status === 'final') return 'final';
 if (c.status === 'qualified') return 'qualified';
 if (c.status === 'barred') return 'barred';
 return 'champion';
@@ -1962,7 +3094,10 @@ const reach = reachOf(state);
 pushHistory(state, reach);
 state.yearEnd = { reach, bonds };
 state.phase = 'yearEnd';
+state.stage = null;
 events.push({ type: 'yearEnded', year: state.year, reach, reachLabel: C().text.reach[reach], bonds: U().clone(bonds) });
+
+Dopa.contest.closeSeason(state, events);
 }
 
 career.continueYear = function (state, events) {
@@ -1976,6 +3111,7 @@ state.incidents = [];
 state.timeline = [];
 state.stop = null;
 state.yearEnd = null;
+Dopa.contest.resetYear(state);
 state.yearStart = { abilities: U().clone(state.abilities), chaos: state.chaos, popularity: state.popularity };
 events.push({ type: 'yearStarted', year: state.year, yearLabel: U().fill(C().text.yearLabel, { n: state.year }) });
 };
@@ -2005,6 +3141,7 @@ else out.push({ type: 'policy', key: p.key });
 return out;
 }
 if (state.phase === 'fork') return R().forkOf(state.fork.key).options.map((o, i) => ({ type: 'choose', index: i }));
+if (state.phase === 'stage') return Dopa.contest.actions(state);
 if (state.phase === 'timeline' || state.phase === 'incident' || state.phase === 'ending') return [{ type: 'next' }];
 if (state.phase === 'yearEnd') return state.year < config.years ? [{ type: 'continue' }] : [{ type: 'next' }];
 if (state.phase === 'result') return state.finished ? [] : [{ type: 'finish' }];
@@ -2018,7 +3155,8 @@ if (a.type === 'policy') return R().policyOf(a.key).label;
 if (a.type === 'choose') return R().forkOf(state.fork.key).options[a.index].label;
 if (a.type === 'next') {
 if (state.phase === 'incident') return state.incident && state.incident.retire ? t.retire : t.incident;
-if (state.phase === 'timeline') return t.toYearEnd;
+if (state.phase === 'timeline') return state.stop && state.stop.reason === 'qualified' ? t.toQuarter : t.toYearEnd;
+if (state.phase === 'stage') return Dopa.contest.nextLabel(state);
 if (state.phase === 'yearEnd') return t.last;
 if (state.phase === 'ending') return t.ending;
 }
@@ -2144,14 +3282,17 @@ warning,
 career.yearEndView = function (state) {
 if (state.phase !== 'yearEnd' || !state.yearEnd) return null;
 const t = C().text;
-return {
+return Object.assign(
+{
 year: state.year,
 yearLabel: U().fill(t.yearLabel, { n: state.year }),
 reach: state.yearEnd.reach,
 reachLabel: t.reach[state.yearEnd.reach],
 bonds: U().clone(state.yearEnd.bonds),
 last: state.year >= C().years,
-};
+},
+Dopa.contest.yearEndExtra(state),
+);
 };
 
 career.endingView = function (state) {
@@ -2171,6 +3312,9 @@ Dopa.career = career;
 <script>
 /* ---- src/engine/engine.js ---- */
 'use strict';
+
+
+
 
 
 
@@ -2267,6 +3411,15 @@ incident: null,
 yearEnd: null,
 end: null,
 finished: false,
+
+rivals: [],
+rivalSeq: 0,
+rivalNames: [],
+season: null,
+stage: null,
+prevPanel: null,
+panelYear: 0,
+panelChange: null,
 };
 };
 
@@ -2376,6 +3529,7 @@ function commit(state, events) {
 state.phase = 'year';
 state.year = 1;
 state.yearStart = { abilities: U().clone(state.abilities), chaos: state.chaos, popularity: state.popularity };
+Dopa.contest.createRivals(state);
 events.push({ type: 'formed', combo: comboView(state) });
 events.push({ type: 'yearStarted', year: state.year, yearLabel: yearLabel(state.year) });
 }
@@ -2383,6 +3537,21 @@ events.push({ type: 'yearStarted', year: state.year, yearLabel: yearLabel(state.
 
 
 
+
+
+
+
+function cloneState(input) {
+const out = {};
+for (const key of Object.keys(input)) {
+const v = input[key];
+if (v === undefined) continue;
+if (key === 'rivals' && Array.isArray(v)) out[key] = v.slice();
+else if (key === 'season') out[key] = v;
+else out[key] = U().clone(v);
+}
+return out;
+}
 
 engine.apply = function (input, action) {
 if (!input || typeof input !== 'object') return reject(input, action, '状態がありません');
@@ -2394,7 +3563,7 @@ const problem = policyProblem(action);
 if (problem) return reject(input, action, problem);
 }
 if (!list.some((a) => sameAction(a, action))) return reject(input, action, action.type === 'choose' ? 'その選択肢はありません' : 'いまは出せない操作です');
-const state = U().clone(input);
+const state = cloneState(input);
 const events = [];
 const K = Dopa.career;
 if (action.type === 'roll') roll(state, events);
@@ -2402,6 +3571,7 @@ else if (action.type === 'commit') commit(state, events);
 else if (action.type === 'policy') K.policy(state, action, events);
 else if (action.type === 'choose') K.choose(state, action, events);
 else if (action.type === 'next') K.next(state, events);
+else if (action.type === 'perform') Dopa.contest.perform(state, events);
 else if (action.type === 'continue') K.continueYear(state, events);
 else if (action.type === 'finish') K.finish(state, events);
 else return reject(input, action, 'いまは出せない操作です');
@@ -2553,12 +3723,14 @@ abilities: abilitiesView(state),
 gauges: gaugesView(state),
 judges: judgesView(state),
 actions: actionsView(state),
-checkpoint: state.phase === 'year' || state.phase === 'fork',
+
+checkpoint: state.phase === 'year' || state.phase === 'fork' || (state.phase === 'stage' && !!state.stage && !state.stage.performed),
 gacha: gachaView(state),
 yearPlan: yearView(state),
 timeline: Dopa.career.timelineView(state),
 fork: Dopa.career.forkView(state),
 incident: Dopa.career.incidentView(state),
+stage: Dopa.contest.stageView(state),
 yearEnd: Dopa.career.yearEndView(state),
 ending: Dopa.career.endingView(state),
 history: U().clone(state.history),

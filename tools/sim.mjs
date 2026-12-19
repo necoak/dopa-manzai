@@ -131,10 +131,12 @@ const gacha = gachaStats(opts.quick ? GACHA_N / 10 : GACHA_N);
 
 // ---------------------------------------------------------------------------
 // 参考：1年の流れ（T-412。不変条件ではない）。方針は毎年5つからでたらめ、分かれ道もでたらめ、年末は続ける。
-// 操作の選び方はシードから作った別の乱数で、ゲームの乱数の流れは変えない。決勝はまだないので、3回戦を通ったら年末へ進む
+// 操作の選び方はシードから作った別の乱数で、ゲームの乱数の流れは変えない。決勝はまだない（T-414）ので、準決勝・敗者復活戦のあとは年末へ進む。
+// T-413 から、年末ごとにライバルと大会の数（準々決勝を通ったライバル、名前のない組、ライバルの事件、新結成、決勝の顔ぶれ）も数える
 // ---------------------------------------------------------------------------
 function yearStats(plays) {
   const out = { plays, years: 0, forks: 0, forkYears: [0, 0, 0], incidents: { small: 0, flame: 0, retire: 0 }, retired: 0, reach: {}, ms: 0 };
+  const rv = { seasons: 0, passers: 0, fillers: 0, rivals: 0, formed: 0, inc: { small: 0, flame: 0, retire: 0 }, again: 0, first: 0, pairs: 0, winYear: {}, syncFinals: 0, plays: 0, maxBytes: 0 };
   const t0 = Date.now();
   for (let i = 1; i <= plays; i += 1) {
     let x = (i * 2654435761) >>> 0;
@@ -155,8 +157,30 @@ function yearStats(plays) {
         const key = keys[pick(keys.length)];
         choices = acts.filter((a) => a.key === key);
       }
+      const before = s.phase;
       s = Dopa.engine.apply(s, choices[pick(choices.length)]).state;
+      if (before !== 'yearEnd' && s.phase === 'yearEnd' && s.season && s.season.final) {
+        const se = s.season;
+        rv.seasons += 1;
+        rv.passers += se.entries.filter((e) => e.reach === 'passed').length;
+        rv.fillers += se.sf.ranking.filter((x) => x.id.charAt(0) === 'f').length;
+        rv.rivals += s.rivals.length;
+        rv.formed += se.formed;
+        for (const i of se.incidents) rv.inc[i.key] += 1;
+        const fins = se.final.finalists.filter((id) => id.charAt(0) === 'r');
+        // 決勝に出たライバルの回数（今年の分を含む）は、年末に外れる前の値を見られないので、外れなかった組だけで数える
+        for (const id of fins) {
+          const r = s.rivals.find((x) => x.id === id);
+          if (!r) continue;
+          rv.pairs += 1;
+          if (r.finals === 1) rv.first += 1;
+          else rv.again += 1;
+          if (r.sync) rv.syncFinals += 1;
+        }
+      }
     }
+    rv.plays += 1;
+    rv.maxBytes = Math.max(rv.maxBytes, JSON.stringify(s).length);
     for (const h of s.history) {
       out.years += 1;
       out.forks += h.forks;
@@ -167,6 +191,7 @@ function yearStats(plays) {
     if (s.end && s.end.reason === 'retire') out.retired += 1;
   }
   out.ms = (Date.now() - t0) / plays;
+  out.rivals = rv;
   return out;
 }
 const yearly = yearStats(opts.quick ? 200 : 1000);
@@ -217,6 +242,22 @@ yrows.push(['終わり方', '事件で引退したプレイ', pct(yearly.retired
 for (const [k, label] of Object.entries(Dopa.config.text.reach)) if (yearly.reach[k]) yrows.push(['その年の到達', label, pct(yearly.reach[k] / yearly.years)]);
 yrows.push(['計算時間', '1プレイ（10年）の平均', yearly.ms.toFixed(1) + 'ms']);
 process.stdout.write(table(yrows, ['項目', '値', '割合']) + '\n\n');
+
+// 参考：ライバルと大会（T-413。不変条件ではない。I9 の測り方は T-416）
+const rs = yearly.rivals;
+if (rs.seasons) {
+  const per = (v) => (v / rs.seasons).toFixed(2);
+  const rrows = [];
+  rrows.push(['ライバル', '年末のライバルの数（平均）', per(rs.rivals) + '組']);
+  rrows.push(['ライバル', '新結成（1年あたり）', per(rs.formed) + '組']);
+  for (const sev of Dopa.config.incidents.severities) rrows.push(['ライバルの事件', sev.label + '（1年あたり）', per(rs.inc[sev.key]) + '組']);
+  rrows.push(['大会', '準々決勝を通ったライバル（1年あたり）', per(rs.passers) + '組']);
+  rrows.push(['大会', '準決勝の名前のない組（1年あたり）', per(rs.fillers) + '組']);
+  if (rs.pairs) rrows.push(['決勝', '決勝に出たライバルのうち初の決勝（優勝した組を除く）', pct(rs.first / rs.pairs)]);
+  rrows.push(['決勝', '同期が決勝に出た年', pct(rs.syncFinals / rs.seasons)]);
+  rrows.push(['大きさ', '終わったときの state（JSON）の最大', (rs.maxBytes / 1024).toFixed(1) + 'KB']);
+  process.stdout.write('## 参考：ライバルと大会（' + rs.seasons + '年。決勝は T-414 までは仮）\n\n' + table(rrows, ['項目', '値', '数']) + '\n\n');
+}
 
 const passed = results.filter((r) => r.ok).length;
 process.stdout.write('結果: ' + passed + '/' + results.length + ' 合格\n');

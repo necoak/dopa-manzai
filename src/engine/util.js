@@ -9,6 +9,12 @@
 
   const util = {};
 
+  // よく呼ぶ組み込みの関数を先に手元に置く（テストと sim は vm の中でエンジンを動かすので、毎回探すと遅い。T-413。値は変わらない）
+  const floor = Math.floor;
+  const isArray = Array.isArray;
+  const keysOf = Object.keys;
+  const Str = String;
+
   util.clamp = function (value, min, max) {
     if (value < min) return min;
     if (value > max) return max;
@@ -17,7 +23,7 @@
 
   // 画面に出す数値（内部は小数でもよい。表示は切り捨て）
   util.show = function (value) {
-    return Math.floor(value);
+    return floor(value);
   };
 
   // 数値 → ランク（G〜S）。config.ranks の min を上から見る
@@ -71,21 +77,26 @@
 
   // JSON にできる素の値だけの深いコピー（docs/api.md 1節）。
   // apply は渡された state を書き換えないので、入口でこれを通す
-  util.clone = function (value) {
+  // （組み込みの Array を毎回探さないよう、配列は [] に push で作る。テストと sim は vm の中で動かすので、そのほうが速い。T-413）
+  function clone(value) {
     if (value === null || typeof value !== 'object') return value;
-    if (Array.isArray(value)) {
-      const out = new Array(value.length);
-      for (let i = 0; i < value.length; i += 1) out[i] = util.clone(value[i]);
+    if (isArray(value)) {
+      const out = [];
+      const n = value.length;
+      for (let i = 0; i < n; i += 1) out.push(clone(value[i]));
       return out;
     }
     const out = {};
-    for (const key of Object.keys(value)) {
+    const keys = keysOf(value);
+    for (let i = 0; i < keys.length; i += 1) {
+      const key = keys[i];
       const v = value[key];
       if (v === undefined) continue; // undefined は state に入れない（docs/api.md 1節）
-      out[key] = util.clone(v);
+      out[key] = clone(v);
     }
     return out;
-  };
+  }
+  util.clone = clone;
 
   // 小数の見た目をそろえる（イベントに入れる数字など）
   util.round = function (value, digits) {
@@ -93,9 +104,10 @@
     return Math.round(value * p) / p;
   };
 
+  const FILL = /\{(\w+)\}/g;
   // 文のひな形の {名前} を値で埋める（文はエンジンが組み立てて view とイベントで渡す。docs/api.md 1節）
   util.fill = function (template, values) {
-    return String(template).replace(/\{(\w+)\}/g, (m, k) => (values && values[k] !== undefined && values[k] !== null ? String(values[k]) : m));
+    return Str(template).replace(FILL, (m, k) => (values && values[k] !== undefined && values[k] !== null ? Str(values[k]) : m));
   };
 
   Dopa.util = util;

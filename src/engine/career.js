@@ -6,7 +6,8 @@
 //   year（方針を選ぶ）→ policy → 止まるところまで月を進める
 //     止まるところ：分かれ道（phase 'fork'）、事件（'incident'）、予選での敗退（'timeline'、stop 'miss'）、
 //     3回戦の通過（'timeline'、stop 'qualified'）、大会に出ない年の12月の終わり（'timeline'、stop 'yearDone'）
-//   timeline の next → 年末（yearEnd。仮。T-413 で準々決勝を差し込む）→ continue → 次の年の year
+//   timeline の next → 3回戦を通ったなら準々決勝の舞台（stage。T-413。contest.js）、ほかは年末（yearEnd）→ continue → 次の年の year
+//   stage（準々決勝 → 準決勝 →（10〜20位なら）敗者復活戦）のあとは年末へ（T-414 で決勝を差し込む）
 //   10年目の年末の next、または引退の事件の next → ending（仮）→ result（仮）→ finish（T-415 で作り直す）
 //
 // 1か月の中の順（state.cursor.step）：
@@ -553,6 +554,9 @@
     state.stop = null;
     state.fork = null;
     state.incident = null;
+    state.stage = null;
+    // ライバルのその年（事件・縁・大会の出来）を先に引く（流れ 'rivals' 年。自分の操作で引く回数が変わらない。contest.js）
+    Dopa.contest.openSeason(state);
     events.push({
       type: 'policyChosen',
       key: p.key,
@@ -624,7 +628,13 @@
       return;
     }
     if (state.phase === 'timeline') {
-      enterYearEnd(state, events);
+      // 3回戦を通ったら準々決勝の舞台へ（T-413）。ほかは年末へ
+      if (state.stop && state.stop.reason === 'qualified') Dopa.contest.enterQuarter(state, events);
+      else enterYearEnd(state, events);
+      return;
+    }
+    if (state.phase === 'stage') {
+      if (Dopa.contest.next(state, events)) enterYearEnd(state, events);
       return;
     }
     if (state.phase === 'yearEnd') {
@@ -638,13 +648,14 @@
   };
 
   // =========================================================================
-  // 年末（仮。T-413〜T-415 で中身を足す）・次の年・終わり（仮）
+  // 年末（T-413 でニュースと審査員の発表を足した。続ける／解散は T-415）・次の年・終わり（仮）
   // =========================================================================
 
   function reachOf(state) {
     const c = state.contest;
     if (!c) return 'champion';
     if (c.status === 'out') return c.reach;
+    if (c.status === 'final') return 'final';
     if (c.status === 'qualified') return 'qualified';
     if (c.status === 'barred') return 'barred';
     return 'champion';
@@ -686,7 +697,10 @@
     pushHistory(state, reach);
     state.yearEnd = { reach, bonds };
     state.phase = 'yearEnd';
+    state.stage = null;
     events.push({ type: 'yearEnded', year: state.year, reach, reachLabel: C().text.reach[reach], bonds: U().clone(bonds) });
+    // 大会の決まり・審査員の発表（準々決勝に出ない・落ちた年。Q-21）・ライバルの1年・年末のニュース（T-413。contest.js）
+    Dopa.contest.closeSeason(state, events);
   }
 
   career.continueYear = function (state, events) {
@@ -700,6 +714,7 @@
     state.timeline = [];
     state.stop = null;
     state.yearEnd = null;
+    Dopa.contest.resetYear(state);
     state.yearStart = { abilities: U().clone(state.abilities), chaos: state.chaos, popularity: state.popularity };
     events.push({ type: 'yearStarted', year: state.year, yearLabel: U().fill(C().text.yearLabel, { n: state.year }) });
   };
@@ -729,6 +744,7 @@
       return out;
     }
     if (state.phase === 'fork') return R().forkOf(state.fork.key).options.map((o, i) => ({ type: 'choose', index: i }));
+    if (state.phase === 'stage') return Dopa.contest.actions(state);
     if (state.phase === 'timeline' || state.phase === 'incident' || state.phase === 'ending') return [{ type: 'next' }];
     if (state.phase === 'yearEnd') return state.year < config.years ? [{ type: 'continue' }] : [{ type: 'next' }];
     if (state.phase === 'result') return state.finished ? [] : [{ type: 'finish' }];
@@ -742,7 +758,8 @@
     if (a.type === 'choose') return R().forkOf(state.fork.key).options[a.index].label;
     if (a.type === 'next') {
       if (state.phase === 'incident') return state.incident && state.incident.retire ? t.retire : t.incident;
-      if (state.phase === 'timeline') return t.toYearEnd;
+      if (state.phase === 'timeline') return state.stop && state.stop.reason === 'qualified' ? t.toQuarter : t.toYearEnd;
+      if (state.phase === 'stage') return Dopa.contest.nextLabel(state);
       if (state.phase === 'yearEnd') return t.last;
       if (state.phase === 'ending') return t.ending;
     }
@@ -868,14 +885,17 @@
   career.yearEndView = function (state) {
     if (state.phase !== 'yearEnd' || !state.yearEnd) return null;
     const t = C().text;
-    return {
-      year: state.year,
-      yearLabel: U().fill(t.yearLabel, { n: state.year }),
-      reach: state.yearEnd.reach,
-      reachLabel: t.reach[state.yearEnd.reach],
-      bonds: U().clone(state.yearEnd.bonds),
-      last: state.year >= C().years,
-    };
+    return Object.assign(
+      {
+        year: state.year,
+        yearLabel: U().fill(t.yearLabel, { n: state.year }),
+        reach: state.yearEnd.reach,
+        reachLabel: t.reach[state.yearEnd.reach],
+        bonds: U().clone(state.yearEnd.bonds),
+        last: state.year >= C().years,
+      },
+      Dopa.contest.yearEndExtra(state), // rounds・news・panel・panelLabel（T-413）
+    );
   };
 
   career.endingView = function (state) {

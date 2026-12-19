@@ -171,7 +171,7 @@ test('予選（1〜3回戦）：ボーダー 30・40・50、点数＝地力（�
   assert.equal(R.prelimScore(41.7, 5), 46);
 });
 
-test('予選で敗退したら止まり、next でその年の年末へ（Q-06：11〜12月の行は出さない）。3回戦を通ったら止まる（T-413 までは next で年末へ）', () => {
+test('予選で敗退したら止まり、next でその年の年末へ（Q-06：11〜12月の行は出さない）。3回戦を通ったら止まり、next で準々決勝の舞台へ（T-413）', () => {
   let miss = 0;
   let qualified = 0;
   for (let seed = 1; seed <= 200 && (miss < 3 || qualified < 3); seed += 1) {
@@ -188,8 +188,16 @@ test('予選で敗退したら止まり、next でその年の年末へ（Q-06�
       else qualified += 1;
       assert.ok(v.timeline.rows.every((r) => r.month <= 10));
       const r = act(Dopa, s, { type: 'next' });
-      assert.equal(r.state.phase, 'yearEnd');
-      assert.equal(r.events[0].type, 'yearEnded');
+      if (stop === 'miss') {
+        assert.equal(v.actions[0].label, '年末へ');
+        assert.equal(r.state.phase, 'yearEnd');
+        assert.equal(r.events[0].type, 'yearEnded');
+      } else {
+        assert.equal(v.actions[0].label, '準々決勝へ');
+        assert.equal(r.state.phase, 'stage');
+        assert.equal(r.events[0].type, 'stageOpened');
+        assert.equal(plain(r.events[0]).stage.round, 'qf');
+      }
     }
   }
   assert.ok(miss >= 3 && qualified >= 3, 'miss ' + miss + ' qualified ' + qualified);
@@ -872,6 +880,14 @@ test('view の phase ごとの中身：timeline・fork・incident・yearEnd・en
   let st = act(Dopa, s, { type: 'policy', key: 'theater' }).state;
   for (let i = 0; i < 40 && st.phase !== 'yearEnd'; i += 1) {
     const v = plain(E.view(st));
+    if (st.phase === 'stage') {
+      // 準々決勝から先の舞台（T-413）：年表と月は出さず、stage を出す
+      assert.equal(v.timeline, null);
+      assert.equal(v.month, null);
+      assert.ok(v.stage);
+      st = act(Dopa, st, E.actions(st).slice(-1)[0]).state;
+      continue;
+    }
     assert.ok(v.timeline && v.timeline.rows.length > 0, st.phase);
     assert.equal(v.month, plain(st.cursor).month);
     assert.equal(v.fork !== null, st.phase === 'fork');
