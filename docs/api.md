@@ -7,6 +7,7 @@
 - この文書の 3〜8節・9.5節は、M2 の計画（2026-12-19、PM）で**骨組み**（節と、決めておく約束の要点）だけを書いた。**細かい名前と中身は、実装するエンジンのタスク（`docs/backlog.md` の T-411〜T-416）で dev-engine が埋める。** 埋めるときは、骨組みの約束（とくに1節と「UI が持たないもの」）を変えない。変える必要があれば、報告に「api.md の約束を変えたい」と書いて PM に上げる
 - 9.6節の見本の画面と名前は、PM が決めた（画面のタスクの完了条件と同じ）。局面の中身は T-415 で dev-engine が作る
 - T-401 で画面を title だけにし、T-411 で 0.1 のエンジン（型・札・1大会の流れ・0.1 の保存・sim・見本）を片付けた。T-411 のあとのエンジンは、結成ガチャから1年目の `year` に入るところまで（`Dopa.save`・`Dopa.sim`・`Dopa.presets` は T-415・T-416 で作る。それまでは名前空間がない）
+- T-412 で1年の流れ（方針・年表・1〜3回戦・分かれ道・事件・縁・持ち味の年の効き・接待）を足した。3回戦を通ったあとの準々決勝から先は T-413・T-414 で差し込む。それまでは年表の `next` で年末（仮）へ進み、10年目の年末と引退の事件のあとは、エンディング（仮）→ 結果（仮）で終わる（T-415 で作り直す）
 
 ## 1. 原則
 
@@ -34,6 +35,7 @@
 | `Dopa.util` | 共通の小道具（ランク、丸め、深いコピー） | dev-engine |
 | `Dopa.rng` | シード付き乱数（用途ごとの流れを作る口を足す） | dev-engine |
 | `Dopa.rules` | 規則の小さな関数（地力、予選の点、決勝の点の式、事件の確率、見込み、エンディングの重み） | dev-engine |
+| `Dopa.career` | 1年の流れ（`src/engine/career.js`。T-412）。`Dopa.engine` の中から使う内部の名前空間で、画面は読まない | dev-engine |
 | `Dopa.engine` | 状態と操作、view、審査員の補足 | dev-engine |
 | `Dopa.save` | 保存の形（profile、続きから、v1 の引き継ぎ） | dev-engine |
 | `Dopa.sim` | 多数回の自動プレイ（`tools/sim.mjs` が使う） | dev-engine |
@@ -65,21 +67,35 @@ Dopa.engine.resultOf(state) -> result | null
 | --- | --- | --- | --- | --- |
 | 審査員の好み | `stream(seed, 'judges')` | `create` で1回だけ | 引いた結果を `state.judges` に持つ（流れは残さない） | T-411 |
 | 結成ガチャ | `stream(seed, 'gacha')` | `roll` のたびに続きから | `state.rng.gacha` | T-411 |
-| その年の自分の年表・分かれ道・事件 | `stream(seed, 'year', 年)` を予定 | — | — | T-412 で決めて書く |
+| その年の自分の年表・分かれ道・事件 | `stream(seed, 'year', 年)` | `policy` で作り、止まるところまで続けて引く。分かれ道の `choose`・事件の `next` で続きから | `state.rng.year`（次の年の `policy` で作り直す） | T-412 |
 | ライバル・大会・エンディング | `stream(seed, 'rivals', 年)`・`stream(seed, 'contest', 年)`・`stream(seed, 'ending')` を予定 | — | — | T-413〜T-415 で決めて書く |
 
 各流れの中で引く順（変えると、見本と基準画像が変わる。T-416 の合格で固める）：
 
 - **審査員の好み**（`create`）：審査員12人を config の順に、1人ずつ「好きな芸風（`int(6)`。芸風6つの config の順）→ 苦手な芸風があるか（`chance(config.judgePrefs.dislikeChance)`）→ あれば苦手な芸風（好きな芸風を除いた5つから `int(5)`）→ 好きな能力（`int(6)`）」
 - **結成ガチャ**（`roll`）：芸風（解放した芸風の並び `state.unlocked` から `int`）→ 2人を順に（見た目 `weighted` → 持ち味の個数 `weighted` → 持ち味ごとに（色 `weighted` → その色の中でコンビがまだ持っていないものから持ち味 `weighted`。候補がなければその1つは飛ばす））→ 能力6つを config の順に揺れ（`between`）→ 破天荒（`between`）→ コンビ名の上の語（`int`）→ 下の語（`int`）
+- **その年の年表**（`policy`・`choose`・`next`。T-412）：1月から月ごとに、次の順で引く（`src/engine/career.js` の冒頭にも同じことを書いた）
+  - 休みの月（活動自粛）：引かない
+  - 活動の月（予選のある年の1〜7月、大会に出ない年の1〜12月）：その年の分かれ道が `config.forks.maxPerYear` 回に届いていなければ、分かれ道が出るか（`chance(config.forks.monthlyChance)`）→ 出たら どの分かれ道か（`weighted`。重み＝`weight`×今年の方針の `policyWeight`×王者の仕事の月なら `championWeight`。出る条件に合うものだけ）→ 審査員が要るものは審査員（`int(12)`。先輩と飲み歩くの年の `chosenOrRandom` は選んだ審査員で、引かない）。出なければ 月の出来事の段（`weighted`）→ `grow` の項目ごとに count 回（能力 `int` → 伸び `between`）→ 人気（`between`）→ 破天荒（`between`）→ 縁の審査員（`theater` は3人から `int`、`random` は12人から `int`、`chosen` は引かない）→ 縁（`between`）→ 持ち味の段なら 得るか（`chance(config.traitGain.jackpotChance)`）→ 当たれば 色（`weighted`）→ その色でコンビが持っていないものから持ち味（`int`）→ 付く人（2人の持ち味の数が同じときだけ `int(2)`）
+  - 予選の月（8〜10月）：出来のリール（`weighted`）
+  - どの月も（休みの月と、敗退した予選の月を除く）、月の中身のあとに事件が起きるか（`chance(rules.incidentRate(...))`）→ 起きたら 重さ（`weighted`）→ 文（`int`）→ 炎上なら 赤の持ち味（`int`）→ 付く人（同じ数のとき `int(2)`）
+  - 分かれ道を選んだとき（`choose`）：芸風の抽選の選択肢は 芸風（`int`。解放した芸風のうち今と違うもの）、持ち味が付く選択肢は 付く人（同じ数のとき `int(2)`）。そのあと、その月の事件の抽選から続ける
 
 ### create が返す state（T-411 の範囲）
 
-`{ v: 2, seed, mode, unlocked, phase: 'gacha', rng: { gacha }, gacha: { rolls, reels }, combo, abilities, chaos, popularity, yearStart, year, judges, panel, history }`。`create` はまだガチャを引かない（`combo` は null、`actions` は `roll` だけ）。画面は「結成する」で `create` → `roll` を続けて呼ぶ。中身の名前は画面が読まない（画面は `view` と `judgeBook` だけを読む）。
+`{ v: 2, seed, mode, unlocked, phase: 'gacha', rng: { gacha }, gacha: { rolls, reels }, combo, abilities, chaos, popularity, yearStart, year, judges, panel, history, policy, cursor, contest, champion, rest, forks, incidents, timeline, stop, fork, incident, yearEnd, end, finished }`（`policy` から後ろは T-412 で足した1年の流れの持ち物。`rng.year` は `policy` で足す）。`create` はまだガチャを引かない（`combo` は null、`actions` は `roll` だけ）。画面は「結成する」で `create` → `roll` を続けて呼ぶ。中身の名前は画面が読まない（画面は `view` と `judgeBook` だけを読む）。
 
 - `combo`：`{ name, style, members: [{ role, look, traits }], look, stars }`（2人の見た目からコンビの見た目を決める。Q-11）
 - `judges`：12人ぶん `{ key, likeStyle, dislikeStyle（null あり）, likeAbility, bond, revealed, finals: [{ year, score }] }`
 - `panel`：今年の審査員7人の key（発表の前は null。T-413）
+- `yearStart`：その年のはじめの `{ abilities, chaos, popularity }`（view の能力の `delta` の元）。`commit` と `continue`（年のはじめ）で作り直す
+- `history`：年ごとの要約（7.1節の `history`）。年末と引退で1行ずつ足す
+- `policy`：今年の方針 `{ key, judge }`（`judge` は先輩と飲み歩くだけ。年のはじめは null）
+- `contest`：今年の大会 `{ status, round, reach }`。`status` は `pending`（エントリー前）／`entered`／`out`（敗退。`reach` に敗退したラウンドの key）／`qualified`（3回戦を通過）／`barred`（活動自粛で出られない）／`none`（王者の年）
+- `champion`：優勝したあとの王者の年か（立てるのは T-414。立っていると、その年は大会に出ず、8〜12月は王者の仕事の表。Q-07）
+- `rest`：活動自粛の残りの月（年をまたいで持ち越す）
+- `cursor`：年表の続きの位置 `{ month, step, kind }`、`timeline`：今年の年表の行（7.3節）、`stop`：年表が止まった理由 `{ reason }`、`fork`：分かれ道 `{ key, judge, month }`、`incident`：事件の中身、`forks`・`incidents`：今年の分かれ道の数と事件の重さ
+- `yearEnd`・`end`・`finished`：年末のまとめ（仮）、終わり方 `{ reason, year, month }`（仮）、結果を閉じたか（T-415 で作り直す）
 
 ### create の options
 
@@ -114,10 +130,17 @@ Dopa.engine.resultOf(state) -> result | null
 決めておくこと（埋めるタスク）：
 
 - 年表の進め方（T-412）：`policy` を受けたら、エンジンは止まるところ（分かれ道・事件・予選での敗退・10月の終わり）まで月を進め、その間の行をイベントで返す。止まるところでだけ phase が変わる。「伝説の一日」などの大当たりは止めずに、行に印を付ける（UI が短い札を出して自動で進む）
-- 大会に出ない年（活動自粛で出られない、優勝のあとに続けた王者の年）の流れ（T-412・T-414）
+  - **決めたこと（T-412）**：1年は12か月。予選のある年は、1〜7月が活動（7月の活動の行のあとにエントリーの行）、8〜10月が1〜3回戦（年表の行。ボーダー 30・40・50。活動はしない）。分かれ道は活動の月のはじめに抽選し、出たらその月は分かれ道の行になる（その月の活動の行はない）。事件は月の中身のあとに抽選する（休みの月はない）
+  - 止まるところと phase：分かれ道 → `fork`（`choose` で続きが流れる）、事件 → `incident`（`next` で続き。引退なら `ending` へ）、予選での敗退 → `timeline`（`stop.reason` が `miss`）、3回戦の通過 → `timeline`（`qualified`）、大会に出ない年の12月の終わり → `timeline`（`yearDone`）。`timeline` の `next` は年末（`yearEnd`）へ（T-413 で、`qualified` の `next` を準々決勝へ変える）
+  - 予選で敗退したら、その年は年末へ（11〜12月の行は出さない。Q-06）
+- 大会に出ない年（T-412 で決めた）：
+  - 活動自粛（炎上）：休む3か月（その月の次から）が、今年の7〜12月に1か月でもかかれば、その年は出られない（Q-05）。出られなくなったときに「活動自粛で今年は出場できない」の行を出し、8〜12月のうち休みでない月は「大会のない月」の表で流して12月まで進む（Q-06）。休みは年をまたいで持ち越す
+  - 王者の年（Q-07）：ふつうの年と同じく方針を選び、分かれ道・事件（引退を含む）も起きる。7月に「王者は大会に出ない」の行、8〜12月は「王者の仕事」の表。`state.champion` を立てるのは T-414（審査員の発表を年末に出すのは T-413・T-414）
 - **2回押しの印（T-411 で決めた）**：取り返せない操作は、`actions(state)` の要素に `confirm: true` を付ける（`disband` など。T-415）。`view.actions` にもそのまま付く。UI は `confirm` の付いた操作を2回押し（`data-confirm`）にし、いちばん下に置かない。主ボタン（`data-primary`）にする操作は `view.actions` の `primary: true`（並びの最後の、`confirm` のない操作）
 - **gacha（T-411）**：`create` の直後は `roll` だけ（ボタンの文字「結成する」）。1回以上引いたら `roll`（「引き直す」）と `commit`（「この2人でいく」。1回押しの主ボタン。Q-12）。`roll` は何度でも出せる。`commit` で `phase: 'year'`、`year: 1` に入る
-- **year（T-411 の時点）**：T-412 までは `year` で止まる（`actions` は空。終わったわけではない）。T-412 で `policy` が入る
+- **year（T-412）**：`actions` は方針の操作。先輩と飲み歩く以外の4つは1つずつ `{ type: 'policy', key }`、先輩と飲み歩くは審査員12人ぶん `{ type: 'policy', key: 'drink', judge }`（config の審査員の順）で、全部で16。どれも `apply` にそのまま渡せる。`view.actions` の policy には `primary` を付けない（札と審査員を選ぶのは UI の選びかけの状態で、選んだあとの決めるボタンを UI が主ボタンにする。文字は `view.yearPlan.decideLabel`「この方針でいく」）。先輩と飲み歩くの操作には `judgeDisplay` を足す
+- **timeline・incident・ending（T-412）**：`next` だけ（主ボタン）。**fork**：選択肢ごとに `{ type: 'choose', index }`（並びの最後が主ボタン。分かれ道の最後の選択肢は、いちばん安全なもの）。**yearEnd（仮）**：1〜9年目は `continue`（「次の年へ」）、10年目は `next`（「その後の人生へ」）。`disband` は T-415。**result（仮）**：`finish`（1回だけ。閉じたら `actions` は空）
+- `checkpoint`（T-412）：`year`（年のはじめ）と `fork`（分かれ道）で true
 - 「続きから」で保存してよい区切り（年のはじめ、分かれ道、大会のラウンドの区切り。企画書12節）を `view.checkpoint` で示す（T-415）
 - ライバルの組の扱い：決勝・最終決戦で相手の組の点は、自分と**同じ式**で、エンジンが出す（UI は止まり方の演出だけ。T-414）
 
@@ -135,6 +158,8 @@ Dopa.engine.resultOf(state) -> result | null
 { type: 'continue' } / { type: 'disband' }     // 年末：続ける／解散する
 { type: 'finish' }                             // 結果を閉じる
 ```
+
+- T-412：`apply` は、`actions(state)` の1つと type・`key`・`judge`・`index` がそろう操作だけを受け付ける（`confirm`・`label`・`primary` は読まない）。方針の形が違うときの `reason`：知らない方針「知らない方針です」、先輩と飲み歩くで審査員がない・知らない審査員「先輩と飲み歩くは、会に顔を出す審査員を1人選んでください」、ほかの方針に審査員を添えた「審査員を選ぶのは「先輩と飲み歩く」だけです」。分かれ道にない選択肢は「その選択肢はありません」
 
 key の名前（T-411 で config に決めた。`config.js` の表の並び順）：
 
@@ -184,6 +209,23 @@ T-411 で決めたイベント：
 | `yearStarted` | `commit`（のちに年のはじめごと） | `year`、`yearLabel`（「1年目」） |
 | `rejected` | 出せない操作 | `reason`（短い日本語の文）、`action`（出された操作の `type`） |
 
+T-412 で決めたイベント（起きた順に並ぶ。年表の行は1行ごとに `timelineRow`）：
+
+| type | いつ | 中身 |
+| --- | --- | --- |
+| `policyChosen` | `policy` | `key`、`label`、`judge`・`judgeDisplay`（先輩と飲み歩くだけ。ほかは null） |
+| `timelineRow` | 年表の行が1つ増えた（月の出来事・予選・エントリー・休み・分かれ道・選んだ結果・事件） | `row`（7.3節の行そのもの） |
+| `prefsRevealed` | 縁が30をまたいで、その審査員の好みが分かった | `judge`、`judgeDisplay`、`text`（「権田 鉄心（重鎮）の好みが分かった」） |
+| `traitGained`・`traitLost` | 持ち味が付いた・外れた（大当たり・炎上・分かれ道。Q-08） | `member`（0か1）、`key`、`label`、`color`、`text` |
+| `styleChanged` | 分かれ道の芸風の抽選で芸風が変わった（Q-10） | `from`、`to`、`label`、`text` |
+| `forkOpened` | 分かれ道が出た（phase `fork`） | `fork`（7.4節の `view.fork` と同じ形） |
+| `forkChosen` | `choose` | `key`、`index`、`label`、`deltas`（選んだ結果の増減） |
+| `incident` | 事件が起きた（phase `incident`） | `incident`（7.4節の `view.incident` と同じ形） |
+| `timelineStopped` | 年表が止まった（phase `timeline`） | `reason`（`miss`／`qualified`／`yearDone`）、`label` |
+| `yearEnded` | `timeline` の `next`（年末へ） | `year`、`reach`、`reachLabel`、`bonds`（年末の縁の −5 の変化 `[{ judge, judgeDisplay, before, after, delta }]`） |
+| `yearStarted` | `continue`（次の年のはじめ） | `year`、`yearLabel` |
+| `ended` | 10年目の年末の `next`、引退の事件の `next`（仮。T-415 で作り直す） | `reason`（`full`／`retire`）、`label`、`year` |
+
 ## 7. view（画面が読む形）（骨組み）
 
 ### 7.1 上の段
@@ -206,16 +248,20 @@ T-411 で決めた名前（gacha と year のはじめの範囲。ほかの phas
 | 名前 | 中身 |
 | --- | --- |
 | `phase`・`version`・`title`・`tournament`・`mode`・`modeLabel` | 上のとおり（`modeLabel` は「通常」「接待」） |
-| `year`・`yearLabel`・`years`・`month` | 何年目（ガチャのあいだは 0）、「3年目」（ガチャのあいだは null）、全部の年数（10）、年表の途中の月（T-412 まで null） |
+| `year`・`yearLabel`・`years`・`month` | 何年目（ガチャのあいだは 0）、「3年目」（ガチャのあいだは null）、全部の年数（10）、年表の途中の月（phase が `timeline`・`fork`・`incident` のときだけ。ほかは null） |
 | `combo` | 引く前は null。`{ name, style: { key, label, feature }, stars, look: { key, label, effect }, members: [{ index, role, roleLabel, look, lookLabel, traits: [{ key, label, color, colorLabel, effect }] }], traitCount }` |
 | `abilities` | 引く前は null。`[{ key, label, value, rank, delta }]`（config の順。`delta` はその年のはじめからの増減。ガチャのあいだは 0） |
-| `gauges` | 引く前は null。`{ chaos: { label, value, band, bandLabel, incidentRate, incidentText, dangerNear, dangerText }, popularity: { label, value }, look: { key, label } }`。`incidentText` は毎月の事件の確率の％の文字列（「0.5%」「6%」「10.5%」。接待は半分）。`dangerNear` は破天荒が `config.gauges.chaos.warnAt`（70）以上で80未満のとき true、`dangerText` は「危険水域が近い」（そうでなければ null） |
+| `gauges` | 引く前は null。`{ chaos: { label, value, band, bandLabel, incidentRate, incidentText, dangerNear, dangerText }, popularity: { label, value }, look: { key, label } }`。`incidentText` は毎月の事件の確率の％の文字列（D-006 (1)：1%未満は小数2桁、1%以上は小数1桁、末尾の0は付けない。「0.25%」「0.5%」「6%」「10.5%」。接待は半分。丸めは四捨五入で、ちょうど半分は上へ（8.25%→「8.3%」、10.05%→「10.1%」。浮動小数のずれは `config.percent.guardDigits` の桁で整数にそろえて消す。D-007 (3)））。T-412 から、`incidentRate` には持ち味（綱渡り上手は半分、火種持ちは帯の確率が低くても下限）と、年表の途中（`timeline`・`fork`・`incident`）なら今年の方針（地下ライブで尖る・先輩と飲み歩くは上がる）の効きが入る。`dangerNear` は破天荒が `config.gauges.chaos.warnAt`（70）以上で80未満のとき true、`dangerText` は「危険水域が近い」（そうでなければ null） |
 | `judges` | 12人 `[{ key, name, title, display, bond, panel, panelLabel }]`。`panel` は `'before'`（発表前）／`'in'`（今年の審査員）／`'out'` |
-| `actions` | `actions(state)` の操作に `label`（ボタンの文字）と `primary`（主ボタン）を足したもの。2回押しは `confirm: true` |
-| `checkpoint` | T-411 では `year` のはじめだけ true（ほかの区切りは T-412〜T-415） |
+| `actions` | `actions(state)` の操作に `label`（ボタンの文字）と `primary`（主ボタン）を足したもの。2回押しは `confirm: true`。year の policy は `primary` が付かず、先輩と飲み歩くには `judgeDisplay` が付く（4節） |
+| `checkpoint` | `year`（年のはじめ）と `fork`（分かれ道）で true（大会のラウンドの区切りは T-413・T-414） |
 | `gacha` | phase が `gacha` のときだけ。`{ rolls, reels }`。`reels` は引く前は null、引いたあとは `{ style: { index, items }, upper: { index, items }, lower: { index, items } }`（`items` はリールに並べる文字の配列、`index` は止まる位置） |
-| `yearPlan` | phase が `year` のときだけ（`year` は年の数に使うので、方針の札はこの名前）。T-411 では `{ policies: [{ key, label, growsText, gaugeText, costText, needsJudge }] }`。見込み・去年の結果・危険水域の知らせは T-412 |
-| `history` | T-411 では空の配列（T-412） |
+| `yearPlan` | phase が `year` のときだけ（`year` は年の数に使うので、方針の札はこの名前）。`{ policies: [{ key, label, growsText, gaugeText, costText, needsJudge }], decideLabel, outlook, contestText, lastYear, warning }`。`decideLabel`：決めるボタンの文字「この方針でいく」。`outlook`：今の能力のままで3回戦まで通る見込み `{ key: 'high'/'even'/'hard', label: '高い'/'五分'/'厳しい', text: '3回戦まで通る見込み：高い' }`（Q-18。方針ごとには出さない。王者の年は null）。`contestText`：王者の年は「今年は大会に出ない」、ほかは null。`lastYear`：去年の `history` の1行（1年目は null）。`warning`：破天荒が70〜79で `{ level: 'near', text }`（「危険水域が近い。破天荒が80以上になると、引退の事件が起きうる」。80 は `config.gauges.chaos.retireFrom`。D-007 (3)）、80以上で `{ level: 'danger', text }`、ほかは null |
+| `history` | 年ごとの要約の配列（年末と引退で1行ずつ足す。Q-20：「これまでの年表」で読み返す）。1行は `{ year, yearLabel, policy, policyLabel, judge, judgeDisplay, reach, reachLabel, forks, incidents, highlights }`。`reach` は `r1`・`r2`・`r3`（その回戦で敗退）／`qualified`（3回戦を通過。T-413 で準々決勝から先に広げる）／`barred`（活動自粛で出場できず）／`champion`（王者の年）／`retired`（事件で引退）。`incidents` はその年の事件の重さの key、`highlights` は大当たり・事件・芸風の変化・持ち味を得たことの短い文 |
+| `timeline` | phase が `timeline`・`fork`・`incident` のときだけ。`{ year, yearLabel, policy: { key, label, judge, judgeDisplay }, rows, stop }`。`rows` は今年の行（7.3節）、`stop` は phase が `timeline` のときだけ `{ reason, label }`（`miss`「予選で敗退」／`qualified`「3回戦を通過」／`yearDone`「1年が終わった」） |
+| `fork`・`incident` | その phase のときだけ（7.4節） |
+| `yearEnd` | phase が `yearEnd` のときだけ（仮。T-413〜T-415 で足す）。`{ year, yearLabel, reach, reachLabel, bonds, last }`。`bonds` は年末の縁の −5 の変化、`last` は10年目か |
+| `ending` | phase が `ending`・`result` のときだけ（仮。T-415 で作り直す）。`{ reason, reasonLabel, year, provisional: true }`（`full`「10年の満了」／`retire`「事件で引退」） |
 
 ### 7.2 審査員の補足（judgeCard）
 
@@ -235,7 +281,7 @@ judgeCard の名前（T-411 で決めた。`judgeBook` は config の審査員�
 | `key`・`name`・`kana`・`title`・`display`・`about` | 企画書7節の表のまま。`display` は「権田 鉄心（重鎮）」 |
 | `stance` | `{ key, label, note }`（品格／ふつう／型破り。`note` は「破天荒が高いと減点」など） |
 | `scoring` | `{ keys, label }`（`label` は「辛め・ばらつき大」のように「・」でつないだ文字） |
-| `prefsKnown` | 好みが明かされているか：縁が `config.judgePrefs.revealBond`（30）以上／その人が審査員の年に決勝に出た（`state.judges[i].revealed`。T-414 で立てる）／結成したコンビ（2人のどちらか）が持ち味「場を読む」を持つ。ガチャの途中と `judgeBook(null)` では false |
+| `prefsKnown` | 好みが明かされているか：明かした印 `state.judges[i].revealed` が立っている（縁が `config.judgePrefs.revealBond`（30）以上になったときに立てる（T-412）。その人が審査員の年に決勝に出たときも立てる（T-414））／縁が今 30 以上／結成したコンビ（2人のどちらか）が持ち味「場を読む」を持つ。**印は一度立てたら下ろさないので、あとで縁が30を割っても「？」に戻らない**（D-007 (2)）。ガチャの途中と `judgeBook(null)` では false |
 | `likeStyle`・`dislikeStyle`・`likeAbility` | `{ known, key, label }`。分からなければ `{ known: false, key: null, label: '？' }`。苦手な芸風がない人は、分かったら `{ known: true, key: null, label: 'なし' }` |
 | `hint` | 分かっていないときの「縁が30以上になる／その人が審査員の年に決勝に出る／持ち味「場を読む」で分かる」。分かっていれば null |
 | `bond`・`bondMax` | 縁（0〜100）と上限（100） |
@@ -254,15 +300,31 @@ judgeCard の名前（T-411 で決めた。`judgeBook` は config の審査員�
 - **文の中の審査員は、部品で渡す**：`[{ text: '先輩の' }, { judge: 'gonda', text: '権田 鉄心（重鎮）' }, { text: 'に飲みに誘われた' }]` の形。UI は `judge` のある部品を押せる名前にするだけで、文を切り分けない
 - 止まった行か（分かれ道・事件・敗退）、大当たりの印
 
+行の名前（T-412 で決めた。`view.timeline.rows` と `timelineRow` の `row`）：
+
+| 名前 | 中身 |
+| --- | --- |
+| `index`・`year`・`month`・`monthLabel` | その年の何行目か（0から）、何年目、月（1〜12）、「4月」 |
+| `kind`・`kindLabel` | 種類：`activity`「活動」（方針の月の出来事）／`entry`「エントリー」（7月のエントリー、活動自粛で出られない、王者は出ない）／`qualifier`「予選」（1〜3回戦）／`fork`「分かれ道」／`choice`「選んだ」（分かれ道で選んだ結果）／`incident`「事件」／`rest`「活動自粛」（休みの月）／`champion`「王者の仕事」／`offseason`「大会のない月」 |
+| `key`・`name` | 出来事の key と名前（月の出来事の段「劇場の顔に」、予選は「1回戦」、事件は重さ「炎上・活動自粛」、選んだ結果は選択肢「攻める」） |
+| `text` | 文の部品の配列（いつもある。審査員は `{ judge, text }`。分かれ道と事件は文、ほかは名前1つ） |
+| `deltas` | 増減 `[{ key, label, delta, text }]`。`key` は能力の key・`chaos`（破天荒）・`popularity`（人気）・`bond`（1人の審査員との縁。`judge`・`judgeDisplay` が付く。`label` は「縁」、分かれ道では「その人との縁」）・`bondAll`（「縁（全員）」。いちばん大きく下がった人の増減）。`text` は「+4」「−10」。上限・下限で切ったあとの実際の増減で、0 は載せない |
+| `traits` | その行で付いた・外れた持ち味 `[{ member, key, label, color, change: 'gain'/'lose', text }]` |
+| `reveals` | その行で好みが分かった審査員 `[{ judge, judgeDisplay, text }]` |
+| `style` | 芸風が変わった（Q-10）`{ from, fromLabel, to, toLabel, text }`。ほかは null |
+| `qualifier` | 予選の行だけ `{ round, roundLabel, score, border, diff, passed, resultLabel, shortText, perform: { key, label, delta } }`。`diff` は点数 − ボーダー、`resultLabel` は「通過」／「敗退」、`shortText` は敗退「あと6点」・通過「9点上」、`perform` は出来のリールの役。ほかは null |
+| `stop` | 止まった行か（分かれ道・事件・予選の敗退） |
+| `jackpot` | 大当たり（月の出来事のいちばん上の段。止めない） |
+
 ### 7.4 phase ごとの中身（埋めるタスク）
 
 | 中身 | 要点 | タスク |
 | --- | --- | --- |
 | `gacha` | リール3本の結果、素質の星、引いた回数（T-411 で埋めた。名前は 7.1節の表） | T-411 |
-| `year` | 方針5つの札（企画書5節の表の文）、1〜3回戦の見込み、去年の結果、危険水域の知らせ | T-412 |
-| `timeline` | その年の行（7.3節）、止まった理由、次に進む先 | T-412 |
-| `fork` | 文（部品の形）、2〜3の選択肢と、それぞれの増減の目安 | T-412 |
-| `incident` | 重さ、文、増減、休む月、大会に出られるか | T-412 |
+| `year` | 方針5つの札（企画書5節の表の文）、1〜3回戦の見込み、去年の結果、危険水域の知らせ（T-412 で埋めた。名前は 7.1節の `yearPlan`） | T-412 |
+| `timeline` | その年の行（7.3節）、止まった理由、次に進む先（T-412 で埋めた。名前は 7.1節の `timeline`。次に進む先はボタンの文字 `view.actions[0].label`） | T-412 |
+| `fork` | 文（部品の形）、2〜3の選択肢と、それぞれの増減の目安（T-412 で埋めた。下の表） | T-412 |
+| `incident` | 重さ、文、増減、休む月、大会に出られるか（T-412 で埋めた。下の表） | T-412 |
 | `stage` | ラウンド（準々決勝・準決勝・敗者復活戦）、披露の前の見込み、披露のあとの点・ボーダーか順位・差・通過か。準決勝の順位表、敗者復活の投票、今年の審査員の発表 | T-413 |
 | `lineup` | 10組の一覧（前評判、コンビ名、芸風、結成何年目、決勝何回目、二つ名、自分の印）、今年の審査員7人（好み、縁）、ネタ2本の説明 | T-414 |
 | `final` | 出番順の10組（披露したか、7人の点、合計、順位）、暫定の上位3組、自分の点（7人）、「あと◯点」 | T-414 |
@@ -270,6 +332,10 @@ judgeCard の名前（T-411 で決めた。`judgeBook` は config の審査員�
 | `yearEnd` | 自分の到達、ライバルのニュース、縁の変化、続ける／解散（王者の年の知らせ、10年目はエンディングへ） | T-413・T-414・T-415 |
 | `ending` | エンディングの題名、その後の人生の3〜4行、10年の年表の要約 | T-415 |
 | `result` | 実績（何年目で優勝、なければ最高の到達、決勝の回数、終わり方、称号）、コピーの文面（URL・ハッシュタグなし）、新しく解放した芸風、新しく見たエンディング・持ち味 | T-415 |
+
+`view.fork`（T-412）：`{ key, month, monthLabel, text, judge, judgeDisplay, options: [{ index, label, effects, note }] }`。`text` は文の部品（審査員が出るものは `{ judge, text: '権田 鉄心（重鎮）' }` を含む）、`judge` はその分かれ道の審査員（いなければ null）。`effects` は増減の目安 `[{ key, label, delta, text }]`（7.3節の `deltas` と同じ形。持ち味の倍率を掛けた値で、上限・下限で切る前。縁は `label`「その人との縁」と `judge`・`judgeDisplay`）、`note` は1行の目安の文（「人気 +8、破天荒 +12」「芸風が変わる抽選」「持ち味「一番手でも平気」が付く」「変化なし」）。選択肢の並びは `actions` の `choose` の `index` と同じ。
+
+`view.incident`（T-412）：`{ key, label, month, monthLabel, text, deltas, traits, rateText, rest, contest, retire }`。`key` は `small`（小さなボヤ）／`flame`（炎上・活動自粛）／`retire`（引退）、`text` は文の部品（中身はぼかす。企画書13節）、`deltas`・`traits` は7.3節と同じ形、`rateText` はその月の事件の確率（％の文字列）、`rest` は炎上のとき `{ months: [5, 6, 7], text: '5月・6月・7月は休む' }`（ほかは null）、`contest` は `{ barred, text }`（`text`：「今年の大会には出られない」／「今年の大会には出られる」／「今年の大会は終わっている」。引退と王者の年は null）、`retire` は引退か（`next` の文字が「その後の人生へ」になる）。
 
 ## 8. 保存（骨組み。T-415 で埋める）
 

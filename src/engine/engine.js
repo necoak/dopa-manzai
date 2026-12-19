@@ -4,13 +4,14 @@
 // apply は渡された state を書き換えず、新しい state とイベントを返す。
 //
 // T-411 で作ったのは、結成ガチャ（gacha：roll を何度でも → commit）と、1年目の year に入るところまで。
-// year から先（方針・年表・分かれ道・事件・大会・年末・エンディング・結果）は T-412〜T-415 で足す。
-// T-412 までは year で止まる（actions は空。view.year には方針5つの札の文だけを入れる）。
+// T-412 で1年の流れ（方針・年表・分かれ道・事件・縁・年末（仮）・終わり（仮））を足した。中身は career.js（Dopa.career）。
+// 大会の準々決勝から先（T-413・T-414）、年末・エンディング・結果・保存（T-415）はそのタスクで足す。
 //
 // 乱数の流れ（docs/api.md 3節。流れを分けたので、1つの流れで引く回数が変わっても、ほかの流れの結果は変わらない）：
 //   'judges'（create で1回）：審査員12人を config の順に（好きな芸風 int → 苦手な芸風があるか chance → あれば苦手な芸風 int → 好きな能力 int）
 //   'gacha' （roll のたびに続きから）：芸風 int → 2人を順に（見た目 weighted → 持ち味の個数 weighted → 持ち味ごとに（色 weighted → 持ち味 weighted））
 //             → 能力6つを config の順に揺れ between → 破天荒 between → 上の語 int → 下の語 int
+//   'year'  （年ごと。policy で作り、止まっても続きから）：引く順は career.js の冒頭と docs/api.md 3節
 
 (function (global) {
   const Dopa = (global.Dopa = global.Dopa || {});
@@ -52,7 +53,7 @@
         dislikeStyle,
         likeAbility,
         bond: config.gauges.bond.start,
-        revealed: false, // 審査員の年に決勝に出たら true（T-414）
+        revealed: false, // 好みを明かした印。縁が30以上になったら true（T-412・D-007）、審査員の年に決勝に出たら true（T-414）。一度立てたら下ろさない
         finals: [], // 決勝で自分に付けた点の記録 [{ year, score }]（T-414）
       };
     });
@@ -74,11 +75,26 @@
       abilities: null,
       chaos: null,
       popularity: null,
-      yearStart: null, // その年のはじめの能力とゲージ（view の delta の元）
+      yearStart: null, // その年のはじめの能力とゲージ（view の delta の元）。年のはじめに作り直す
       year: 0,
       judges: drawJudges(seed),
       panel: null, // 今年の審査員7人の key（発表の前は null。T-413）
-      history: [], // 年ごとの1行の要約（T-412）
+      history: [], // 年ごとの1行の要約（T-412。Q-20）
+      // ---- 1年の流れ（T-412。docs/api.md 3節） ----
+      policy: null, // 今年の方針 { key, judge }（年のはじめは null）
+      cursor: null, // 年表の続きの位置 { month, step, kind }
+      contest: null, // 今年の大会 { status, round, reach }。status：pending（エントリー前）／entered／out（敗退）／qualified（3回戦を通過）／barred（活動自粛で出られない）／none（王者の年）
+      champion: false, // 優勝したあとの王者の年か（立てるのは T-414）
+      rest: 0, // 活動自粛の残りの月（年をまたぐ）
+      forks: 0, // 今年の分かれ道の数
+      incidents: [], // 今年の事件の重さ
+      timeline: [], // 今年の年表の行（docs/api.md 7.3節）
+      stop: null, // 年表が止まった理由 { reason }
+      fork: null, // 分かれ道 { key, judge, month }
+      incident: null, // 事件の中身
+      yearEnd: null, // 年末のまとめ（仮）
+      end: null, // 終わり方 { reason, year, month }（T-415 で作り直す）
+      finished: false, // 結果を閉じたか
     };
   };
 
@@ -93,9 +109,30 @@
       if (!state.combo) return [{ type: 'roll' }];
       return [{ type: 'roll' }, { type: 'commit' }];
     }
-    // year から先は T-412〜T-415 で足す
-    return [];
+    return Dopa.career.actions(state);
   };
+
+  // 出された操作が actions(state) の1つと同じか（type と、key・judge・index。confirm・label・primary は読まない）
+  const ACTION_FIELDS = ['key', 'judge', 'index'];
+  function sameAction(allowed, action) {
+    if (allowed.type !== action.type) return false;
+    for (const f of ACTION_FIELDS) {
+      const want = allowed[f] === undefined ? null : allowed[f];
+      const got = action[f] === undefined ? null : action[f];
+      if (want !== got) return false;
+    }
+    return true;
+  }
+
+  // 方針の操作の形が違うときの理由（docs/api.md 5節）
+  function policyProblem(action) {
+    const config = C();
+    const p = config.policies.find((x) => x.key === action.key);
+    if (!p) return '知らない方針です';
+    if (p.needsJudge && !R().isJudge(action.judge)) return '先輩と飲み歩くは、会に顔を出す審査員を1人選んでください';
+    if (!p.needsJudge && action.judge !== undefined && action.judge !== null) return '審査員を選ぶのは「先輩と飲み歩く」だけです';
+    return null;
+  }
 
   function reject(state, action, reason) {
     return { state, events: [{ type: 'rejected', reason, action: action && typeof action === 'object' ? String(action.type) : String(action) }] };
@@ -178,12 +215,23 @@
   engine.apply = function (input, action) {
     if (!input || typeof input !== 'object') return reject(input, action, '状態がありません');
     if (!action || typeof action !== 'object' || typeof action.type !== 'string') return reject(input, action, '操作の形が正しくありません');
-    const allowed = engine.actions(input).some((a) => a.type === action.type);
-    if (!allowed) return reject(input, action, 'いまは出せない操作です');
+    const list = engine.actions(input);
+    if (!list.some((a) => a.type === action.type)) return reject(input, action, 'いまは出せない操作です');
+    if (action.type === 'policy') {
+      const problem = policyProblem(action);
+      if (problem) return reject(input, action, problem);
+    }
+    if (!list.some((a) => sameAction(a, action))) return reject(input, action, action.type === 'choose' ? 'その選択肢はありません' : 'いまは出せない操作です');
     const state = U().clone(input);
     const events = [];
+    const K = Dopa.career;
     if (action.type === 'roll') roll(state, events);
     else if (action.type === 'commit') commit(state, events);
+    else if (action.type === 'policy') K.policy(state, action, events);
+    else if (action.type === 'choose') K.choose(state, action, events);
+    else if (action.type === 'next') K.next(state, events);
+    else if (action.type === 'continue') K.continueYear(state, events);
+    else if (action.type === 'finish') K.finish(state, events);
     else return reject(input, action, 'いまは出せない操作です');
     return { state, events };
   };
@@ -233,7 +281,9 @@
     const config = C();
     const chaos = U().show(state.chaos);
     const band = R().chaosBand(chaos);
-    const rate = R().incidentRate(chaos, state.mode);
+    // 毎月の事件の確率：持ち味（綱渡り上手・火種持ち）と、年表の途中なら今年の方針の効きを入れる
+    const inYear = state.policy && ['timeline', 'fork', 'incident'].indexOf(state.phase) >= 0;
+    const rate = R().incidentRate(chaos, state.mode, { traits: R().comboTraits(state.combo), policy: inYear ? state.policy.key : null });
     const near = R().dangerNear(chaos);
     const look = state.combo ? R().lookOf(state.combo.look) : null;
     return {
@@ -268,14 +318,21 @@
   function actionLabel(state, a) {
     const t = C().text.actions;
     if (a.type === 'roll') return state.gacha.rolls > 0 ? t.roll : t.rollFirst;
-    return t[a.type] || a.type;
+    if (a.type === 'commit') return t.commit;
+    return Dopa.career.actionLabel(state, a);
   }
 
   // view の actions：actions(state) と同じ操作に、ボタンの文字（label）と主ボタンの印（primary）を付けたもの。
-  // 2回押しの印（confirm）は actions(state) が付けたものをそのまま渡す
+  // 2回押しの印（confirm）は actions(state) が付けたものをそのまま渡す。
+  // year の policy は札（と審査員）を選ぶ操作なので primary を付けない（選んだあとの「この方針でいく」を UI が主ボタンにする。
+  // ボタンの文字は view.yearPlan.decideLabel）。先輩と飲み歩くの操作には審査員の表示名 judgeDisplay を足す
   function actionsView(state) {
     const list = engine.actions(state);
-    return list.map((a, i) => Object.assign({}, a, { label: actionLabel(state, a), primary: i === list.length - 1 && !a.confirm }));
+    return list.map((a, i) => {
+      const extra = { label: actionLabel(state, a), primary: a.type !== 'policy' && i === list.length - 1 && !a.confirm };
+      if (a.type === 'policy' && a.judge) extra.judgeDisplay = R().judgeDisplay(a.judge);
+      return Object.assign({}, a, extra);
+    });
   }
 
   function gachaView(state) {
@@ -294,12 +351,15 @@
     };
   }
 
-  // 年のはじめ（T-412 で見込み・去年の結果・危険水域の知らせを足す）
+  // 年のはじめ：方針5つの札、見込み（Q-18）、去年の結果、危険水域の知らせ
   function yearView(state) {
     if (state.phase !== 'year') return null;
-    return {
-      policies: C().policies.map((p) => ({ key: p.key, label: p.label, growsText: p.growsText, gaugeText: p.gaugeText, costText: p.costText, needsJudge: !!p.needsJudge })),
-    };
+    return Object.assign(
+      {
+        policies: C().policies.map((p) => ({ key: p.key, label: p.label, growsText: p.growsText, gaugeText: p.gaugeText, costText: p.costText, needsJudge: !!p.needsJudge })),
+      },
+      Dopa.career.yearPlanExtra(state),
+    );
   }
 
   engine.view = function (state) {
@@ -315,15 +375,20 @@
       year: state.year,
       yearLabel: yearLabel(state.year),
       years: config.years,
-      month: null, // 年表の途中の月（T-412）
+      month: Dopa.career.month(state), // 年表の途中の月（timeline・fork・incident のときだけ）
       combo: comboView(state),
       abilities: abilitiesView(state),
       gauges: gaugesView(state),
       judges: judgesView(state),
       actions: actionsView(state),
-      checkpoint: state.phase === 'year', // 続きから保存してよい区切り（企画書12節。ほかの区切りは T-412〜T-415）
+      checkpoint: state.phase === 'year' || state.phase === 'fork', // 続きから保存してよい区切り（企画書12節：年のはじめ・分かれ道。大会の区切りは T-413・T-414）
       gacha: gachaView(state),
       yearPlan: yearView(state),
+      timeline: Dopa.career.timelineView(state),
+      fork: Dopa.career.forkView(state),
+      incident: Dopa.career.incidentView(state),
+      yearEnd: Dopa.career.yearEndView(state),
+      ending: Dopa.career.endingView(state),
       history: U().clone(state.history),
     };
   };
@@ -335,7 +400,8 @@
   function prefsKnown(state, judge) {
     if (!state) return false;
     const p = C().judgePrefs;
-    if (judge.bond >= p.revealBond || judge.revealed) return true;
+    // 明かした印（縁が30以上になった／審査員の年に決勝に出た）は一度立てたら下ろさない（D-007 (2)）
+    if (judge.revealed || judge.bond >= p.revealBond) return true;
     // 持ち味「場を読む」（結成したあとのコンビの持ち味だけ。ガチャの途中の引きでは明かさない）
     if (state.phase !== 'gacha' && state.combo) return state.combo.members.some((m) => m.traits.indexOf(p.revealTrait) >= 0);
     return false;

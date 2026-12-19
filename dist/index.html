@@ -34,6 +34,8 @@
 
 
 
+
+
 (function (global) {
 const Dopa = (global.Dopa = global.Dopa || {});
 
@@ -329,10 +331,316 @@ const policies = [
 
 
 
+
+
 const modes = [
-{ key: 'normal', label: '通常', note: '当たりは控えめ', incidentMult: 1 },
-{ key: 'easy', label: '接待', note: '当たりやすい。事件の確率が半分', incidentMult: 0.5 },
+{ key: 'normal', label: '通常', note: '当たりは控えめ', incidentMult: 1, activityBoost: 1, performBoost: 1 },
+{ key: 'easy', label: '接待', note: '当たりやすい。事件の確率が半分', incidentMult: 0.5, activityBoost: 2, performBoost: 2 },
 ];
+
+
+
+
+
+
+const calendar = {
+months: 12,
+entryMonth: 7,
+championFrom: 8,
+};
+
+
+const qualifiers = {
+rounds: [
+{ key: 'r1', label: '1回戦', month: 8, border: 30 },
+{ key: 'r2', label: '2回戦', month: 9, border: 40 },
+{ key: 'r3', label: '3回戦', month: 10, border: 50 },
+],
+
+blockedFrom: 7,
+blockedTo: 12,
+};
+
+
+
+const performReel = {
+tiers: [
+{ key: 'flop', label: 'すべった', delta: -12, prob: 8 },
+{ key: 'meh', label: 'いまひとつ', delta: -5, prob: 20 },
+{ key: 'ok', label: 'まずまず', delta: 0, prob: 34 },
+{ key: 'good', label: 'ウケた', delta: 5, prob: 24 },
+{ key: 'great', label: '大ウケ', delta: 10, prob: 11 },
+{ key: 'roar', label: '爆笑', delta: 18, prob: 3 },
+],
+top: ['great', 'roar'],
+bottom: ['flop', 'meh'],
+flop: 'flop',
+
+
+bands: {
+model: { top: 0.6, bottom: 1 },
+fine: { top: 1, bottom: 1 },
+risky: { top: 1.4, bottom: 1.4 },
+danger: { top: 1.8, bottom: 1.8 },
+},
+
+boke: { center: 50, perPoint: 0.01, min: 0.6, max: 1.5 },
+
+structure: { center: 50, perPoint: 0.015, min: 0.3, max: 1.5 },
+
+};
+
+
+
+const outlook = {
+levels: [
+{ key: 'high', label: '高い', min: 0.6 },
+{ key: 'even', label: '五分', min: 0.3 },
+{ key: 'hard', label: '厳しい', min: 0 },
+],
+};
+
+
+const traitEffects = {
+tightrope: { incidentMult: 0.5 },
+tinder: { incidentFloor: 0.004 },
+night_post: { monthlyChaos: 2 },
+beloved: { bondMult: 1.5 },
+word_demon: { growMult: { boke: 1.5 } },
+flash: { growMult: { tsukkomi: 1.5 } },
+soft_tough: { tvPopularityMult: 2 },
+too_pretty: { popularityMult: 1.5 },
+goodwill: { keepTop: true },
+silhouette: { prelimFlopMult: 0 },
+niche: { prelimPower: 3 },
+own_style: { style: 'system', topMult: 1.5 },
+short_breath: { decemberTopMult: 0.6 },
+};
+
+const lookEffects = {
+flashy: { popularityMult: 1.2 },
+striking: { prelimBottomMult: 0.7 },
+};
+
+
+
+
+const traitGain = {
+jackpotChance: 0.5,
+colorWeights: { blue: 70, red: 30 },
+};
+
+
+const netaAbilities = ['boke', 'tsukkomi', 'structure', 'acting', 'presence'];
+
+
+
+
+
+
+const policyEffects = {
+theater: {},
+writing: { qualStep: 1 },
+tv: { tvWork: true, modelNoneMult: 0.5 },
+underground: { incidentMult: 1.5 },
+drink: { incidentMult: 1.3 },
+};
+
+
+
+
+
+
+
+const activities = {
+theater: [
+{ key: 'none', label: '出番なし', prob: 10 },
+{ key: 'usual', label: 'いつもの出番', prob: 45, grow: [{ pool: 'grows', count: 1, range: [3, 5] }] },
+{ key: 'good', label: '手応えあり', prob: 28, grow: [{ pool: 'grows', count: 2, range: [4, 6] }] },
+{ key: 'face', label: '劇場の顔に', prob: 12, grow: [{ pool: 'grows', count: 3, range: [5, 8] }], bond: { who: 'theater', range: [5, 5] }, boost: true },
+{ key: 'legend', label: '伝説の一日', prob: 5, grow: [{ pool: 'grows', count: 3, range: [10, 14] }], trait: true, jackpot: true, boost: true },
+],
+writing: [
+{ key: 'stuck', label: '一行も書けない', prob: 10, popularity: [-2, -1] },
+{ key: 'draft', label: '一本書き上げた', prob: 45, grow: [{ pool: 'grows', count: 1, range: [3, 5] }], popularity: [-1, -1] },
+{ key: 'good', label: '手応えのある新ネタ', prob: 28, grow: [{ pool: 'grows', count: 2, range: [4, 6] }], chaos: [-2, -1], popularity: [-1, -1] },
+{ key: 'gem', label: '会心の新ネタ', prob: 12, grow: [{ pool: 'grows', count: 3, range: [5, 8] }], chaos: [-3, -2], popularity: [-1, -1], boost: true },
+{ key: 'legend', label: 'ネタが降りてきた夜', prob: 5, grow: [{ pool: 'grows', count: 3, range: [10, 14] }], chaos: [-3, -2], trait: true, jackpot: true, boost: true },
+],
+tv: [
+{ key: 'none', label: 'オーディション落ち', prob: 15 },
+{ key: 'small', label: 'ひな壇の端で一言', prob: 40, grow: [{ pool: 'grows', count: 1, range: [2, 4] }], popularity: [1, 3] },
+{ key: 'good', label: '爪あとを残した', prob: 28, grow: [{ pool: 'grows', count: 1, range: [3, 5] }, { pool: 'neta', count: 1, range: [1, 2] }], popularity: [3, 5], chaos: [-2, -1] },
+{ key: 'costar', label: '審査員と共演', prob: 12, grow: [{ pool: 'grows', count: 1, range: [4, 6] }], popularity: [4, 6], bond: { who: 'random', range: [4, 8] }, chaos: [-2, -1], boost: true },
+{ key: 'legend', label: '番組の伝説回', prob: 5, grow: [{ pool: 'grows', count: 1, range: [8, 12] }, { pool: 'neta', count: 2, range: [2, 4] }], popularity: [10, 14], bond: { who: 'random', range: [4, 8] }, trait: true, jackpot: true, boost: true },
+],
+underground: [
+{ key: 'empty', label: '客が3人', prob: 12, chaos: [1, 2] },
+{ key: 'usual', label: 'いつもの地下', prob: 40, grow: [{ pool: 'grows', count: 1, range: [4, 6] }], chaos: [2, 3] },
+{ key: 'hot', label: '客席が沸いた', prob: 28, grow: [{ pool: 'grows', count: 2, range: [5, 7] }], chaos: [3, 4], popularity: [1, 1] },
+{ key: 'wild', label: '噂になった夜', prob: 15, grow: [{ pool: 'grows', count: 3, range: [6, 9] }], chaos: [4, 6], popularity: [1, 2], boost: true },
+{ key: 'legend', label: '伝説の地下ライブ', prob: 5, grow: [{ pool: 'grows', count: 3, range: [12, 16] }], chaos: [6, 8], popularity: [2, 3], trait: true, jackpot: true, boost: true },
+],
+drink: [
+{ key: 'alone', label: '誰もつかまらない', prob: 12, chaos: [1, 1] },
+{ key: 'usual', label: '先輩の話を聞く夜', prob: 40, grow: [{ pool: 'grows', count: 1, range: [2, 4] }], bond: { who: 'chosen', range: [2, 4] }, chaos: [1, 2] },
+{ key: 'deep', label: '朝まで語り合った', prob: 28, grow: [{ pool: 'grows', count: 1, range: [3, 5] }], bond: { who: 'chosen', range: [8, 12] }, chaos: [2, 3] },
+{ key: 'big', label: '大物の席に呼ばれた', prob: 15, grow: [{ pool: 'grows', count: 1, range: [4, 6] }, { pool: 'neta', count: 1, range: [1, 2] }], bond: { who: 'chosen', range: [8, 12] }, popularity: [1, 2], chaos: [2, 3], boost: true },
+{ key: 'legend', label: '運命の一夜', prob: 5, grow: [{ pool: 'grows', count: 1, range: [8, 12] }], bond: { who: 'chosen', range: [12, 15] }, popularity: [2, 4], chaos: [3, 4], trait: true, jackpot: true, boost: true },
+],
+
+champion: [
+{ key: 'quiet', label: '取材が1本', prob: 15, popularity: [1, 2] },
+{ key: 'show', label: '特番に呼ばれた', prob: 40, grow: [{ pool: ['adlib'], count: 1, range: [1, 3] }], popularity: [3, 5] },
+{ key: 'costar', label: '審査員と共演', prob: 28, popularity: [3, 5], bond: { who: 'random', range: [4, 8] } },
+{ key: 'crown', label: '冠の企画が決まった', prob: 12, grow: [{ pool: ['adlib'], count: 1, range: [3, 5] }], popularity: [6, 9], bond: { who: 'random', range: [4, 8] }, boost: true },
+{ key: 'legend', label: '王者の伝説回', prob: 5, grow: [{ pool: ['adlib'], count: 1, range: [5, 8] }, { pool: 'neta', count: 1, range: [2, 3] }], popularity: [10, 14], trait: true, jackpot: true, boost: true },
+],
+
+offseason: [
+{ key: 'quiet', label: '静かな月', prob: 20, chaos: [-2, -1] },
+{ key: 'practice', label: '来年に向けて稽古', prob: 45, grow: [{ pool: 'grows', count: 1, range: [2, 4] }] },
+{ key: 'newneta', label: '来年のネタができた', prob: 22, grow: [{ pool: 'grows', count: 2, range: [3, 5] }] },
+{ key: 'comeback', label: '復帰の舞台で受けた', prob: 10, grow: [{ pool: 'grows', count: 1, range: [3, 5] }], popularity: [2, 4], boost: true },
+{ key: 'legend', label: '伝説の復帰ライブ', prob: 3, grow: [{ pool: 'grows', count: 3, range: [6, 9] }], popularity: [3, 5], trait: true, jackpot: true, boost: true },
+],
+};
+const championPolicyEffects = { tvWork: true };
+
+
+
+
+
+
+
+
+
+
+const forks = {
+monthlyChance: 0.15,
+maxPerYear: 2,
+list: [
+{
+key: 'live_edge',
+weight: 10,
+policyWeight: { tv: 3 },
+championWeight: 3,
+text: ['生放送で、ぎりぎりの発言を振られた'],
+options: [
+{ label: '攻める', effects: [{ type: 'popularity', value: 8 }, { type: 'chaos', value: 12 }] },
+{ label: 'かわす', effects: [{ type: 'ability', key: 'adlib', value: 3 }] },
+],
+},
+{
+key: 'all_night',
+weight: 10,
+policyWeight: { drink: 3 },
+judge: 'chosenOrRandom',
+text: ['審査員の', { judge: true }, 'に、朝まで飲みに誘われた'],
+options: [
+{ label: '行く', effects: [{ type: 'bond', value: 15 }, { type: 'chaos', value: 6 }] },
+{ label: '断る', effects: [{ type: 'ability', key: 'structure', value: 3 }] },
+],
+},
+{
+key: 'reply_post',
+weight: 10,
+policyWeight: { underground: 2 },
+text: ['深夜に、言い返したい書き込みを見つけた'],
+options: [
+{ label: '言い返す', effects: [{ type: 'popularity', value: 4 }, { type: 'chaos', value: 15 }] },
+{ label: '寝る', effects: [] },
+],
+},
+{
+key: 'cm_offer',
+weight: 6,
+policyWeight: { tv: 2 },
+championWeight: 2,
+text: ['企業のCMの話が来た。ただしネタの毒を抜く条件'],
+options: [
+{ label: '受ける', effects: [{ type: 'popularity', value: 10 }, { type: 'chaos', value: -15 }, { type: 'ability', key: 'boke', value: -3 }] },
+{ label: '断る', effects: [{ type: 'chaos', value: 3 }] },
+],
+},
+{
+key: 'change_dir',
+weight: 5,
+policyWeight: { writing: 2 },
+needsStyles: true,
+text: ['相方が「ネタの方向を変えたい」と言い出した'],
+options: [
+{ label: '乗る', effects: [{ type: 'style' }] },
+{ label: '今のまま', effects: [{ type: 'ability', key: 'structure', value: 4 }] },
+],
+},
+{
+key: 'critique',
+weight: 8,
+policyWeight: { theater: 2 },
+judge: 'random',
+text: ['楽屋で', { judge: true }, 'に、ネタのダメ出しをされた'],
+options: [
+{ label: '食い下がる', effects: [{ type: 'ability', key: 'presence', value: 3 }, { type: 'chaos', value: 6 }, { type: 'bond', value: -5 }] },
+{ label: '聞き流す', effects: [] },
+{ label: '素直に直す', effects: [{ type: 'ability', key: 'structure', value: 4 }, { type: 'bond', value: 5 }] },
+],
+},
+{
+key: 'first_slot',
+weight: 6,
+lacksTrait: 'leadoff',
+text: ['大きなライブで、一番手の出番を頼まれた'],
+options: [
+{ label: '受ける', effects: [{ type: 'ability', key: 'presence', value: 3 }, { type: 'traitAdd', key: 'leadoff' }] },
+{ label: '断る', effects: [] },
+],
+},
+{
+key: 'stop_posting',
+weight: 12,
+requiresTrait: 'night_post',
+text: ['相方に「夜中の投稿は、もうやめよう」と言われた'],
+options: [
+{ label: '続ける', effects: [{ type: 'popularity', value: 3 }, { type: 'chaos', value: 4 }] },
+{ label: 'やめる', effects: [{ type: 'traitRemove', key: 'night_post' }, { type: 'popularity', value: -2 }] },
+],
+},
+],
+};
+
+
+
+
+
+const incidents = {
+severities: [
+{ key: 'small', label: '小さなボヤ', popularity: -5, chaos: -10 },
+{ key: 'flame', label: '炎上・活動自粛', chaos: -30, bondAll: -10, restMonths: 3, redTraits: ['tinder', 'night_post', 'divisive'] },
+{ key: 'retire', label: '引退' },
+],
+weights: {
+model: { small: 85, flame: 15, retire: 0 },
+fine: { small: 80, flame: 20, retire: 0 },
+risky: { small: 65, flame: 35, retire: 0 },
+danger: { small: 45, flame: 35, retire: 20 },
+dangerAtMax: { small: 25, flame: 35, retire: 40 },
+},
+texts: {
+small: ['生放送の発言が、少しだけ話題になった', '書き込みが、小さく燃えた', '週刊誌に、小さく載った'],
+flame: ['生放送の発言が大きく燃えた', '書き込みが燃え広がった', '週刊誌の報道で炎上した'],
+retire: ['週刊誌の報道が決定打になり、2人は引退を決めた', '生放送の発言が止めとなり、2人は引退を決めた'],
+},
+};
+
+
+const percent = {
+scale: 100,
+smallBelow: 1,
+smallDigits: 2,
+digits: 1,
+guardDigits: 6,
+};
 
 
 
@@ -351,6 +659,76 @@ actions: {
 rollFirst: '結成する',
 roll: '引き直す',
 commit: 'この2人でいく',
+
+toYearEnd: '年末へ',
+incident: '続ける',
+retire: 'その後の人生へ',
+continue: '次の年へ',
+last: 'その後の人生へ',
+ending: '結果へ',
+finish: '閉じる',
+},
+
+decide: 'この方針でいく',
+monthLabel: '{n}月',
+rowKinds: {
+activity: '活動',
+entry: 'エントリー',
+qualifier: '予選',
+fork: '分かれ道',
+choice: '選んだ',
+incident: '事件',
+rest: '活動自粛',
+champion: '王者の仕事',
+offseason: '大会のない月',
+},
+rest: '活動自粛中',
+entry: 'エントリー',
+entryBarred: '活動自粛で今年は出場できない',
+entryChampion: '王者は大会に出ない',
+pass: '通過',
+miss: '敗退',
+short: 'あと{n}点',
+over: '{n}点上',
+bond: '縁',
+bondThat: 'その人との縁',
+bondAll: '縁（全員）',
+noChange: '変化なし',
+styleLottery: '芸風が変わる抽選',
+styleChanged: '芸風が「{label}」に変わった',
+traitAdd: '持ち味「{label}」が付く',
+traitRemove: '持ち味「{label}」が外れる',
+traitGained: '{member}が持ち味「{label}」を得た',
+traitLost: '{member}の持ち味「{label}」が外れた',
+member: '{n}人目（{role}）',
+prefsRevealed: '{name}の好みが分かった',
+stops: {
+fork: '分かれ道',
+incident: '事件',
+miss: '予選で敗退',
+qualified: '3回戦を通過',
+yearDone: '1年が終わった',
+},
+restMonths: '{list}は休む',
+contestBarred: '今年の大会には出られない',
+contestOpen: '今年の大会には出られる',
+contestOver: '今年の大会は終わっている',
+outlook: '3回戦まで通る見込み：{label}',
+noContest: '今年は大会に出ない',
+warnNear: '危険水域が近い。破天荒が{retireFrom}以上になると、引退の事件が起きうる',
+warnDanger: '危険水域。引退の事件が起きうる',
+reach: {
+r1: '1回戦で敗退',
+r2: '2回戦で敗退',
+r3: '3回戦で敗退',
+qualified: '3回戦を通過',
+barred: '活動自粛で出場できず',
+champion: '王者の年（大会に出ない）',
+retired: '事件で引退',
+},
+endReasons: {
+full: '10年の満了',
+retire: '事件で引退',
 },
 };
 
@@ -381,6 +759,20 @@ judgePrefs,
 panel,
 policies,
 modes,
+calendar,
+qualifiers,
+performReel,
+outlook,
+traitEffects,
+lookEffects,
+traitGain,
+netaAbilities,
+policyEffects,
+activities,
+championPolicyEffects,
+forks,
+incidents,
+percent,
 text,
 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -616,6 +1008,7 @@ Dopa.rng = { create, toSeed, stream };
 
 
 
+
 (function (global) {
 const Dopa = (global.Dopa = global.Dopa || {});
 
@@ -636,6 +1029,8 @@ rules.judgeOf = (key) => lookup(C().judges, key, '審査員');
 rules.lookOf = (key) => lookup(C().gauges.looks, key, '見た目');
 rules.abilityOf = (key) => lookup(C().abilities, key, '能力');
 rules.policyOf = (key) => lookup(C().policies, key, '方針');
+rules.forkOf = (key) => lookup(C().forks.list, key, '分かれ道');
+rules.severityOf = (key) => lookup(C().incidents.severities, key, '事件の重さ');
 rules.roleOf = (key) => lookup(C().roles, key, '役');
 rules.colorOf = (key) => lookup(C().traitColors, key, '持ち味の色');
 rules.stanceOf = (key) => lookup(C().judgeStances, key, '破天荒への向き');
@@ -690,8 +1085,16 @@ return bands[bands.length - 1];
 };
 
 
+rules.comboTraits = function (combo) {
+if (!combo) return [];
+const out = [];
+for (const m of combo.members) for (const t of m.traits) out.push(t);
+return out;
+};
+rules.hasTrait = (traitKeys, key) => (traitKeys || []).indexOf(key) >= 0;
 
-rules.incidentRate = function (chaos, modeKey) {
+
+rules.bandRate = function (chaos) {
 const g = C().gauges.chaos;
 const band = rules.chaosBand(chaos);
 let p = band.prob;
@@ -699,13 +1102,129 @@ if (band.probAtMax !== undefined && g.max > band.min) {
 const t = Dopa.util.clamp((chaos - band.min) / (g.max - band.min), 0, 1);
 p = band.prob + (band.probAtMax - band.prob) * t;
 }
-return p * rules.modeOf(modeKey).incidentMult;
+return p;
+};
+
+
+
+rules.incidentRate = function (chaos, modeKey, opts) {
+const config = C();
+const o = opts || {};
+const traits = o.traits || [];
+const fx = config.traitEffects;
+let p = rules.bandRate(chaos);
+if (rules.hasTrait(traits, 'tinder')) p = Math.max(p, fx.tinder.incidentFloor);
+if (o.policy) {
+const pe = config.policyEffects[o.policy] || {};
+if (pe.incidentMult !== undefined) p *= pe.incidentMult;
+}
+if (rules.hasTrait(traits, 'tightrope')) p *= fx.tightrope.incidentMult;
+p *= rules.modeOf(modeKey).incidentMult;
+return Dopa.util.clamp(p, 0, 1);
 };
 
 
 rules.percentText = function (p) {
-const v = Math.round(p * 1000) / 10;
-return (Number.isInteger(v) ? String(v) : v.toFixed(1)) + '%';
+const P = C().percent;
+const v = p * P.scale;
+const digits = v < P.smallBelow ? P.smallDigits : P.digits;
+const unit = Math.pow(10, digits);
+
+
+const guard = Math.pow(10, P.guardDigits);
+const fine = Math.round(v * unit * guard) + guard / 2;
+const n = (fine - (fine % guard)) / guard;
+return String(n / unit) + '%';
+};
+
+
+rules.severityWeights = function (chaos) {
+const config = C();
+const g = config.gauges.chaos;
+const W = config.incidents.weights;
+const band = rules.chaosBand(chaos);
+const out = {};
+for (const sev of config.incidents.severities) {
+let w = W[band.key][sev.key];
+if (band.key === 'danger' && g.max > band.min) {
+const t = Dopa.util.clamp((chaos - band.min) / (g.max - band.min), 0, 1);
+w = W.danger[sev.key] + (W.dangerAtMax[sev.key] - W.danger[sev.key]) * t;
+}
+if (sev.key === 'retire' && chaos < g.retireFrom) w = 0;
+out[sev.key] = w;
+}
+return out;
+};
+
+
+
+
+rules.prelimPower = function (abilities, styleKey, traitKeys) {
+let p = rules.power(abilities, styleKey, traitKeys);
+if (rules.hasTrait(traitKeys, 'niche')) p += C().traitEffects.niche.prelimPower;
+return p;
+};
+
+
+
+
+
+rules.performProbs = function (ctx) {
+const config = C();
+const R = config.performReel;
+const fx = config.traitEffects;
+const traits = ctx.traits || [];
+const band = rules.chaosBand(ctx.chaos);
+const bm = R.bands[band.key];
+let top = bm.top;
+if (band.key === 'model' && top < 1 && fx.goodwill.keepTop && rules.hasTrait(traits, 'goodwill')) top = 1;
+const ab = ctx.abilities;
+top *= Dopa.util.clamp(1 + (ab.boke - R.boke.center) * R.boke.perPoint, R.boke.min, R.boke.max);
+if (rules.hasTrait(traits, 'own_style') && ctx.style === fx.own_style.style) top *= fx.own_style.topMult;
+if (ctx.december && rules.hasTrait(traits, 'short_breath')) top *= fx.short_breath.decemberTopMult;
+top *= rules.modeOf(ctx.mode).performBoost;
+let flop = Dopa.util.clamp(1 - (ab.structure - R.structure.center) * R.structure.perPoint, R.structure.min, R.structure.max);
+let bot = bm.bottom;
+if (ctx.prelim) {
+const le = config.lookEffects[ctx.look] || {};
+if (le.prelimBottomMult !== undefined) bot *= le.prelimBottomMult;
+if (rules.hasTrait(traits, 'silhouette')) flop *= fx.silhouette.prelimFlopMult;
+}
+let probs = R.tiers.map((tier) => {
+let w = tier.prob;
+if (R.top.indexOf(tier.key) >= 0) w *= top;
+if (R.bottom.indexOf(tier.key) >= 0) w *= bot;
+if (tier.key === R.flop) w *= flop;
+return Math.max(0, w);
+});
+const step = ctx.qualStep || 0;
+for (let s = 0; s < step; s += 1) {
+const shifted = probs.map(() => 0);
+for (let i = 0; i < probs.length; i += 1) shifted[Math.min(i + 1, probs.length - 1)] += probs[i];
+probs = shifted;
+}
+let sum = 0;
+for (const w of probs) sum += w;
+return R.tiers.map((tier, i) => ({ tier, prob: sum > 0 ? probs[i] / sum : 1 / R.tiers.length }));
+};
+
+
+rules.prelimScore = function (power, delta) {
+return Math.floor(power + delta);
+};
+
+
+rules.passProb = function (power, border, probs) {
+let p = 0;
+for (const row of probs) if (rules.prelimScore(power, row.tier.delta) >= border) p += row.prob;
+return p;
+};
+
+
+rules.outlookLevel = function (p) {
+const levels = C().outlook.levels;
+for (const lv of levels) if (p >= lv.min) return lv;
+return levels[levels.length - 1];
 };
 
 
@@ -754,8 +1273,905 @@ Dopa.rules = rules;
 //# sourceURL=src/engine/rules.js
 </script>
 <script>
+/* ---- src/engine/career.js ---- */
+'use strict';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+(function (global) {
+const Dopa = (global.Dopa = global.Dopa || {});
+
+const career = {};
+
+function C() {
+return Dopa.config;
+}
+function R() {
+return Dopa.rules;
+}
+function U() {
+return Dopa.util;
+}
+
+
+
+
+
+function traitsOf(state) {
+return R().comboTraits(state.combo);
+}
+function has(state, key) {
+return traitsOf(state).indexOf(key) >= 0;
+}
+function monthLabel(m) {
+return U().fill(C().text.monthLabel, { n: m });
+}
+function signed(n) {
+return (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n);
+}
+function judgeIndex(key) {
+return C().judges.findIndex((j) => j.key === key);
+}
+function isRoundMonth(m) {
+return C().qualifiers.rounds.some((r) => r.month === m);
+}
+function firstRoundMonth() {
+return C().qualifiers.rounds[0].month;
+}
+function lastRoundMonth() {
+const rs = C().qualifiers.rounds;
+return rs[rs.length - 1].month;
+}
+
+function contestLive(state) {
+return state.contest && (state.contest.status === 'pending' || state.contest.status === 'entered');
+}
+
+function lastMonth(state) {
+return contestLive(state) ? lastRoundMonth() : C().calendar.months;
+}
+
+function monthKind(state, m) {
+const cal = C().calendar;
+if (state.champion && m >= cal.championFrom) return 'champion';
+if (state.contest && state.contest.status === 'entered' && isRoundMonth(m)) return 'qualifier';
+if (state.contest && (state.contest.status === 'barred' || state.contest.status === 'out') && m >= firstRoundMonth()) return 'offseason';
+return 'activity';
+}
+
+function tableOf(state, kind) {
+const config = C();
+if (kind === 'champion') return { table: config.activities.champion, fx: config.championPolicyEffects };
+if (kind === 'offseason') return { table: config.activities.offseason, fx: {} };
+return { table: config.activities[state.policy.key], fx: config.policyEffects[state.policy.key] || {} };
+}
+function prefsKnownFor(state, j) {
+const p = C().judgePrefs;
+if (j.revealed || j.bond >= p.revealBond) return true;
+return has(state, p.revealTrait);
+}
+
+function latchReveal(j) {
+if (j.bond >= C().judgePrefs.revealBond) j.revealed = true;
+}
+
+
+
+
+
+function newRow(state, kind, key, name, text) {
+const t = C().text;
+const m = state.cursor.month;
+return {
+index: state.timeline.length,
+year: state.year,
+month: m,
+monthLabel: monthLabel(m),
+kind,
+kindLabel: t.rowKinds[kind],
+key,
+name,
+text: text || [{ text: name }],
+deltas: [],
+traits: [],
+reveals: [],
+style: null,
+qualifier: null,
+stop: false,
+jackpot: false,
+};
+}
+
+function pushRow(state, events, row) {
+state.timeline.push(row);
+events.push({ type: 'timelineRow', row: U().clone(row) });
+}
+
+
+function noteDelta(row, entry) {
+if (!row || !entry.delta) return;
+const same = row.deltas.find((d) => d.key === entry.key && (d.judge || null) === (entry.judge || null));
+if (same) {
+same.delta += entry.delta;
+same.text = signed(same.delta);
+if (!same.delta) row.deltas.splice(row.deltas.indexOf(same), 1);
+return;
+}
+row.deltas.push(Object.assign({}, entry, { text: signed(entry.delta) }));
+}
+
+function changeAbility(state, row, key, amount) {
+const before = state.abilities[key];
+state.abilities[key] = R().clampAbility(before + amount);
+noteDelta(row, { key, label: R().abilityOf(key).label, delta: state.abilities[key] - before });
+}
+
+function changeChaos(state, row, amount) {
+const g = C().gauges.chaos;
+const before = state.chaos;
+state.chaos = U().clamp(before + amount, g.min, g.max);
+noteDelta(row, { key: 'chaos', label: g.label, delta: state.chaos - before });
+}
+
+function changePopularity(state, row, amount) {
+const g = C().gauges.popularity;
+const before = state.popularity;
+state.popularity = U().clamp(before + amount, g.min, g.max);
+noteDelta(row, { key: 'popularity', label: g.label, delta: state.popularity - before });
+}
+
+
+function changeBond(state, row, events, judgeKey, amount, label) {
+const g = C().gauges.bond;
+const j = state.judges[judgeIndex(judgeKey)];
+const knownBefore = prefsKnownFor(state, j);
+const before = j.bond;
+j.bond = U().clamp(before + amount, g.min, g.max);
+latchReveal(j);
+noteDelta(row, { key: 'bond', label: label || C().text.bond, judge: judgeKey, judgeDisplay: R().judgeDisplay(judgeKey), delta: j.bond - before });
+if (!knownBefore && prefsKnownFor(state, j)) revealNote(row, events, judgeKey);
+}
+
+function revealNote(row, events, judgeKey) {
+const display = R().judgeDisplay(judgeKey);
+const text = U().fill(C().text.prefsRevealed, { name: display });
+if (row) row.reveals.push({ judge: judgeKey, judgeDisplay: display, text });
+events.push({ type: 'prefsRevealed', judge: judgeKey, judgeDisplay: display, text });
+}
+
+
+function popularityGain(state, amount, tvWork) {
+if (amount <= 0) return amount;
+const config = C();
+let mult = 1;
+const le = config.lookEffects[state.combo.look] || {};
+if (le.popularityMult !== undefined) mult *= le.popularityMult;
+if (has(state, 'too_pretty')) mult *= config.traitEffects.too_pretty.popularityMult;
+if (tvWork && has(state, 'soft_tough')) mult *= config.traitEffects.soft_tough.tvPopularityMult;
+return Math.round(amount * mult);
+}
+
+
+function abilityGain(state, key, amount) {
+if (amount <= 0) return amount;
+let mult = 1;
+const fx = C().traitEffects;
+for (const t of traitsOf(state)) {
+const g = fx[t] && fx[t].growMult;
+if (g && g[key] !== undefined) mult *= g[key];
+}
+return Math.round(amount * mult);
+}
+
+
+function bondGain(state, amount) {
+if (amount <= 0) return amount;
+return has(state, 'beloved') ? Math.round(amount * C().traitEffects.beloved.bondMult) : amount;
+}
+
+
+function monthTick(state, row) {
+if (has(state, 'night_post')) changeChaos(state, row, C().traitEffects.night_post.monthlyChaos);
+}
+
+
+
+
+
+function memberLabel(state, i) {
+const m = state.combo.members[i];
+return U().fill(C().text.member, { n: i + 1, role: R().roleOf(m.role).label });
+}
+
+function noteTrait(state, row, events, i, key, change) {
+const t = R().traitOf(key);
+const text = U().fill(change === 'gain' ? C().text.traitGained : C().text.traitLost, { member: memberLabel(state, i), label: t.label });
+const entry = { member: i, key, label: t.label, color: t.color, change, text };
+if (row) row.traits.push(entry);
+events.push({ type: change === 'gain' ? 'traitGained' : 'traitLost', member: i, key, label: t.label, color: t.color, text });
+}
+
+
+function addTrait(state, rng, row, events, key) {
+if (has(state, key)) return;
+const ms = state.combo.members;
+let i = 0;
+if (ms[0].traits.length === ms[1].traits.length) i = rng.int(2);
+else if (ms[1].traits.length < ms[0].traits.length) i = 1;
+const m = ms[i];
+if (m.traits.length >= C().traitRules.maxPerMember) {
+const old = m.traits.shift();
+noteTrait(state, row, events, i, old, 'lose');
+}
+m.traits.push(key);
+noteTrait(state, row, events, i, key, 'gain');
+}
+
+function removeTrait(state, row, events, key) {
+state.combo.members.forEach((m, i) => {
+const at = m.traits.indexOf(key);
+if (at >= 0) {
+m.traits.splice(at, 1);
+noteTrait(state, row, events, i, key, 'lose');
+}
+});
+}
+
+
+function addOneOf(state, rng, row, events, candidates) {
+const free = candidates.filter((k) => !has(state, k));
+if (!free.length) return;
+addTrait(state, rng, row, events, free[rng.int(free.length)]);
+}
+
+
+function jackpotTrait(state, rng, row, events) {
+const g = C().traitGain;
+if (!rng.chance(g.jackpotChance)) return;
+const colors = Object.keys(g.colorWeights).map((key) => ({ key, w: g.colorWeights[key] }));
+const color = rng.weighted(colors, (c) => c.w).key;
+addOneOf(state, rng, row, events, C().traits.filter((t) => t.color === color).map((t) => t.key));
+}
+
+
+
+
+
+function restRow(state, events) {
+const t = C().text;
+const row = newRow(state, 'rest', 'rest', t.rest);
+monthTick(state, row);
+state.rest -= 1;
+pushRow(state, events, row);
+}
+
+
+function drawTier(state, rng, table, fx) {
+const mode = R().modeOf(state.mode);
+const model = R().chaosBand(state.chaos).key === 'model';
+return rng.weighted(table, (tier) => {
+let w = tier.prob;
+if (tier.boost) w *= mode.activityBoost;
+if (model && fx.modelNoneMult !== undefined && tier === table[0]) w *= fx.modelNoneMult;
+return w;
+});
+}
+
+function poolOf(state, pool) {
+if (Array.isArray(pool)) return pool.slice();
+if (pool === 'neta') return C().netaAbilities.slice();
+return R().policyOf(state.policy.key).grows.slice();
+}
+
+function pickBondJudge(state, rng, who) {
+if (who === 'chosen') return state.policy.judge;
+if (who === 'theater') {
+const list = R().policyOf('theater').bondJudges;
+return list[rng.int(list.length)];
+}
+const all = C().judges;
+return all[rng.int(all.length)].key;
+}
+
+function activityRow(state, rng, events, kind) {
+const { table, fx } = tableOf(state, kind);
+const tier = drawTier(state, rng, table, fx);
+const row = newRow(state, kind, tier.key, tier.label);
+row.jackpot = !!tier.jackpot;
+for (const g of tier.grow || []) {
+const rest = poolOf(state, g.pool);
+for (let i = 0; i < g.count && rest.length; i += 1) {
+const key = rest.splice(rng.int(rest.length), 1)[0];
+changeAbility(state, row, key, abilityGain(state, key, rng.between(g.range[0], g.range[1])));
+}
+}
+if (tier.popularity) changePopularity(state, row, popularityGain(state, rng.between(tier.popularity[0], tier.popularity[1]), !!fx.tvWork));
+if (tier.chaos) changeChaos(state, row, rng.between(tier.chaos[0], tier.chaos[1]));
+if (tier.bond) {
+const judge = pickBondJudge(state, rng, tier.bond.who);
+changeBond(state, row, events, judge, bondGain(state, rng.between(tier.bond.range[0], tier.bond.range[1])));
+}
+if (tier.trait) jackpotTrait(state, rng, row, events);
+monthTick(state, row);
+pushRow(state, events, row);
+}
+
+
+function qualifierRow(state, rng, events) {
+const config = C();
+const t = config.text;
+const m = state.cursor.month;
+const ri = config.qualifiers.rounds.findIndex((r) => r.month === m);
+const round = config.qualifiers.rounds[ri];
+const traits = traitsOf(state);
+const power = R().prelimPower(state.abilities, state.combo.style, traits);
+const probs = R().performProbs({
+abilities: state.abilities,
+chaos: state.chaos,
+mode: state.mode,
+traits,
+style: state.combo.style,
+look: state.combo.look,
+prelim: true,
+qualStep: (config.policyEffects[state.policy.key] || {}).qualStep || 0,
+});
+const tier = rng.weighted(probs, (r) => r.prob).tier;
+const score = R().prelimScore(power, tier.delta);
+const passed = score >= round.border;
+const diff = score - round.border;
+const row = newRow(state, 'qualifier', round.key, round.label);
+row.qualifier = {
+round: round.key,
+roundLabel: round.label,
+score,
+border: round.border,
+diff,
+passed,
+resultLabel: passed ? t.pass : t.miss,
+shortText: passed ? U().fill(t.over, { n: diff }) : U().fill(t.short, { n: -diff }),
+perform: { key: tier.key, label: tier.label, delta: tier.delta },
+};
+monthTick(state, row);
+if (passed) {
+state.contest.round = ri + 1;
+if (ri === config.qualifiers.rounds.length - 1) state.contest.status = 'qualified';
+} else {
+state.contest.status = 'out';
+state.contest.reach = round.key;
+row.stop = true;
+}
+pushRow(state, events, row);
+return !passed;
+}
+
+
+function tryFork(state, rng, events, kind) {
+const config = C();
+const F = config.forks;
+if (state.forks >= F.maxPerYear) return false;
+if (!rng.chance(F.monthlyChance)) return false;
+const traits = traitsOf(state);
+const others = state.unlocked.filter((k) => k !== state.combo.style);
+const list = F.list.filter((f) => {
+if (f.requiresTrait && traits.indexOf(f.requiresTrait) < 0) return false;
+if (f.lacksTrait && traits.indexOf(f.lacksTrait) >= 0) return false;
+if (f.needsStyles && !others.length) return false;
+return true;
+});
+const fork = rng.weighted(list, (f) => f.weight * ((f.policyWeight || {})[state.policy.key] || 1) * (kind === 'champion' && f.championWeight ? f.championWeight : 1));
+let judge = null;
+if (fork.judge === 'chosenOrRandom' && state.policy.key === 'drink') judge = state.policy.judge;
+else if (fork.judge) judge = config.judges[rng.int(config.judges.length)].key;
+state.forks += 1;
+state.fork = { key: fork.key, judge, month: state.cursor.month };
+const row = newRow(state, 'fork', fork.key, config.text.rowKinds.fork, forkText(fork, judge));
+row.stop = true;
+pushRow(state, events, row);
+state.phase = 'fork';
+events.push({ type: 'forkOpened', fork: career.forkView(state) });
+return true;
+}
+
+function forkText(fork, judge) {
+return fork.text.map((p) => (typeof p === 'string' ? { text: p } : { judge, text: R().judgeDisplay(judge) }));
+}
+
+
+function tryIncident(state, rng, events) {
+const config = C();
+const t = config.text;
+const rate = R().incidentRate(state.chaos, state.mode, { traits: traitsOf(state), policy: state.policy.key });
+if (!rng.chance(rate)) return false;
+const weights = R().severityWeights(state.chaos);
+const sev = rng.weighted(config.incidents.severities, (s) => weights[s.key]);
+const texts = config.incidents.texts[sev.key];
+const sentence = texts[rng.int(texts.length)];
+const row = newRow(state, 'incident', sev.key, sev.label, [{ text: sentence }]);
+row.stop = true;
+const m = state.cursor.month;
+const info = { key: sev.key, label: sev.label, month: m, rate, restMonths: [], barred: false, retire: sev.key === 'retire' };
+if (sev.popularity) changePopularity(state, row, sev.popularity);
+if (sev.chaos) changeChaos(state, row, sev.chaos);
+if (sev.bondAll) {
+const g = config.gauges.bond;
+
+let most = 0;
+for (const j of state.judges) {
+latchReveal(j);
+const before = j.bond;
+j.bond = U().clamp(before + sev.bondAll, g.min, g.max);
+most = Math.min(most, j.bond - before);
+}
+noteDelta(row, { key: 'bondAll', label: t.bondAll, delta: most });
+}
+if (sev.restMonths) {
+state.rest = sev.restMonths;
+for (let k = 1; k <= sev.restMonths; k += 1) info.restMonths.push(((m - 1 + k) % config.calendar.months) + 1);
+
+const q = config.qualifiers;
+const hits = info.restMonths.some((x, k) => m + k + 1 <= config.calendar.months && x >= q.blockedFrom && x <= q.blockedTo);
+const open = state.contest && (contestLive(state) || state.contest.status === 'qualified');
+if (hits && open) {
+state.contest.status = 'barred';
+info.barred = true;
+}
+}
+if (sev.redTraits) addOneOf(state, rng, row, events, sev.redTraits);
+if (info.retire) state.end = { reason: 'retire', year: state.year, month: m };
+state.incident = info;
+state.incidents.push(sev.key);
+pushRow(state, events, row);
+if (info.barred) {
+const b = newRow(state, 'entry', 'barred', t.entryBarred);
+pushRow(state, events, b);
+}
+state.phase = 'incident';
+events.push({ type: 'incident', incident: career.incidentView(state) });
+return true;
+}
+
+function entryRow(state, events) {
+const t = C().text;
+if (state.champion) {
+pushRow(state, events, newRow(state, 'entry', 'champion', t.entryChampion));
+return;
+}
+if (state.contest.status !== 'pending') return;
+state.contest.status = 'entered';
+pushRow(state, events, newRow(state, 'entry', 'entry', t.entry));
+}
+
+
+function run(state, events) {
+const config = C();
+const rng = Dopa.rng.create(state.rng.year);
+for (;;) {
+const c = state.cursor;
+if (c.month > lastMonth(state)) {
+stopAt(state, events, 'yearDone');
+break;
+}
+if (c.step === 'main') {
+c.kind = state.rest > 0 ? 'rest' : monthKind(state, c.month);
+if (c.kind === 'rest') restRow(state, events);
+else if (c.kind === 'qualifier') {
+if (qualifierRow(state, rng, events)) {
+stopAt(state, events, 'miss');
+break;
+}
+} else {
+if (tryFork(state, rng, events, c.kind)) {
+c.step = 'incident';
+break;
+}
+activityRow(state, rng, events, c.kind);
+}
+c.step = 'incident';
+}
+if (c.step === 'incident') {
+c.step = 'after';
+if (c.kind !== 'rest' && tryIncident(state, rng, events)) break;
+}
+if (c.month === config.calendar.entryMonth) entryRow(state, events);
+if (state.contest && state.contest.status === 'qualified' && c.month === lastRoundMonth()) {
+stopAt(state, events, 'qualified');
+break;
+}
+c.month += 1;
+c.step = 'main';
+}
+state.rng.year = rng.save();
+}
+
+function stopAt(state, events, reason) {
+state.phase = 'timeline';
+state.stop = { reason };
+events.push({ type: 'timelineStopped', reason, label: C().text.stops[reason] });
+}
+
+
+
+
+
+
+career.policy = function (state, action, events) {
+const p = R().policyOf(action.key);
+state.policy = { key: p.key, judge: p.needsJudge ? action.judge : null };
+state.rng.year = Dopa.rng.stream(state.seed, 'year', state.year);
+state.cursor = { month: 1, step: 'main', kind: null };
+state.contest = { status: state.champion ? 'none' : 'pending', round: 0, reach: null };
+state.forks = 0;
+state.incidents = [];
+state.timeline = [];
+state.stop = null;
+state.fork = null;
+state.incident = null;
+events.push({
+type: 'policyChosen',
+key: p.key,
+label: p.label,
+judge: state.policy.judge,
+judgeDisplay: state.policy.judge ? R().judgeDisplay(state.policy.judge) : null,
+});
+state.phase = 'timeline';
+run(state, events);
+};
+
+
+career.choose = function (state, action, events) {
+const config = C();
+const t = config.text;
+const fork = R().forkOf(state.fork.key);
+const option = fork.options[action.index];
+const judge = state.fork.judge;
+const rng = Dopa.rng.create(state.rng.year);
+const row = newRow(state, 'choice', fork.key, option.label);
+for (const e of option.effects) {
+if (e.type === 'popularity') changePopularity(state, row, popularityGain(state, e.value, false));
+else if (e.type === 'chaos') changeChaos(state, row, e.value);
+else if (e.type === 'ability') changeAbility(state, row, e.key, abilityGain(state, e.key, e.value));
+else if (e.type === 'bond') changeBond(state, row, events, judge, bondGain(state, e.value), t.bondThat);
+else if (e.type === 'traitAdd') addTrait(state, rng, row, events, e.key);
+else if (e.type === 'traitRemove') removeTrait(state, row, events, e.key);
+else if (e.type === 'style') changeStyle(state, rng, row, events);
+}
+monthTick(state, row);
+pushRow(state, events, row);
+events.push({ type: 'forkChosen', key: fork.key, index: action.index, label: option.label, deltas: U().clone(row.deltas) });
+state.fork = null;
+state.phase = 'timeline';
+state.rng.year = rng.save();
+run(state, events);
+};
+
+
+
+function changeStyle(state, rng, row, events) {
+const others = state.unlocked.filter((k) => k !== state.combo.style);
+if (!others.length) return;
+const from = state.combo.style;
+const to = others[rng.int(others.length)];
+state.combo.style = to;
+const toStyle = R().styleOf(to);
+const roles = C().roles;
+state.combo.members.forEach((m, i) => {
+m.role = toStyle.bothBoke ? roles[0].key : roles[i].key;
+});
+const label = toStyle.label;
+row.style = { from, fromLabel: R().styleOf(from).label, to, toLabel: label, text: U().fill(C().text.styleChanged, { label }) };
+events.push({ type: 'styleChanged', from, to, label, text: row.style.text });
+}
+
+
+career.next = function (state, events) {
+if (state.phase === 'incident') {
+const retire = state.incident && state.incident.retire;
+state.incident = null;
+if (retire) {
+pushHistory(state, 'retired');
+enterEnding(state, events, 'retire');
+return;
+}
+state.phase = 'timeline';
+run(state, events);
+return;
+}
+if (state.phase === 'timeline') {
+enterYearEnd(state, events);
+return;
+}
+if (state.phase === 'yearEnd') {
+enterEnding(state, events, 'full');
+return;
+}
+if (state.phase === 'ending') {
+state.phase = 'result';
+return;
+}
+};
+
+
+
+
+
+function reachOf(state) {
+const c = state.contest;
+if (!c) return 'champion';
+if (c.status === 'out') return c.reach;
+if (c.status === 'qualified') return 'qualified';
+if (c.status === 'barred') return 'barred';
+return 'champion';
+}
+
+function pushHistory(state, reach) {
+const p = R().policyOf(state.policy.key);
+const highlights = [];
+for (const row of state.timeline) {
+if (row.jackpot || row.kind === 'incident') highlights.push(row.name);
+if (row.style) highlights.push(row.style.text);
+for (const tr of row.traits) if (tr.change === 'gain') highlights.push(tr.text);
+}
+state.history.push({
+year: state.year,
+yearLabel: U().fill(C().text.yearLabel, { n: state.year }),
+policy: p.key,
+policyLabel: p.label,
+judge: state.policy.judge,
+judgeDisplay: state.policy.judge ? R().judgeDisplay(state.policy.judge) : null,
+reach,
+reachLabel: C().text.reach[reach],
+forks: state.forks,
+incidents: state.incidents.slice(),
+highlights,
+});
+}
+
+function enterYearEnd(state, events) {
+const g = C().gauges.bond;
+const bonds = [];
+for (const j of state.judges) {
+latchReveal(j);
+const before = j.bond;
+j.bond = U().clamp(before - g.yearlyDecay, g.min, g.max);
+if (j.bond !== before) bonds.push({ judge: j.key, judgeDisplay: R().judgeDisplay(j.key), before, after: j.bond, delta: j.bond - before });
+}
+const reach = reachOf(state);
+pushHistory(state, reach);
+state.yearEnd = { reach, bonds };
+state.phase = 'yearEnd';
+events.push({ type: 'yearEnded', year: state.year, reach, reachLabel: C().text.reach[reach], bonds: U().clone(bonds) });
+}
+
+career.continueYear = function (state, events) {
+state.year += 1;
+state.phase = 'year';
+state.policy = null;
+state.cursor = null;
+state.contest = null;
+state.forks = 0;
+state.incidents = [];
+state.timeline = [];
+state.stop = null;
+state.yearEnd = null;
+state.yearStart = { abilities: U().clone(state.abilities), chaos: state.chaos, popularity: state.popularity };
+events.push({ type: 'yearStarted', year: state.year, yearLabel: U().fill(C().text.yearLabel, { n: state.year }) });
+};
+
+function enterEnding(state, events, reason) {
+if (!state.end) state.end = { reason, year: state.year, month: null };
+state.phase = 'ending';
+events.push({ type: 'ended', reason: state.end.reason, label: C().text.endReasons[state.end.reason], year: state.end.year });
+}
+
+career.finish = function (state) {
+state.finished = true;
+};
+
+
+
+
+
+career.actions = function (state) {
+const config = C();
+if (state.phase === 'year') {
+const out = [];
+for (const p of config.policies) {
+if (p.needsJudge) for (const j of config.judges) out.push({ type: 'policy', key: p.key, judge: j.key });
+else out.push({ type: 'policy', key: p.key });
+}
+return out;
+}
+if (state.phase === 'fork') return R().forkOf(state.fork.key).options.map((o, i) => ({ type: 'choose', index: i }));
+if (state.phase === 'timeline' || state.phase === 'incident' || state.phase === 'ending') return [{ type: 'next' }];
+if (state.phase === 'yearEnd') return state.year < config.years ? [{ type: 'continue' }] : [{ type: 'next' }];
+if (state.phase === 'result') return state.finished ? [] : [{ type: 'finish' }];
+return [];
+};
+
+career.actionLabel = function (state, a) {
+const config = C();
+const t = config.text.actions;
+if (a.type === 'policy') return R().policyOf(a.key).label;
+if (a.type === 'choose') return R().forkOf(state.fork.key).options[a.index].label;
+if (a.type === 'next') {
+if (state.phase === 'incident') return state.incident && state.incident.retire ? t.retire : t.incident;
+if (state.phase === 'timeline') return t.toYearEnd;
+if (state.phase === 'yearEnd') return t.last;
+if (state.phase === 'ending') return t.ending;
+}
+return t[a.type] || a.type;
+};
+
+
+
+
+
+
+function optionPreview(state, option, judge) {
+const config = C();
+const t = config.text;
+const out = [];
+const notes = [];
+for (const e of option.effects) {
+let entry = null;
+if (e.type === 'popularity') entry = { key: 'popularity', label: config.gauges.popularity.label, delta: popularityGain(state, e.value, false) };
+else if (e.type === 'chaos') entry = { key: 'chaos', label: config.gauges.chaos.label, delta: e.value };
+else if (e.type === 'ability') entry = { key: e.key, label: R().abilityOf(e.key).label, delta: abilityGain(state, e.key, e.value) };
+else if (e.type === 'bond') entry = { key: 'bond', label: t.bondThat, judge, judgeDisplay: R().judgeDisplay(judge), delta: bondGain(state, e.value) };
+else if (e.type === 'style') notes.push(t.styleLottery);
+else if (e.type === 'traitAdd') notes.push(U().fill(t.traitAdd, { label: R().traitOf(e.key).label }));
+else if (e.type === 'traitRemove') notes.push(U().fill(t.traitRemove, { label: R().traitOf(e.key).label }));
+if (entry) {
+entry.text = signed(entry.delta);
+out.push(entry);
+notes.push(entry.label + ' ' + entry.text);
+}
+}
+return { effects: out, note: notes.length ? notes.join('、') : t.noChange };
+}
+
+career.forkView = function (state) {
+if (state.phase !== 'fork' || !state.fork) return null;
+const fork = R().forkOf(state.fork.key);
+const judge = state.fork.judge;
+return {
+key: fork.key,
+month: state.fork.month,
+monthLabel: monthLabel(state.fork.month),
+text: forkText(fork, judge),
+judge,
+judgeDisplay: judge ? R().judgeDisplay(judge) : null,
+options: fork.options.map((o, i) => Object.assign({ index: i, label: o.label }, optionPreview(state, o, judge))),
+};
+};
+
+career.incidentView = function (state) {
+if (state.phase !== 'incident' || !state.incident) return null;
+const config = C();
+const t = config.text;
+const inc = state.incident;
+const row = state.timeline.slice().reverse().find((r) => r.kind === 'incident');
+const rest = inc.restMonths.length ? { months: inc.restMonths.slice(), text: U().fill(t.restMonths, { list: inc.restMonths.map(monthLabel).join('・') }) } : null;
+let contestText = null;
+if (!inc.retire && !state.champion) {
+if (inc.barred) contestText = t.contestBarred;
+else if (state.contest && (contestLive(state) || state.contest.status === 'qualified')) contestText = t.contestOpen;
+else contestText = t.contestOver;
+}
+return {
+key: inc.key,
+label: inc.label,
+month: inc.month,
+monthLabel: monthLabel(inc.month),
+text: U().clone(row.text),
+deltas: U().clone(row.deltas),
+traits: U().clone(row.traits),
+rateText: R().percentText(inc.rate),
+rest,
+contest: { barred: inc.barred, text: contestText },
+retire: inc.retire,
+};
+};
+
+career.timelineView = function (state) {
+if (['timeline', 'fork', 'incident'].indexOf(state.phase) < 0 || !state.policy) return null;
+const p = R().policyOf(state.policy.key);
+const stop = state.phase === 'timeline' && state.stop ? { reason: state.stop.reason, label: C().text.stops[state.stop.reason] } : null;
+return {
+year: state.year,
+yearLabel: U().fill(C().text.yearLabel, { n: state.year }),
+policy: { key: p.key, label: p.label, judge: state.policy.judge, judgeDisplay: state.policy.judge ? R().judgeDisplay(state.policy.judge) : null },
+rows: U().clone(state.timeline),
+stop,
+};
+};
+
+
+career.qualifyChance = function (state) {
+const config = C();
+const traits = traitsOf(state);
+const power = R().prelimPower(state.abilities, state.combo.style, traits);
+const probs = R().performProbs({ abilities: state.abilities, chaos: state.chaos, mode: state.mode, traits, style: state.combo.style, look: state.combo.look, prelim: true, qualStep: 0 });
+let p = 1;
+for (const r of config.qualifiers.rounds) p *= R().passProb(power, r.border, probs);
+return p;
+};
+
+career.yearPlanExtra = function (state) {
+const config = C();
+const t = config.text;
+let outlook = null;
+if (!state.champion) {
+const lv = R().outlookLevel(career.qualifyChance(state));
+outlook = { key: lv.key, label: lv.label, text: U().fill(t.outlook, { label: lv.label }) };
+}
+const g = config.gauges.chaos;
+let warning = null;
+if (state.chaos >= g.retireFrom) warning = { level: 'danger', text: t.warnDanger };
+else if (R().dangerNear(state.chaos)) warning = { level: 'near', text: U().fill(t.warnNear, { retireFrom: g.retireFrom }) };
+return {
+decideLabel: t.decide,
+outlook,
+contestText: state.champion ? t.noContest : null,
+lastYear: state.history.length ? U().clone(state.history[state.history.length - 1]) : null,
+warning,
+};
+};
+
+career.yearEndView = function (state) {
+if (state.phase !== 'yearEnd' || !state.yearEnd) return null;
+const t = C().text;
+return {
+year: state.year,
+yearLabel: U().fill(t.yearLabel, { n: state.year }),
+reach: state.yearEnd.reach,
+reachLabel: t.reach[state.yearEnd.reach],
+bonds: U().clone(state.yearEnd.bonds),
+last: state.year >= C().years,
+};
+};
+
+career.endingView = function (state) {
+if ((state.phase !== 'ending' && state.phase !== 'result') || !state.end) return null;
+return { reason: state.end.reason, reasonLabel: C().text.endReasons[state.end.reason], year: state.end.year, provisional: true };
+};
+
+career.month = function (state) {
+if (['timeline', 'fork', 'incident'].indexOf(state.phase) < 0 || !state.cursor) return null;
+return state.cursor.month;
+};
+
+Dopa.career = career;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+//# sourceURL=src/engine/career.js
+</script>
+<script>
 /* ---- src/engine/engine.js ---- */
 'use strict';
+
 
 
 
@@ -836,6 +2252,21 @@ year: 0,
 judges: drawJudges(seed),
 panel: null,
 history: [],
+
+policy: null,
+cursor: null,
+contest: null,
+champion: false,
+rest: 0,
+forks: 0,
+incidents: [],
+timeline: [],
+stop: null,
+fork: null,
+incident: null,
+yearEnd: null,
+end: null,
+finished: false,
 };
 };
 
@@ -850,9 +2281,30 @@ if (state.phase === 'gacha') {
 if (!state.combo) return [{ type: 'roll' }];
 return [{ type: 'roll' }, { type: 'commit' }];
 }
-
-return [];
+return Dopa.career.actions(state);
 };
+
+
+const ACTION_FIELDS = ['key', 'judge', 'index'];
+function sameAction(allowed, action) {
+if (allowed.type !== action.type) return false;
+for (const f of ACTION_FIELDS) {
+const want = allowed[f] === undefined ? null : allowed[f];
+const got = action[f] === undefined ? null : action[f];
+if (want !== got) return false;
+}
+return true;
+}
+
+
+function policyProblem(action) {
+const config = C();
+const p = config.policies.find((x) => x.key === action.key);
+if (!p) return '知らない方針です';
+if (p.needsJudge && !R().isJudge(action.judge)) return '先輩と飲み歩くは、会に顔を出す審査員を1人選んでください';
+if (!p.needsJudge && action.judge !== undefined && action.judge !== null) return '審査員を選ぶのは「先輩と飲み歩く」だけです';
+return null;
+}
 
 function reject(state, action, reason) {
 return { state, events: [{ type: 'rejected', reason, action: action && typeof action === 'object' ? String(action.type) : String(action) }] };
@@ -935,12 +2387,23 @@ events.push({ type: 'yearStarted', year: state.year, yearLabel: yearLabel(state.
 engine.apply = function (input, action) {
 if (!input || typeof input !== 'object') return reject(input, action, '状態がありません');
 if (!action || typeof action !== 'object' || typeof action.type !== 'string') return reject(input, action, '操作の形が正しくありません');
-const allowed = engine.actions(input).some((a) => a.type === action.type);
-if (!allowed) return reject(input, action, 'いまは出せない操作です');
+const list = engine.actions(input);
+if (!list.some((a) => a.type === action.type)) return reject(input, action, 'いまは出せない操作です');
+if (action.type === 'policy') {
+const problem = policyProblem(action);
+if (problem) return reject(input, action, problem);
+}
+if (!list.some((a) => sameAction(a, action))) return reject(input, action, action.type === 'choose' ? 'その選択肢はありません' : 'いまは出せない操作です');
 const state = U().clone(input);
 const events = [];
+const K = Dopa.career;
 if (action.type === 'roll') roll(state, events);
 else if (action.type === 'commit') commit(state, events);
+else if (action.type === 'policy') K.policy(state, action, events);
+else if (action.type === 'choose') K.choose(state, action, events);
+else if (action.type === 'next') K.next(state, events);
+else if (action.type === 'continue') K.continueYear(state, events);
+else if (action.type === 'finish') K.finish(state, events);
 else return reject(input, action, 'いまは出せない操作です');
 return { state, events };
 };
@@ -990,7 +2453,9 @@ if (state.chaos === null || state.chaos === undefined) return null;
 const config = C();
 const chaos = U().show(state.chaos);
 const band = R().chaosBand(chaos);
-const rate = R().incidentRate(chaos, state.mode);
+
+const inYear = state.policy && ['timeline', 'fork', 'incident'].indexOf(state.phase) >= 0;
+const rate = R().incidentRate(chaos, state.mode, { traits: R().comboTraits(state.combo), policy: inYear ? state.policy.key : null });
 const near = R().dangerNear(chaos);
 const look = state.combo ? R().lookOf(state.combo.look) : null;
 return {
@@ -1025,14 +2490,21 @@ return { key: j.key, name: j.name, title: j.title, display: R().judgeDisplay(j.k
 function actionLabel(state, a) {
 const t = C().text.actions;
 if (a.type === 'roll') return state.gacha.rolls > 0 ? t.roll : t.rollFirst;
-return t[a.type] || a.type;
+if (a.type === 'commit') return t.commit;
+return Dopa.career.actionLabel(state, a);
 }
+
+
 
 
 
 function actionsView(state) {
 const list = engine.actions(state);
-return list.map((a, i) => Object.assign({}, a, { label: actionLabel(state, a), primary: i === list.length - 1 && !a.confirm }));
+return list.map((a, i) => {
+const extra = { label: actionLabel(state, a), primary: a.type !== 'policy' && i === list.length - 1 && !a.confirm };
+if (a.type === 'policy' && a.judge) extra.judgeDisplay = R().judgeDisplay(a.judge);
+return Object.assign({}, a, extra);
+});
 }
 
 function gachaView(state) {
@@ -1054,9 +2526,12 @@ lower: { index: reels.lower, items: config.names.lower.slice() },
 
 function yearView(state) {
 if (state.phase !== 'year') return null;
-return {
+return Object.assign(
+{
 policies: C().policies.map((p) => ({ key: p.key, label: p.label, growsText: p.growsText, gaugeText: p.gaugeText, costText: p.costText, needsJudge: !!p.needsJudge })),
-};
+},
+Dopa.career.yearPlanExtra(state),
+);
 }
 
 engine.view = function (state) {
@@ -1072,15 +2547,20 @@ modeLabel: mode.label,
 year: state.year,
 yearLabel: yearLabel(state.year),
 years: config.years,
-month: null,
+month: Dopa.career.month(state),
 combo: comboView(state),
 abilities: abilitiesView(state),
 gauges: gaugesView(state),
 judges: judgesView(state),
 actions: actionsView(state),
-checkpoint: state.phase === 'year',
+checkpoint: state.phase === 'year' || state.phase === 'fork',
 gacha: gachaView(state),
 yearPlan: yearView(state),
+timeline: Dopa.career.timelineView(state),
+fork: Dopa.career.forkView(state),
+incident: Dopa.career.incidentView(state),
+yearEnd: Dopa.career.yearEndView(state),
+ending: Dopa.career.endingView(state),
 history: U().clone(state.history),
 };
 };
@@ -1092,7 +2572,8 @@ history: U().clone(state.history),
 function prefsKnown(state, judge) {
 if (!state) return false;
 const p = C().judgePrefs;
-if (judge.bond >= p.revealBond || judge.revealed) return true;
+
+if (judge.revealed || judge.bond >= p.revealBond) return true;
 
 if (state.phase !== 'gacha' && state.combo) return state.combo.members.some((m) => m.traits.indexOf(p.revealTrait) >= 0);
 return false;

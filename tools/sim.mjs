@@ -128,6 +128,48 @@ function gachaStats(n) {
   return out;
 }
 const gacha = gachaStats(opts.quick ? GACHA_N / 10 : GACHA_N);
+
+// ---------------------------------------------------------------------------
+// 参考：1年の流れ（T-412。不変条件ではない）。方針は毎年5つからでたらめ、分かれ道もでたらめ、年末は続ける。
+// 操作の選び方はシードから作った別の乱数で、ゲームの乱数の流れは変えない。決勝はまだないので、3回戦を通ったら年末へ進む
+// ---------------------------------------------------------------------------
+function yearStats(plays) {
+  const out = { plays, years: 0, forks: 0, forkYears: [0, 0, 0], incidents: { small: 0, flame: 0, retire: 0 }, retired: 0, reach: {}, ms: 0 };
+  const t0 = Date.now();
+  for (let i = 1; i <= plays; i += 1) {
+    let x = (i * 2654435761) >>> 0;
+    const pick = (n) => {
+      x = (Math.imul(x, 1103515245) + 12345) >>> 0;
+      return (x >>> 8) % n;
+    };
+    let s = Dopa.engine.create({ seed: 'sim-year-' + i });
+    s = Dopa.engine.apply(s, { type: 'roll' }).state;
+    s = Dopa.engine.apply(s, { type: 'commit' }).state;
+    for (;;) {
+      const acts = Dopa.engine.actions(s);
+      if (!acts.length) break;
+      let choices = acts;
+      if (acts[0].type === 'policy') {
+        // 方針は5つから等しく選び、先輩と飲み歩くなら審査員を12人から選ぶ（操作の数で選ぶと飲み歩くに偏る）
+        const keys = [...new Set(acts.map((a) => a.key))];
+        const key = keys[pick(keys.length)];
+        choices = acts.filter((a) => a.key === key);
+      }
+      s = Dopa.engine.apply(s, choices[pick(choices.length)]).state;
+    }
+    for (const h of s.history) {
+      out.years += 1;
+      out.forks += h.forks;
+      out.forkYears[Math.min(h.forks, 2)] += 1;
+      for (const k of h.incidents) out.incidents[k] += 1;
+      out.reach[h.reach] = (out.reach[h.reach] || 0) + 1;
+    }
+    if (s.end && s.end.reason === 'retire') out.retired += 1;
+  }
+  out.ms = (Date.now() - t0) / plays;
+  return out;
+}
+const yearly = yearStats(opts.quick ? 200 : 1000);
 const elapsed = ((Date.now() - started) / 1000).toFixed(1);
 
 // ---------------------------------------------------------------------------
@@ -165,6 +207,16 @@ for (const n of [0, 1, 2, 3, 4]) rows.push(['持ち味の数（2人ぶん）', n
 rows.push(['金の持ち味', '1つ以上', pct(gacha.gold / gacha.n)]);
 for (const l of Dopa.config.gauges.looks) rows.push(['コンビの見た目', label(Dopa.config.gauges.looks, l.key), pct((gacha.looks[l.key] || 0) / gacha.n)]);
 process.stdout.write(table(rows, ['項目', '値', '割合']) + '\n\n');
+
+process.stdout.write('## 参考：1年の流れ（' + yearly.plays + 'プレイ・' + yearly.years + '年。方針と分かれ道はでたらめ。不変条件ではない）\n\n');
+const yrows = [];
+yrows.push(['分かれ道', '1年あたりの平均', (yearly.forks / yearly.years).toFixed(2) + '回']);
+for (const n of [0, 1, 2]) yrows.push(['分かれ道', n + '回の年', pct(yearly.forkYears[n] / yearly.years)]);
+for (const sev of Dopa.config.incidents.severities) yrows.push(['事件', sev.label + '（1年あたり）', pct(yearly.incidents[sev.key] / yearly.years)]);
+yrows.push(['終わり方', '事件で引退したプレイ', pct(yearly.retired / yearly.plays)]);
+for (const [k, label] of Object.entries(Dopa.config.text.reach)) if (yearly.reach[k]) yrows.push(['その年の到達', label, pct(yearly.reach[k] / yearly.years)]);
+yrows.push(['計算時間', '1プレイ（10年）の平均', yearly.ms.toFixed(1) + 'ms']);
+process.stdout.write(table(yrows, ['項目', '値', '割合']) + '\n\n');
 
 const passed = results.filter((r) => r.ok).length;
 process.stdout.write('結果: ' + passed + '/' + results.length + ' 合格\n');

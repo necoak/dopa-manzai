@@ -3,5 +3,6 @@
   "util.js",
   "rng.js",
   "rules.js",
+  "career.js",
   "engine.js"
 ]
