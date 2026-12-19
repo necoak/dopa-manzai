@@ -112,7 +112,7 @@
   }
 
   // =========================================================================
-  // 37の局面（docs/api.md 9.6節の表の順）
+  // 39の局面（docs/api.md 9.6節の表の順＝この並び）
   // =========================================================================
 
   const isPhase = (p) => (s) => s.phase === p;
@@ -189,6 +189,14 @@
       from: 1,
       opts: { strategy: 'aggressive' },
       stop: (s) => s.phase === 'year' && Dopa.rules.dangerNear(s.chaos),
+    },
+    {
+      screen: 'year',
+      preset: 'popup',
+      from: 1,
+      // year の画面から補足ウィンドウを開く（D-011 (4)。T-416）：2年目以降の年のはじめで、縁30以上で好みが見えている人を開く
+      stop: (s) => s.phase === 'year' && s.year >= 2 && s.judges.some((j) => j.bond >= Dopa.config.judgePrefs.revealBond),
+      ui: (s) => ({ popup: s.judges.filter((j) => j.bond >= Dopa.config.judgePrefs.revealBond).sort((a, b) => b.bond - a.bond)[0].key }),
     },
     // ---- timeline ----
     { screen: 'timeline', preset: null, from: 1, stop: (s) => s.phase === 'timeline' && s.stop.reason === 'qualified' && s.timeline.every((r) => r.kind !== 'rest') },
@@ -267,6 +275,8 @@
     // ---- ending・result ----
     { screen: 'ending', preset: null, from: 1, stop: (s) => s.phase === 'ending' && s.end.reason === 'full' },
     { screen: 'ending', preset: 'retire', from: 1, opts: { strategy: 'aggressive' }, stop: (s) => s.phase === 'ending' && s.end.reason === 'retire' },
+    // 解散のエンディング（D-011 (4)。T-416）：4年目以降の最初の年末で解散する
+    { screen: 'ending', preset: 'disband', from: 1, opts: { override: disbandAt(4) }, stop: (s) => s.phase === 'ending' && s.end.reason === 'disband' },
     {
       screen: 'result',
       preset: null,
@@ -275,7 +285,8 @@
       opts: { override: disbandAt(5, (s) => s.history.some((h) => Dopa.config.finalReaches.indexOf(h.reach) >= 0)) },
       stop: (s) => s.phase === 'result' && s.winYear === null && s.end.reason === 'disband',
     },
-    { screen: 'result', preset: 'win', from: 1, stop: (s) => s.phase === 'result' && s.winYear !== null },
+    // 優勝して10年を終えた結果（T-416 で、かしこいが優勝した年に解散することがあるので、満了に絞った）
+    { screen: 'result', preset: 'win', from: 1, stop: (s) => s.phase === 'result' && s.winYear !== null && s.end.reason === 'full' },
   ];
 
   function find(screen, preset) {
@@ -304,7 +315,7 @@
   // 見本を作る。知らない見本は null。返す：{ seed, state, events, view, profile, run, runInfo, book, judgeBook, ui }
   //   state・view：その局面（title・book は null）。profile：その画面で使う保存の形（プレイ中の画面は空の profile）
   //   run・runInfo：続きから（title:returning だけ）。book：Dopa.save.book(profile)。judgeBook：審査員12人の補足（state がなければ名簿の形）
-  //   ui：画面の選びかけの状態の目安（judges:popup の popup、year:drink の policy、book の tab・record）。なければ null
+  //   ui：画面の選びかけの状態の目安（judges:popup・year:popup の popup、year:drink の policy、book の tab・record）。なければ null
   const cache = {};
   presets.make = function (screen, preset) {
     const id = screen + ':' + (preset === undefined || preset === null ? '' : preset);

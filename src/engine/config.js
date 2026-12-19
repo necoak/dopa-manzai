@@ -100,7 +100,7 @@
       min: 0,
       max: 100,
       start: 0,
-      yearlyDecay: 5, // 年末に全員 −5（企画書7節）
+      yearlyDecay: 3, // 年末に全員 −3（企画書7節の −5 から T-416 で 3 に。D-014 (3)。動かしてよい幅 3〜4）
     },
   };
 
@@ -366,12 +366,13 @@
   // top：上の役、bottom：下の役、flop：「すべった」
   const performReel = {
     tiers: [
-      { key: 'flop', label: 'すべった', delta: -12, prob: 8 },
-      { key: 'meh', label: 'いまひとつ', delta: -5, prob: 20 },
+      // delta は T-416 で 0.1 の値（−12・−5・0・5・10・18）の1.5倍に（D-008 (6)：準決勝の顔ぶれが毎年同じになりすぎるのを直す）
+      { key: 'flop', label: 'すべった', delta: -18, prob: 8 },
+      { key: 'meh', label: 'いまひとつ', delta: -8, prob: 20 },
       { key: 'ok', label: 'まずまず', delta: 0, prob: 34 },
-      { key: 'good', label: 'ウケた', delta: 5, prob: 24 },
-      { key: 'great', label: '大ウケ', delta: 10, prob: 11 },
-      { key: 'roar', label: '爆笑', delta: 18, prob: 3 },
+      { key: 'good', label: 'ウケた', delta: 8, prob: 24 },
+      { key: 'great', label: '大ウケ', delta: 15, prob: 11 },
+      { key: 'roar', label: '爆笑', delta: 27, prob: 3 },
     ],
     top: ['great', 'roar'],
     bottom: ['flop', 'meh'],
@@ -391,12 +392,14 @@
     // ネタ作りにこもる（企画書5節「予選の出来 +1段」）：出た役を1段上げる（いちばん上はそのまま）
   };
 
-  // 見込み（企画書8節・14節 U9。Q-18：今の能力のままで3回戦まで通る見込みを1つ）。
-  // 1〜3回戦をそれぞれ通る確率の積 p を、出来のリールの分布から正確に出す（乱数を引かない）。上から見て最初に p ≥ min（仮・T-412）
+  // 見込み（企画書8節・14節 U9。Q-18：3回戦まで通る見込みを1つ）。
+  // 1〜3回戦をそれぞれ通る確率の積 p を、出来のリールの分布から正確に出す（乱数を引かない）。上から見て最初に p ≥ min。
+  // 能力は年のはじめの値に、7月までの伸びの期待値（方針5つの平均）を足したもの（D-014 (4)。career.expectedAbilities）。
+  // 境目は T-416 で sim の実測に合わせた（D-014 (4)：「厳しい」は実際の通過が30%未満、「高い」は80%以上。五分の min は 0.3 から 0.2 に）
   const outlook = {
     levels: [
       { key: 'high', label: '高い', min: 0.6 },
-      { key: 'even', label: '五分', min: 0.3 },
+      { key: 'even', label: '五分', min: 0.2 },
       { key: 'hard', label: '厳しい', min: 0 },
     ],
   };
@@ -459,6 +462,8 @@
   };
 
   // 月の出来事の表（企画書5節「月の出来事の例」。Q-09：劇場で叩き上げは企画書の表のまま、ほかの4つは同じ形（5段、確率の合計100）で dev-engine が作った。仮）
+  // T-416：grow の range（能力の伸びの幅）は、どれも T-415 までの値の1.6倍（四捨五入）にした（I4：優勝の年が遅すぎるのを直す。PO が企画書5節に写す）。
+  // ただし先輩と飲み歩くの「大物の席に呼ばれた」のネタの能力 [1, 2] は、企画書5節の「ネタの能力がほぼ伸びない」に合わせてそのまま
   // 段の中身：
   //   grow：[{ pool, count, range }]。pool は 'grows'（方針の「よく伸びる」能力）／'neta'（ネタの能力）／能力の key の配列。
   //         pool から count 個を重ならないように選び、それぞれ range の幅（両端を含む）で伸ばす
@@ -467,54 +472,54 @@
   const activities = {
     theater: [
       { key: 'none', label: '出番なし', prob: 10 },
-      { key: 'usual', label: 'いつもの出番', prob: 45, grow: [{ pool: 'grows', count: 1, range: [3, 5] }] },
-      { key: 'good', label: '手応えあり', prob: 28, grow: [{ pool: 'grows', count: 2, range: [4, 6] }] },
-      { key: 'face', label: '劇場の顔に', prob: 12, grow: [{ pool: 'grows', count: 3, range: [5, 8] }], bond: { who: 'theater', range: [5, 5] }, boost: true },
-      { key: 'legend', label: '伝説の一日', prob: 5, grow: [{ pool: 'grows', count: 3, range: [10, 14] }], trait: true, jackpot: true, boost: true },
+      { key: 'usual', label: 'いつもの出番', prob: 45, grow: [{ pool: 'grows', count: 1, range: [5, 8] }] },
+      { key: 'good', label: '手応えあり', prob: 28, grow: [{ pool: 'grows', count: 2, range: [6, 10] }] },
+      { key: 'face', label: '劇場の顔に', prob: 12, grow: [{ pool: 'grows', count: 3, range: [8, 13] }], bond: { who: 'theater', range: [5, 5] }, boost: true },
+      { key: 'legend', label: '伝説の一日', prob: 5, grow: [{ pool: 'grows', count: 3, range: [16, 22] }], trait: true, jackpot: true, boost: true },
     ],
     writing: [
       { key: 'stuck', label: '一行も書けない', prob: 10, popularity: [-2, -1] },
-      { key: 'draft', label: '一本書き上げた', prob: 45, grow: [{ pool: 'grows', count: 1, range: [3, 5] }], popularity: [-1, -1] },
-      { key: 'good', label: '手応えのある新ネタ', prob: 28, grow: [{ pool: 'grows', count: 2, range: [4, 6] }], chaos: [-2, -1], popularity: [-1, -1] },
-      { key: 'gem', label: '会心の新ネタ', prob: 12, grow: [{ pool: 'grows', count: 3, range: [5, 8] }], chaos: [-3, -2], popularity: [-1, -1], boost: true },
-      { key: 'legend', label: 'ネタが降りてきた夜', prob: 5, grow: [{ pool: 'grows', count: 3, range: [10, 14] }], chaos: [-3, -2], trait: true, jackpot: true, boost: true },
+      { key: 'draft', label: '一本書き上げた', prob: 45, grow: [{ pool: 'grows', count: 1, range: [5, 8] }], popularity: [-1, -1] },
+      { key: 'good', label: '手応えのある新ネタ', prob: 28, grow: [{ pool: 'grows', count: 2, range: [6, 10] }], chaos: [-2, -1], popularity: [-1, -1] },
+      { key: 'gem', label: '会心の新ネタ', prob: 12, grow: [{ pool: 'grows', count: 3, range: [8, 13] }], chaos: [-3, -2], popularity: [-1, -1], boost: true },
+      { key: 'legend', label: 'ネタが降りてきた夜', prob: 5, grow: [{ pool: 'grows', count: 3, range: [16, 22] }], chaos: [-3, -2], trait: true, jackpot: true, boost: true },
     ],
     tv: [
       { key: 'none', label: 'オーディション落ち', prob: 15 },
-      { key: 'small', label: 'ひな壇の端で一言', prob: 40, grow: [{ pool: 'grows', count: 1, range: [2, 4] }], popularity: [1, 3] },
-      { key: 'good', label: '爪あとを残した', prob: 28, grow: [{ pool: 'grows', count: 1, range: [3, 5] }, { pool: 'neta', count: 1, range: [1, 2] }], popularity: [3, 5], chaos: [-2, -1] },
-      { key: 'costar', label: '審査員と共演', prob: 12, grow: [{ pool: 'grows', count: 1, range: [4, 6] }], popularity: [4, 6], bond: { who: 'random', range: [4, 8] }, chaos: [-2, -1], boost: true },
-      { key: 'legend', label: '番組の伝説回', prob: 5, grow: [{ pool: 'grows', count: 1, range: [8, 12] }, { pool: 'neta', count: 2, range: [2, 4] }], popularity: [10, 14], bond: { who: 'random', range: [4, 8] }, trait: true, jackpot: true, boost: true },
+      { key: 'small', label: 'ひな壇の端で一言', prob: 40, grow: [{ pool: 'grows', count: 1, range: [3, 6] }], popularity: [1, 3] },
+      { key: 'good', label: '爪あとを残した', prob: 28, grow: [{ pool: 'grows', count: 1, range: [5, 8] }, { pool: 'neta', count: 1, range: [2, 3] }], popularity: [3, 5], chaos: [-2, -1] },
+      { key: 'costar', label: '審査員と共演', prob: 12, grow: [{ pool: 'grows', count: 1, range: [6, 10] }], popularity: [4, 6], bond: { who: 'random', range: [4, 8] }, chaos: [-2, -1], boost: true },
+      { key: 'legend', label: '番組の伝説回', prob: 5, grow: [{ pool: 'grows', count: 1, range: [13, 19] }, { pool: 'neta', count: 2, range: [3, 6] }], popularity: [10, 14], bond: { who: 'random', range: [4, 8] }, trait: true, jackpot: true, boost: true },
     ],
     underground: [
       { key: 'empty', label: '客が3人', prob: 12, chaos: [1, 2] },
-      { key: 'usual', label: 'いつもの地下', prob: 40, grow: [{ pool: 'grows', count: 1, range: [4, 6] }], chaos: [2, 3] },
-      { key: 'hot', label: '客席が沸いた', prob: 28, grow: [{ pool: 'grows', count: 2, range: [5, 7] }], chaos: [3, 4], popularity: [1, 1] },
-      { key: 'wild', label: '噂になった夜', prob: 15, grow: [{ pool: 'grows', count: 3, range: [6, 9] }], chaos: [4, 6], popularity: [1, 2], boost: true },
-      { key: 'legend', label: '伝説の地下ライブ', prob: 5, grow: [{ pool: 'grows', count: 3, range: [12, 16] }], chaos: [6, 8], popularity: [2, 3], trait: true, jackpot: true, boost: true },
+      { key: 'usual', label: 'いつもの地下', prob: 40, grow: [{ pool: 'grows', count: 1, range: [6, 10] }], chaos: [2, 3] },
+      { key: 'hot', label: '客席が沸いた', prob: 28, grow: [{ pool: 'grows', count: 2, range: [8, 11] }], chaos: [3, 4], popularity: [1, 1] },
+      { key: 'wild', label: '噂になった夜', prob: 15, grow: [{ pool: 'grows', count: 3, range: [10, 14] }], chaos: [4, 6], popularity: [1, 2], boost: true },
+      { key: 'legend', label: '伝説の地下ライブ', prob: 5, grow: [{ pool: 'grows', count: 3, range: [19, 26] }], chaos: [6, 8], popularity: [2, 3], trait: true, jackpot: true, boost: true },
     ],
     drink: [
       { key: 'alone', label: '誰もつかまらない', prob: 12, chaos: [1, 1] },
-      { key: 'usual', label: '先輩の話を聞く夜', prob: 40, grow: [{ pool: 'grows', count: 1, range: [2, 4] }], bond: { who: 'chosen', range: [2, 4] }, chaos: [1, 2] },
-      { key: 'deep', label: '朝まで語り合った', prob: 28, grow: [{ pool: 'grows', count: 1, range: [3, 5] }], bond: { who: 'chosen', range: [8, 12] }, chaos: [2, 3] },
-      { key: 'big', label: '大物の席に呼ばれた', prob: 15, grow: [{ pool: 'grows', count: 1, range: [4, 6] }, { pool: 'neta', count: 1, range: [1, 2] }], bond: { who: 'chosen', range: [8, 12] }, popularity: [1, 2], chaos: [2, 3], boost: true },
-      { key: 'legend', label: '運命の一夜', prob: 5, grow: [{ pool: 'grows', count: 1, range: [8, 12] }], bond: { who: 'chosen', range: [12, 15] }, popularity: [2, 4], chaos: [3, 4], trait: true, jackpot: true, boost: true },
+      { key: 'usual', label: '先輩の話を聞く夜', prob: 40, grow: [{ pool: 'grows', count: 1, range: [3, 6] }], bond: { who: 'chosen', range: [2, 4] }, chaos: [1, 2] },
+      { key: 'deep', label: '朝まで語り合った', prob: 28, grow: [{ pool: 'grows', count: 1, range: [5, 8] }], bond: { who: 'chosen', range: [8, 12] }, chaos: [2, 3] },
+      { key: 'big', label: '大物の席に呼ばれた', prob: 15, grow: [{ pool: 'grows', count: 1, range: [6, 10] }, { pool: 'neta', count: 1, range: [1, 2] }], bond: { who: 'chosen', range: [8, 12] }, popularity: [1, 2], chaos: [2, 3], boost: true },
+      { key: 'legend', label: '運命の一夜', prob: 5, grow: [{ pool: 'grows', count: 1, range: [13, 19] }], bond: { who: 'chosen', range: [12, 15] }, popularity: [2, 4], chaos: [3, 4], trait: true, jackpot: true, boost: true },
     ],
     // 王者の仕事（Q-07：王者の年の8〜12月。人気・縁が伸びやすく、ネタの能力は伸びにくい。テレビの仕事）
     champion: [
       { key: 'quiet', label: '取材が1本', prob: 15, popularity: [1, 2] },
-      { key: 'show', label: '特番に呼ばれた', prob: 40, grow: [{ pool: ['adlib'], count: 1, range: [1, 3] }], popularity: [3, 5] },
+      { key: 'show', label: '特番に呼ばれた', prob: 40, grow: [{ pool: ['adlib'], count: 1, range: [2, 5] }], popularity: [3, 5] },
       { key: 'costar', label: '審査員と共演', prob: 28, popularity: [3, 5], bond: { who: 'random', range: [4, 8] } },
-      { key: 'crown', label: '冠の企画が決まった', prob: 12, grow: [{ pool: ['adlib'], count: 1, range: [3, 5] }], popularity: [6, 9], bond: { who: 'random', range: [4, 8] }, boost: true },
-      { key: 'legend', label: '王者の伝説回', prob: 5, grow: [{ pool: ['adlib'], count: 1, range: [5, 8] }, { pool: 'neta', count: 1, range: [2, 3] }], popularity: [10, 14], trait: true, jackpot: true, boost: true },
+      { key: 'crown', label: '冠の企画が決まった', prob: 12, grow: [{ pool: ['adlib'], count: 1, range: [5, 8] }], popularity: [6, 9], bond: { who: 'random', range: [4, 8] }, boost: true },
+      { key: 'legend', label: '王者の伝説回', prob: 5, grow: [{ pool: ['adlib'], count: 1, range: [8, 13] }, { pool: 'neta', count: 1, range: [3, 5] }], popularity: [10, 14], trait: true, jackpot: true, boost: true },
     ],
     // 大会に出ない秋（Q-06：活動自粛で出られない年の8〜12月のうち、休みでない月）
     offseason: [
       { key: 'quiet', label: '静かな月', prob: 20, chaos: [-2, -1] },
-      { key: 'practice', label: '来年に向けて稽古', prob: 45, grow: [{ pool: 'grows', count: 1, range: [2, 4] }] },
-      { key: 'newneta', label: '来年のネタができた', prob: 22, grow: [{ pool: 'grows', count: 2, range: [3, 5] }] },
-      { key: 'comeback', label: '復帰の舞台で受けた', prob: 10, grow: [{ pool: 'grows', count: 1, range: [3, 5] }], popularity: [2, 4], boost: true },
-      { key: 'legend', label: '伝説の復帰ライブ', prob: 3, grow: [{ pool: 'grows', count: 3, range: [6, 9] }], popularity: [3, 5], trait: true, jackpot: true, boost: true },
+      { key: 'practice', label: '来年に向けて稽古', prob: 45, grow: [{ pool: 'grows', count: 1, range: [3, 6] }] },
+      { key: 'newneta', label: '来年のネタができた', prob: 22, grow: [{ pool: 'grows', count: 2, range: [5, 8] }] },
+      { key: 'comeback', label: '復帰の舞台で受けた', prob: 10, grow: [{ pool: 'grows', count: 1, range: [5, 8] }], popularity: [2, 4], boost: true },
+      { key: 'legend', label: '伝説の復帰ライブ', prob: 3, grow: [{ pool: 'grows', count: 3, range: [10, 14] }], popularity: [3, 5], trait: true, jackpot: true, boost: true },
     ],
   };
   const championPolicyEffects = { tvWork: true }; // 王者の仕事はテレビの仕事
@@ -658,7 +663,7 @@
     sf: { key: 'sf', label: '準決勝', month: 12, size: 30, finalists: 9 },
     // 敗者復活戦：準決勝の from〜to 位が披露し、「予選の式の点＋投票（人気×popularityCoef。持ち味で倍率と足し）」の最上位1組（Q-01）。
     // 同じ点なら準決勝の順位が上の組
-    revival: { key: 'revival', label: '敗者復活戦', month: 12, from: 10, to: 20, popularityCoef: 0.3 }, // 係数は仮・T-413
+    revival: { key: 'revival', label: '敗者復活戦', month: 12, from: 10, to: 20, popularityCoef: 0.15 }, // 係数は T-416 で 0.3 から 0.15 に（D-009 (1)）
     // 名前のない組（準決勝が size に足りないとき）の準決勝の点（一様。両端を含む。仮・T-413）。敗者復活戦の点も同じ値（人気0）
     fillerScore: [44, 56],
     // 決勝・最終決戦（T-414。ラウンドの名前と月。年末に見せるラウンドの結果と、自分の舞台の出来の流れで使う）
@@ -683,12 +688,12 @@
   // =========================================================================
   const final = {
     base: 85,
-    power: { center: 60, coef: 0.3 },
-    performCoef: 0.5,
+    power: { center: 85, coef: 0.2 }, // 中心は企画書8節の 60 から T-416 で 85 に（D-010 (1)：上限99に張り付くのを直す）。係数は T-416 で 0.3 から 0.2 に（D-014 (3)。幅 0.15〜0.2）
+    performCoef: 0.12, // 企画書8節の 0.5 から T-416 で 0.12 に（D-010 (1)。出来のリールの delta を1.5倍にしたので、効きは 0.1 の値で 0.18 ぶん）
     style: { like: 3, dislike: -3 },
-    bondMax: 2,
+    bondMax: 15, // T-416 で 2 から 15 に（D-014 (3)：縁が効くように。幅 12〜15）
     chaosFit: { from: 60, min: 1, max: 3, stances: { dignity: -1, neutral: 0, wild: 1 } },
-    affinityMax: 5,
+    affinityMax: 7, // T-416 で 5 から 7 に（D-014 (3)。幅 6〜7）
     slot: { penalties: [-3], adlibDiv: 150, freeTraits: ['leadoff', 'read_room'] },
     wobble: { range: 2, shift: { lenient: 1, harsh: -1 }, spreadMult: { wide: 2 } },
     clamp: { min: 70, max: 99 },
@@ -738,20 +743,21 @@
     styleWeights: { shabekuri: 24, konto: 22, system: 18, venom: 13, double: 10, kaien: 13 },
     // 伸びしろ（企画書9節「S〜C」）。weight：出やすさ、ability：1年に能力ごとに伸びる幅、popularity：1年の人気の伸び
     growths: [
-      { key: 'S', label: 'S', weight: 10, ability: [8, 11], popularity: [3, 9] },
-      { key: 'A', label: 'A', weight: 25, ability: [7, 9], popularity: [2, 8] },
-      { key: 'B', label: 'B', weight: 45, ability: [6, 8], popularity: [1, 7] },
-      { key: 'C', label: 'C', weight: 20, ability: [4, 7], popularity: [0, 6] },
+      // ability は T-416 で動かした（T-413 の仮：S [8, 11]・A [7, 9]・B [6, 8]・C [4, 7]）
+      { key: 'S', label: 'S', weight: 10, ability: [9, 12], popularity: [3, 9] },
+      { key: 'A', label: 'A', weight: 25, ability: [8, 10], popularity: [2, 8] },
+      { key: 'B', label: 'B', weight: 45, ability: [7, 9], popularity: [1, 7] },
+      { key: 'C', label: 'C', weight: 20, ability: [6, 8], popularity: [0, 6] },
     ],
     rivalGrowths: ['S', 'A'], // 同期の伸びしろ（企画書9節「伸びしろ A 以上」）。この中から growths の weight で引く
     heavyBonus: [0, 2], // 芸風の重みの大きい能力に、毎年さらに足す幅
     jitter: [-6, 6], // はじめの能力の揺れ（芸風の形に足す。能力ごと）
     startBonus: [4, 10], // はじめの能力の上乗せ（能力ごと。結成1年目の地力が自分と同じくらいになる幅）
-    chaos: { extra: [-10, 30], yearly: [-6, 8] }, // はじめの破天荒（芸風の幅に足す）と、1年ごとの増減
+    chaos: { extra: [-10, 30], yearly: [-3, 10] }, // はじめの破天荒（芸風の幅に足す）と、1年ごとの増減（T-416 で [-6, 8] から [-3, 10] に）
     popularity: { start: [0, 8], breakChance: 0.12, breakRange: [8, 16] }, // はじめの人気、1年に一度の「売れる」の確率と伸び
     traitCountWeights: [50, 35, 15], // 持ち味の数（2人ぶんで0〜2個）の出やすさ。色は結成ガチャの traitColorWeights
     // 縁（Q-04：毎年、人気に比例した量を1〜2人の審査員に足し、年末に −5）。量＝max(min, 人気×perPopularity) を四捨五入
-    bonds: { countWeights: [{ n: 1, weight: 60 }, { n: 2, weight: 40 }], perPopularity: 0.25, min: 1 },
+    bonds: { countWeights: [{ n: 1, weight: 60 }, { n: 2, weight: 40 }], perPopularity: 0.1, min: 1 }, // perPopularity は T-416 で 0.25 から 0.1 に（D-014 (3)。幅 0.08〜0.12）
     initBondYears: 3, // はじめの組の縁：結成からの年数ぶん（この年数まで）まとめて足す
     incidentMonths: 12, // 事件：毎月の確率（rules.incidentRate。通常のモード）を1年分にして、1年に1回抽選する
     incidentCauses: ['生放送の発言', '書き込み', '週刊誌の報道'], // ニュースの文（企画書13節：中身はぼかす）
@@ -801,11 +807,11 @@
   // cond の項目（全部を満たすと候補）：
   //   reasons：終わり方（full 10年の満了／disband 解散／retire 事件で引退）のどれか。won：優勝した。notWon：優勝していない
   //   finalsMin：決勝に出た年の数。popularityMin・chaosMin：終わったときの人気・破天荒。ability：{ key, min } その能力が min 以上
-  //   anyAbility：{ keys, min } どれか1つが min 以上。policyYears：{ key, min } その方針を選んだ年の数。deepMin：準決勝より先（準決勝・敗者復活戦・決勝）に進んだ年の数
+  //   anyAbility：{ keys, min } どれか1つが min 以上。policyYears：{ key, min } その方針を選んだ年の数。deepMin：準決勝以上（準決勝・敗者復活戦・決勝）に進んだ年の数
   // boosts（倍率。1 ＋ coef × x、または条件に当てはまれば mult 倍）。x はどれも 0〜1：
   //   ability（能力/100）、popularity（人気/100）、popularityLow（1 − 人気/100）、chaos（破天荒/100）、
   //   winEarly（優勝した年が早いほど。(years − 優勝の年 + 1) / years。優勝していなければ0）、finals（決勝の年の数 / endingRules.finalsCap。1で頭打ち）、
-  //   deep（準決勝より先の年の数 / endingRules.deepCap）、bond（その審査員との縁/100）、bondSum（12人の縁の合計 / endingRules.bondSumCap）、
+  //   deep（準決勝以上の年の数 / endingRules.deepCap）、bond（その審査員との縁/100）、bondSum（12人の縁の合計 / endingRules.bondSumCap）、
   //   policyYears（その方針の年の数 / years）、modest（実績が少ないほど。1 − 最高の到達の段 / 段の数）、
   //   won・look・trait・style（当てはまれば mult 倍）
   // lines はその後の人生の文（3〜4行。{name} コンビ名、{years} 終わった年、{winYear} 優勝の年、{finals} 決勝の回数を差し込む）。
@@ -818,7 +824,8 @@
     bondSumCap: 300,
     // 最高の到達の段（modest と結果の「最高の到達」）。下から順。ここにない到達（自粛・王者の年・引退）は段に数えない
     reachOrder: ['r1', 'r2', 'r3', 'qf', 'sf', 'revival', 'final', 'third', 'runnerUp', 'won'],
-    deepReaches: ['sf', 'revival', 'final', 'third', 'runnerUp', 'won'], // 準決勝より先に進んだ年（deepMin・deep）
+    deepReaches: ['sf', 'revival', 'final', 'third', 'runnerUp', 'won'], // 準決勝以上に進んだ年（deepMin・deep）
+    cleanCounts: ['flame', 'retire'], // 「事件なし」（怪演の解放・品行方正の十年）で数える事件の重さ。小さなボヤは数えない（D-011 (2)。T-416）
   };
   const NOT_RETIRE = ['full', 'disband'];
   const endings = [
@@ -955,13 +962,13 @@
       cond: { reasons: ['retire'] },
       boosts: [{ by: 'popularity', coef: 2 }, { by: 'chaos', coef: 1 }],
       hint: '事件で引退する',
-      lines: ['騒ぎのあと、{name}はテレビから姿を消した。', '一年後、二人は自分たちで動画の配信を始めた。', '「反省してます」から始まる配信を、毎回たくさんの人が見ている。'],
+      lines: ['騒ぎのあと、{name}はテレビから姿を消した。', '一年後、二人は自分たちで動画の配信を始めた。', '二人が台所で夕飯を作るだけの配信を、毎回たくさんの人が見ている。'],
     },
     // ---- T-415 で足した5種（Q-15。PO が企画書10節に写す） ----
     {
       key: 'champion_exit',
       title: '王者のまま解散',
-      base: 10,
+      base: 50, // T-416 で 10 から 50 に（I12：どのエンディングも0.5%以上）
       added: true,
       cond: { won: true, reasons: ['disband'] },
       boosts: [{ by: 'winEarly', coef: 1 }],
@@ -1005,8 +1012,8 @@
       added: true,
       cond: { notWon: true, deepMin: 2, reasons: ['full'] },
       boosts: [{ by: 'deep', coef: 2 }],
-      hint: '優勝せずに、準決勝より先へ2回以上進んで10年を終える',
-      lines: ['{name}は、とうとう優勝には届かなかった。', 'それでも準決勝の常連として、何度も客席をわかせた。', '「優勝しなかった中で、いちばん面白かった」と言う人は多い。'],
+      hint: '優勝せずに、準決勝以上へ2回以上進んで10年を終える',
+      lines: ['{name}は、とうとう優勝には届かなかった。', 'それでも準決勝の常連として、何度も客席をわかせた。', 'あの年の準決勝のネタを、今も覚えている客がいる。'],
     },
   ];
 
@@ -1040,7 +1047,21 @@
       calm: ['writing', 'tv'], // 破天荒の下がる方針
       drinkBondBelow: 60, // 好みの分かった審査員と飲み歩くのは、縁がこれ未満のとき
       drinkFromYear: 3, // 飲み歩くのはこの年から
+      disbandAfterWin: 0.5, // 優勝した年の年末に解散する割合（D-011 (1)。T-416）
+      // 地力が育ったら去年の審査員と飲み歩いて縁を育てる（D-014 (3)。T-416）：drinkFromYear 以降、破天荒が chaosBelow 未満、
+      // 去年の審査員（prevPanel）がいて、審査員の目を除いた決勝の地力（rules.judgePower）が powerMin 以上なら、
+      // 去年の審査員のうち縁が bondBelow 未満の人の中で縁がいちばん低い人（同じなら config の順）と飲み歩く。
+      // powerMin は 80〜88、chaosBelow は 55〜65 の幅で動かしてよい
+      panelDrink: { powerMin: 85, chaosBelow: 60, bondBelow: 60 },
     },
+    random: {
+      disbandChance: 0.12, // でたらめが年末（1〜9年目）に解散する割合（D-011 (1)：年10〜15%ほど。T-416）
+    },
+    chanceSteps: 1000, // 割合を pick(n) で引くときの n
+    earlyYears: 2, // I3「1〜2年目に決勝に出る率」の年
+    finalShareYears: { from: 5, to: 10 }, // I2「5〜10年目、大会に出た年のうち決勝に進んだ年の割合」の年（D-014 (1)）
+    noContestReaches: ['champion', 'barred', 'retired'], // 大会に出なかった年の到達（王者の年・活動自粛・大会の前に引退）
+    qualifierOutReaches: ['r1', 'r2', 'r3'], // 3回戦までに敗退した到達（見込みと実際の答え合わせ。D-014 (4)）
   };
 
   // 確率の見せ方（D-006 (1)：1%未満は小数2桁、1%以上は小数1桁。末尾の0は付けない）

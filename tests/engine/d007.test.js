@@ -28,7 +28,7 @@ const noTraits = (s) => s.combo.members.forEach((m) => { m.traits = []; });
 // (2) 明かした好みは戻らない
 // ---------------------------------------------------------------------------
 
-test('D-007 (2)：縁が30をまたいで明かした好みは、年末の −5 で30を割っても「？」に戻らない（revealed が立つ）', () => {
+test('D-007 (2)：縁が30をまたいで明かした好みは、年末の減り（−yearlyDecay） で30を割っても「？」に戻らない（revealed が立つ）', () => {
   let dropped = 0;
   for (let seed = 1; seed <= 300; seed += 1) {
     const s0 = edit(startYear(Dopa, { seed }), (s) => {
@@ -58,10 +58,10 @@ test('D-007 (2)：縁が30をまたいで明かした好みは、年末の −5 
     // 保存の形（JSON）を通しても印は残る
     assert.equal(cardOf(plain(y.state), 'tomoshibi').prefsKnown, card.prefsKnown);
   }
-  assert.ok(dropped >= 3, '年末の −5 で30を割った例：' + dropped);
+  assert.ok(dropped >= 3, '年末の減り（−yearlyDecay） で30を割った例：' + dropped);
 });
 
-test('D-007 (2)：縁が30以上の人は、そのあと年末の −5・炎上の −10 で下がっても「？」に戻らない（下げる前に印を立てる）。次の年に入っても同じ', () => {
+test('D-007 (2)：縁が30以上の人は、そのあと年末の減り（−yearlyDecay）・炎上の −10 で下がっても「？」に戻らない（下げる前に印を立てる）。次の年に入っても同じ', () => {
   let below = 0;
   let flames = 0;
   for (let seed = 1; seed <= 120; seed += 1) {

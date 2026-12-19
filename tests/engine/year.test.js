@@ -203,7 +203,7 @@ test('予選で敗退したら止まり、next でその年の年末へ（Q-06�
   assert.ok(miss >= 3 && qualified >= 3, 'miss ' + miss + ' qualified ' + qualified);
 });
 
-test('月の出来事の表（Q-09）：方針5つと王者の仕事・大会のない月、どれも5段で確率の合計100。劇場で叩き上げは企画書5節の表のまま', () => {
+test('月の出来事の表（Q-09）：方針5つと王者の仕事・大会のない月、どれも5段で確率の合計100。劇場で叩き上げは企画書5節の表の段と確率のまま（伸びの幅は T-416 で1.6倍）', () => {
   for (const key of ['theater', 'writing', 'tv', 'underground', 'drink', 'champion', 'offseason']) {
     const t = config.activities[key];
     assert.equal(t.length, 5, key);
@@ -214,7 +214,8 @@ test('月の出来事の表（Q-09）：方針5つと王者の仕事・大会の
   const th = config.activities.theater;
   assert.deepEqual(th.map((x) => [x.label, x.prob]), [['出番なし', 10], ['いつもの出番', 45], ['手応えあり', 28], ['劇場の顔に', 12], ['伝説の一日', 5]]);
   assert.equal(th[0].grow, undefined);
-  assert.deepEqual(th.slice(1).map((x) => [x.grow[0].count, x.grow[0].range]), [[1, [3, 5]], [2, [4, 6]], [3, [5, 8]], [3, [10, 14]]]);
+  // 能力の伸びの幅は T-416 のバランスの調整で企画書5節の表（[3, 5]・[4, 6]・[5, 8]・[10, 14]）の1.6倍（四捨五入）にした。PO が企画書に写す
+  assert.deepEqual(th.slice(1).map((x) => [x.grow[0].count, x.grow[0].range]), [[1, [5, 8]], [2, [6, 10]], [3, [8, 13]], [3, [16, 22]]]);
   assert.deepEqual(th[3].bond, { who: 'theater', range: [5, 5] });
   // 方針の「よく伸びる」「ゲージ」「損」に沿う
   const sumRange = (t, f) => t.reduce((n, x) => n + x.prob * (x[f] ? (x[f][0] + x[f][1]) / 2 : 0), 0) / 100;
@@ -650,7 +651,7 @@ test('引退の事件：破天荒80以上でだけ起き、その場で10年が�
 // 縁（企画書7節）
 // ---------------------------------------------------------------------------
 
-test('縁：テレビは共演した1人に +4〜8、飲み歩くは選んだ人、劇場は灯もぎり・亀の家長寿・鑿田匠のどれか。年末に全員 −5。0〜100', () => {
+test('縁：テレビは共演した1人に +4〜8、飲み歩くは選んだ人、劇場は灯もぎり・亀の家長寿・鑿田匠のどれか。年末に全員 −3（D-014 (3)）。0〜100', () => {
   const bondsBy = (policy) => {
     const out = {};
     for (let seed = 1; seed <= 150; seed += 1) {
@@ -667,7 +668,7 @@ test('縁：テレビは共演した1人に +4〜8、飲み歩くは選んだ人
   const dr = bondsBy({ key: 'drink', judge: 'anizaki' });
   assert.deepEqual(Object.keys(dr), ['anizaki']);
   assert.ok(dr.anizaki.some(([, d]) => d >= 8));
-  // 年末：全員 −5（0 で止まる）
+  // 年末：全員 −yearlyDecay（3。0 で止まる）
   const s = edit(startYear(Dopa, { seed: 2 }), (x) => { x.judges.forEach((j, i) => { j.bond = i * 3; }); });
   const y = playYear(Dopa, s, { key: 'writing' });
   const before = plain(y.state.timeline).filter((r) => r.kind !== 'choice').flatMap((r) => r.deltas.filter((d) => d.key === 'bond'));
@@ -675,9 +676,9 @@ test('縁：テレビは共演した1人に +4〜8、飲み歩くは選んだ人
   const fromForks = {};
   for (const r of plain(y.state.timeline).filter((x) => x.kind === 'choice')) for (const d of r.deltas) if (d.key === 'bond') fromForks[d.judge] = (fromForks[d.judge] || 0) + d.delta;
   const ends = plain(y.state).judges.map((j) => j.bond);
-  ends.forEach((b, i) => { if (!fromForks[config.judges[i].key]) assert.equal(b, Math.max(0, i * 3 - 5)); });
+  ends.forEach((b, i) => { if (!fromForks[config.judges[i].key]) assert.equal(b, Math.max(0, i * 3 - config.gauges.bond.yearlyDecay)); });
   const ye = plain(E.view(y.state)).yearEnd;
-  assert.ok(ye.bonds.every((b) => b.delta === -5 || b.after === 0));
+  assert.ok(ye.bonds.every((b) => b.delta === -config.gauges.bond.yearlyDecay || b.after === 0));
 });
 
 test('縁が30をまたいだら、その人の好みが明かされる（prefsRevealed のイベントと行の印、judgeBook）', () => {

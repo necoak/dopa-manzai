@@ -73,12 +73,14 @@ function scoreSpec(g, judge, o) {
   const jc = config.judges.find((j) => j.key === judge.key);
   const traits = g.traits || [];
   let v = 85;
-  v += (judgePowerSpec(g.abilities, g.style, traits, judge.likeAbility) - 60) * 0.3;
-  v += o.delta * 0.5;
+  // 中心と出来の係数は T-416 で動かした値（企画書8節の 60・0.5 → config。式の形は企画書のまま。D-010 (1)）。
+  // 地力の係数は D-014 (3) で 0.3 → 0.2、縁の最大は 2 → 15、縁と相性の上限は 5 → 7
+  v += (judgePowerSpec(g.abilities, g.style, traits, judge.likeAbility) - F.power.center) * 0.2;
+  v += o.delta * F.performCoef;
   let aff = 0;
   if (g.style && g.style === judge.likeStyle) aff += 3;
   else if (g.style && g.style === judge.dislikeStyle) aff -= 3;
-  aff += (((g.bonds || {})[judge.key] || 0) / 100) * 2;
+  aff += (((g.bonds || {})[judge.key] || 0) / 100) * 15;
   if (g.chaos >= 60) {
     const amount = 1 + 2 * ((g.chaos - 60) / 40);
     if (jc.stance === 'dignity' && !traits.includes('self_mock')) aff -= amount;
@@ -120,7 +122,7 @@ function lcgFloat(seed) {
   };
 }
 
-test('決勝の点の式（企画書8節）：基準85＋（その審査員の目での地力−60）×0.3＋出来×0.5＋芸風の相性±3＋縁0〜2＋破天荒の相性＋持ち味＋出番＋揺れ → 70〜99。企画書から書いた式と、ランダムな2万通りで一致', () => {
+test('決勝の点の式（企画書8節）：基準85＋（その審査員の目での地力−中心）×0.2＋出来×係数＋芸風の相性±3＋縁0〜15＋破天荒の相性＋持ち味＋出番＋揺れ → 70〜99。企画書から書いた式と、ランダムな2万通りで一致', () => {
   const rnd = lcgFloat(7);
   const styles = config.styles.map((s) => s.key);
   for (let n = 0; n < 20000; n += 1) {
@@ -149,9 +151,9 @@ test('決勝の点の項：好きな能力の重み2・芸風の相性・縁・�
   assert.equal(parts(g({ style: 'konto' }), judge('makabe')).style, 3);
   assert.equal(parts(g({ style: 'venom' }), judge('makabe')).style, -3);
   assert.equal(parts(g({}), judge('makabe')).style, 0);
-  // 縁 0〜100 → 0〜+2
-  assert.equal(parts(g({ bonds: { makabe: 100 } }), judge('makabe')).bond, 2);
-  assert.equal(parts(g({ bonds: { makabe: 50 } }), judge('makabe')).bond, 1);
+  // 縁 0〜100 → 0〜+15（D-014 (3)）
+  assert.equal(parts(g({ bonds: { makabe: 100 } }), judge('makabe')).bond, 15);
+  assert.equal(parts(g({ bonds: { makabe: 50 } }), judge('makabe')).bond, 7.5);
   assert.equal(parts(g({ bonds: { gonda: 100 } }), judge('makabe')).bond, 0, 'ほかの審査員との縁は効かない');
   // 破天荒の相性：品格（権田）は60以上で −1〜−3、型破り（早瀬）は +1〜+3、ふつう（真壁）は0
   assert.equal(parts(g({ chaos: 59 }), judge('gonda')).chaos, 0);
@@ -162,9 +164,10 @@ test('決勝の点の項：好きな能力の重み2・芸風の相性・縁・�
   assert.equal(parts(g({ chaos: 100 }), judge('makabe')).chaos, 0);
   assert.equal(parts(g({ chaos: 100, traits: ['self_mock'] }), judge('gonda')).chaos, 0, '自分から落とす：品格の減点なし');
   assert.equal(parts(g({ chaos: 100, traits: ['self_mock'] }), judge('hayase')).chaos, 3, '型破りの加点はそのまま');
-  // 縁と相性は合わせて1人あたり最大 +5
+  // 縁と相性は合わせて1人あたり最大 +7（D-014 (3)）
   const best = parts(g({ style: 'konto', chaos: 100, bonds: { hayase: 100 } }), judge('hayase'));
-  assert.equal(best.style + best.bond + best.chaos, 8);
+  assert.equal(best.style + best.bond + best.chaos, 21);
+  assert.equal(F.affinityMax, 7);
   assert.equal(best.affinity, F.affinityMax);
   assert.equal(parts(g({ style: 'venom', chaos: 100 }), judge('gonda')).affinity, -6, '下は切らない');
   // 持ち味・見た目
@@ -190,7 +193,8 @@ test('決勝の点の項：好きな能力の重み2・芸風の相性・縁・�
   assert.equal(wob('onimaru', 0), -5, '辛め・ばらつき大');
   assert.equal(wob('makabe', 0, ['divisive']), -4, '賛否両論');
   // 70〜99 に収める
-  const top = R.finalScore(g({ abilities: Object.fromEntries(ABILITY_KEYS.map((k) => [k, 100])) }), judge('makabe'), { delta: 18, slot: null, u: 0.99 });
+  const top = R.finalScore(g({ abilities: Object.fromEntries(ABILITY_KEYS.map((k) => [k, 100])), style: 'konto', bonds: { makabe: 100 }, traits: ['flash'] }), judge('makabe'), { delta: 27, slot: null, u: 0.99 });
+  assert.ok(top.parts.raw > 99);
   assert.equal(top.score, 99);
   const low = R.finalScore(g({ abilities: Object.fromEntries(ABILITY_KEYS.map((k) => [k, 0])) }), judge('onimaru'), { delta: -12, slot: 1, u: 0 });
   assert.equal(low.score, 70);

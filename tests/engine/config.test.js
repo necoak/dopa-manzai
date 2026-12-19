@@ -44,7 +44,7 @@ test('ゲージ：破天荒の帯と毎月の事件の確率（企画書6節）�
   // Q-11：強烈 ＞ 華あり ＞ ふつう
   const rank = Object.fromEntries(config.gauges.looks.map((l) => [l.label, l.rank]));
   assert.ok(rank['強烈'] > rank['華あり'] && rank['華あり'] > rank['ふつう']);
-  assert.deepEqual([config.gauges.bond.min, config.gauges.bond.max, config.gauges.bond.start, config.gauges.bond.yearlyDecay], [0, 100, 0, 5]);
+  assert.deepEqual([config.gauges.bond.min, config.gauges.bond.max, config.gauges.bond.start, config.gauges.bond.yearlyDecay], [0, 100, 0, 3]); // 年末の減りは D-014 (3) で 5 → 3
 });
 
 test('芸風は6つ（企画書2節）。重みの大きい能力と、はじめの3つ・解放の条件', () => {

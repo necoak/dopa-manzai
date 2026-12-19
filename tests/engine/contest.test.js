@@ -139,11 +139,11 @@ test('毎年：伸びしろに応じて伸び、卒業（結成10年目の大会
   assert.ok(avg(growthSum.S) > avg(growthSum.A) && avg(growthSum.A) > avg(growthSum.B) && avg(growthSum.B) > avg(growthSum.C), '伸びしろ S ＞ A ＞ B ＞ C');
 });
 
-test('ライバルの縁（Q-04）：毎年、人気に比例した量を1〜2人に足し、年末に −5。0〜100', () => {
+test('ライバルの縁（Q-04）：毎年、人気に比例した量を1〜2人に足し、年末に −yearlyDecay（3。D-014 (3)）。0〜100', () => {
   const s = plain(startYear(Dopa, { seed: 5 }));
   const r = edit(s, (x) => { x.rivals[0].popularity = 80; x.rivals[0].bonds = {}; x.rivals[1].popularity = 0; x.rivals[1].bonds = {}; });
   const y = toYearEnd(r, { key: 'theater' }).state;
-  // 年のはじめ（policy）で足した直後の値は、年末の −5 のあとの値＋5
+  // 年のはじめ（policy）で足した直後の値は、年末の −yearlyDecay のあとの値＋yearlyDecay
   const a = plain(y.rivals).find((x) => x.id === r.rivals[0].id);
   if (a) {
     const vals = Object.values(a.bonds);
@@ -151,7 +151,7 @@ test('ライバルの縁（Q-04）：毎年、人気に比例した量を1〜2�
     for (const v of vals) assert.equal(v, Math.round(80 * config.rivals.bonds.perPopularity) - config.gauges.bond.yearlyDecay);
   }
   const b = plain(y.rivals).find((x) => x.id === r.rivals[1].id);
-  if (b) assert.deepEqual(b.bonds, {}, '人気0の組は min（1）を足して −5 で0（消える）');
+  if (b) assert.deepEqual(b.bonds, {}, '人気0の組は min（1）を足して −yearlyDecay で0（消える）');
 });
 
 // ---------------------------------------------------------------------------

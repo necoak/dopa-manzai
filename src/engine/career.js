@@ -695,7 +695,7 @@
     for (const j of state.judges) {
       latchReveal(j); // 下げる前に、明かした分を印に残す（D-007 (2)）
       const before = j.bond;
-      j.bond = U().clamp(before - g.yearlyDecay, g.min, g.max); // 企画書7節：年末に全員 −5
+      j.bond = U().clamp(before - g.yearlyDecay, g.min, g.max); // 企画書7節：年末に全員 −yearlyDecay（T-416 で 3。D-014）
       if (j.bond !== before) bonds.push({ judge: j.key, judgeDisplay: R().judgeDisplay(j.key), before, after: j.bond, delta: j.bond - before });
     }
     const reach = reachOf(state);
@@ -862,12 +862,59 @@
     };
   };
 
-  // 見込み（Q-18）：今の能力のままで3回戦まで通る見込み。1〜3回戦を通る確率の積（方針の効きは入れない）
+  // 見込み（Q-18）：3回戦まで通る見込み。1〜3回戦を通る確率の積（方針の効きは入れない）。能力は D-014 (4) から7月までの伸びの期待値を足したもの
+  // 7月（エントリーの月）までの伸びの期待値を足した能力（D-014 (4)。見込みに使う。乱数を引かない）。
+  // 方針5つそれぞれの1か月の伸びの期待値（月の出来事の段の重み：接待の boost・優等生の帯の modelNoneMult を含む／
+  // 段の grow の項目ごとに、pool から選ばれる確率 × range の平均 × 持ち味の伸びの倍率）を方針5つで平均し、
+  // entryMonth か月ぶんを足して上限で切る。分かれ道・事件・休みは見ない
+  career.expectedAbilities = function (state) {
+    const config = C();
+    const mode = R().modeOf(state.mode);
+    const model = R().chaosBand(state.chaos).key === 'model';
+    const gain = {};
+    for (const k of config.abilityKeys) gain[k] = 0;
+    for (const p of config.policies) {
+      const table = config.activities[p.key];
+      const fx = config.policyEffects[p.key] || {};
+      const weights = table.map((tier, i) => {
+        let w = tier.prob;
+        if (tier.boost) w *= mode.activityBoost;
+        if (model && fx.modelNoneMult !== undefined && i === 0) w *= fx.modelNoneMult;
+        return w;
+      });
+      const total = weights.reduce((t, w) => t + w, 0);
+      table.forEach((tier, i) => {
+        for (const g of tier.grow || []) {
+          const pool = Array.isArray(g.pool) ? g.pool : g.pool === 'neta' ? config.netaAbilities : p.grows;
+          const share = Math.min(g.count, pool.length) / pool.length;
+          const mean = (g.range[0] + g.range[1]) / 2;
+          for (const k of pool) gain[k] += (weights[i] / total) * share * mean * growMultOf(state, k);
+        }
+      });
+    }
+    const months = config.calendar.entryMonth;
+    const out = {};
+    for (const k of config.abilityKeys) out[k] = Math.min(config.abilityRange.max, state.abilities[k] + (gain[k] / config.policies.length) * months);
+    return out;
+  };
+
+  function growMultOf(state, key) {
+    let mult = 1;
+    const fx = C().traitEffects;
+    for (const t of traitsOf(state)) {
+      const g = fx[t] && fx[t].growMult;
+      if (g && g[key] !== undefined) mult *= g[key];
+    }
+    return mult;
+  }
+
+  // 3回戦まで通る見込み（Q-18）。能力は7月までの伸びの期待値を足したもの（D-014 (4)）
   career.qualifyChance = function (state) {
     const config = C();
     const traits = traitsOf(state);
-    const power = R().prelimPower(state.abilities, state.combo.style, traits);
-    const probs = R().performProbs({ abilities: state.abilities, chaos: state.chaos, mode: state.mode, traits, style: state.combo.style, look: state.combo.look, prelim: true, qualStep: 0 });
+    const abilities = career.expectedAbilities(state);
+    const power = R().prelimPower(abilities, state.combo.style, traits);
+    const probs = R().performProbs({ abilities, chaos: state.chaos, mode: state.mode, traits, style: state.combo.style, look: state.combo.look, prelim: true, qualStep: 0 });
     let p = 1;
     for (const r of config.qualifiers.rounds) p *= R().passProb(power, r.border, probs);
     return p;

@@ -1,5 +1,5 @@
 'use strict';
-// 見本37（T-415。docs/api.md 9.6節）：一覧どおりに Dopa.presets.make で作れる。どれも null でなく、何度呼んでも同じ
+// 見本39（T-415 で37、T-416 で year:popup と ending:disband を足した。D-011 (4)。docs/api.md 9.6節）：一覧どおりに Dopa.presets.make で作れる。どれも null でなく、何度呼んでも同じ
 // （別に読み込んだエンジンでも同じ）。どの見本も、その画面の見せ場が出る局面になっている。
 
 const test = require('node:test');
@@ -10,7 +10,7 @@ const { plain } = require('../helpers/play.js');
 const Dopa = loadEngine();
 const config = plain(Dopa.config);
 
-// docs/api.md 9.6節の表の37（screen, preset）
+// docs/api.md 9.6節の表の39（screen, preset）。並びは Dopa.presets.list() と同じ（D-012 (3)）
 const TABLE = [
   ['title', null],
   ['title', 'returning'],
@@ -21,6 +21,7 @@ const TABLE = [
   ['year', null],
   ['year', 'drink'],
   ['year', 'danger'],
+  ['year', 'popup'],
   ['timeline', null],
   ['timeline', 'miss'],
   ['timeline', 'champ'],
@@ -43,6 +44,7 @@ const TABLE = [
   ['yearEnd', 'last'],
   ['ending', null],
   ['ending', 'retire'],
+  ['ending', 'disband'],
   ['result', null],
   ['result', 'win'],
   ['book', null],
@@ -58,18 +60,18 @@ function make(screen, preset) {
   return made.get(id);
 }
 
-test('見本の一覧：docs/api.md 9.6節の37（15画面＋見本22）と同じ並び', () => {
+test('見本の一覧：docs/api.md 9.6節の39（15画面＋見本24）と同じ並び', () => {
   assert.deepEqual(
     plain(Dopa.presets.list()).map((p) => [p.screen, p.preset]).sort(),
     TABLE.slice().sort(),
   );
-  assert.equal(TABLE.length, 37);
+  assert.equal(TABLE.length, 39);
   assert.equal(new Set(TABLE.map((t) => t[0])).size, 15);
   assert.equal(Dopa.presets.make('title', 'nope'), null, '知らない見本は null');
   assert.equal(Dopa.presets.make('nope', null), null);
 });
 
-test('見本37：どれも null でなく、形がそろい、何度呼んでも同じ（別に読み込んだエンジンでも同じ）', () => {
+test('見本39：どれも null でなく、形がそろい、何度呼んでも同じ（別に読み込んだエンジンでも同じ）', () => {
   const other = loadEngine();
   for (const [screen, preset] of TABLE) {
     const m = make(screen, preset);
@@ -113,6 +115,9 @@ test('見本の見せ場（タイトル・結成ガチャ・審査員・年の�
   const y = make('year', null).view;
   assert.ok(y.year === 2 && y.yearPlan.lastYear && y.yearPlan.policies.length === 5);
   assert.deepEqual(make('year', 'drink').ui, { policy: 'drink' });
+  const yp = make('year', 'popup');
+  const ypc = yp.judgeBook.find((c) => c.key === yp.ui.popup);
+  assert.ok(yp.view.phase === 'year' && yp.view.year >= 2 && ypc.bond >= config.judgePrefs.revealBond && ypc.prefsKnown, 'year の画面から補足ウィンドウ（縁30以上・好みが見える。D-011 (4)）');
   const d = make('year', 'danger').view;
   assert.ok(d.gauges.chaos.dangerNear && d.yearPlan.warning.level === 'near');
   const t = make('timeline', null).view.timeline;
@@ -166,6 +171,8 @@ test('見本の見せ場（年末・エンディング・結果・名鑑と図�
   const e = make('ending', null).view.ending;
   assert.ok(e.reason === 'full' && e.lines.length >= 3 && e.summary.length === 10);
   assert.equal(make('ending', 'retire').view.ending.reason, 'retire');
+  const ed = make('ending', 'disband').view.ending;
+  assert.ok(ed.reason === 'disband' && ed.lines.length >= 3 && ed.summary.length >= 4, '解散のエンディング（4年目以降の年末で解散。D-011 (4)）');
   const r = make('result', null).view.result;
   assert.ok(!r.won && r.reason === 'disband' && r.unlocked.length >= 1 && r.newEndings.length === 1);
   const rw = make('result', 'win').view.result;

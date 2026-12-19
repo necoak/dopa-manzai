@@ -11,13 +11,14 @@
 - T-413 でライバル40組（`src/engine/contest.js`、`Dopa.contest`）、準々決勝・準決勝・敗者復活戦の舞台（phase `stage`）、今年の審査員の発表、年末のニュースを足した
 - T-414 で決勝の顔ぶれ（phase `lineup`）・決勝（`final`）・最終決戦（`vote`）・王者の年を足した（`src/engine/final.js`、`Dopa.final`）。準決勝で上位9組に入るか敗者復活戦を勝つと決勝の顔ぶれへ進む。10組すべてを企画書8節の同じ式で採点する（`Dopa.rules.finalScore`）。D-009 (4) でライバルの毎年の乱数をライバルごとの流れに分けた（3節。T-413 のライバルの値は変わった）。D-006 (2) で持ち味「場を読む」の明かしを決勝の顔ぶれからにした（7.2節）。D-009 (2) で二つ名の付き方を直した（7.4節）
 - T-415 で終わり方（年末の続ける／解散、10年の満了、事件で引退）・エンディング20種・結果と称号・芸風の解放（`src/engine/ending.js`、`Dopa.ending`）、保存 v2（続きから・名鑑・図鑑・0.1 の名鑑の引き継ぎ。`src/engine/save.js`、`Dopa.save`）、見本37（`src/engine/presets.js`、`Dopa.presets`）、自動プレイの選び方（`src/engine/sim.js`、`Dopa.sim.choose`。`playOne`・`many`・`stats` は T-416）を足した。PM から預かった直し：7.1節の `view.yearEnd` の一覧に `final` を足し、7.4節の `view.vote.groups` の組の形を実装に合わせて書いた
+- T-416 で `Dopa.sim` の `playOne`・`many`・`stats` と `bondsOff` を足し（9.5節）、`tools/sim.mjs` が I1〜I13 を全部測るようにした。バランスの調整は `config.js` の値だけ（規則の形は変えていない）。乱数の引く順はここで固めた（3節）。PO の決定で直したもの：年末（`yearEnd`）も区切り（D-011 (5)）、「事件なし」にボヤを数えない（D-011 (2)）、見本に `year:popup`・`ending:disband` を足して39（D-011 (4)）、9.6節の表を `Dopa.presets.list()` の並びに（D-012 (3)）
 
 ## 1. 原則
 
 - エンジンは**純粋な関数**。状態と操作を受け取り、新しい状態とイベントを返す。DOM、`localStorage`、`Date.now()`、`Math.random()` に触らない
 - 乱数はシード付き。**同じシードと同じ操作の並びなら、必ず同じ結果になる**
 - **乱数は用途ごとの流れに分ける**（例：結成ガチャ／その年の自分の年表／ライバル／大会／エンディング。年ごとに流れの種を作る）。1つの規則を足しても、ほかの流れの結果が変わらないようにする（見本と基準画像を守る。0.1 の「1本の流れに足すときは最後に足す」より強い約束）。分け方と種の作り方は T-411 で決めて 3節に書く
-- 乱数の引く順は **T-416（バランス）の合格で固める**。そのあと（画面のタスクが基準画像を作ったあと）に変えると、見本と基準画像が全部変わる。変えるときは、変える前に報告する
+- 乱数の引く順は **T-416（バランス）で固めた**（3節）。そのあと（画面のタスクが基準画像を作ったあと）に変えると、見本と基準画像が全部変わる。変えるときは、変える前に報告する
 - 状態は JSON にできる素の値だけ（関数・クラス・`undefined`・循環参照を入れない）。続きからの保存に丸ごと入れるので、**10年目の終わりで 200KB 以下**にする（ライバル40組と10年分の年表を含む）
 - 数値はすべて `src/engine/config.js`（`Dopa.config`）から読む
 - **UI はゲームのルールを持たない。** 状態とイベントを描くだけ。確率の計算や判定を UI 側でやり直さない。0.2 では、とくに次のものを**エンジンが作って view とイベントで渡す**（UI は並べて描くだけ。文を組み立てない、数を数え直さない）：
@@ -44,7 +45,7 @@
 | `Dopa.ending` | 終わり方・エンディングの候補と重みと抽選・称号・芸風の解放・結果（`src/engine/ending.js`。T-415）。`Dopa.engine`・`Dopa.save`・`Dopa.presets` の中から使う内部の名前空間で、画面は読まない（画面は `view.ending`・`view.result` を読む。テストと sim は `context`・`weights`・`draw`・`titleOf`・`earnedStyles` を読む） | dev-engine |
 | `Dopa.engine` | 状態と操作、view、審査員の補足 | dev-engine |
 | `Dopa.save` | 保存の形（profile、続きから、v1 の引き継ぎ、名鑑・図鑑の画面の形。8節。`src/engine/save.js`。T-415） | dev-engine |
-| `Dopa.sim` | 多数回の自動プレイ（`tools/sim.mjs` が使う）。T-415 で遊び方の選び方 `choose` を置いた（見本が使う。9.5節）。`playOne`・`many`・`stats` は T-416 | dev-engine |
+| `Dopa.sim` | 多数回の自動プレイ（`tools/sim.mjs` が使う）。T-415 で遊び方の選び方 `choose` を置いた（見本が使う。9.5節）。T-416 で `playOne`・`many`・`stats` を足した | dev-engine |
 | `Dopa.presets` | 見本の局面を作る（9.6節。`src/engine/presets.js`。T-415） | dev-engine |
 | `Dopa.ui` | 画面 | dev-ui |
 
@@ -87,7 +88,11 @@ Dopa.engine.resultOf(state) -> result | null    // 結果（7.4節の view.resul
 | 決勝・最終決戦の自分の揺れ | `stream(seed, 'final', 年 + '/me')` | 自分が披露するとき（同じく作り直す） | 持たない | T-414 |
 | エンディング | `stream(seed, 'ending')` | 終わるとき（年末の `disband`・10年目の年末の `next`・引退の事件の `next`）に1回だけ | 引いた結果を `state.end.ending` に持つ（流れは残さない） | T-415 |
 
-各流れの中で引く順（変えると、見本と基準画像が変わる。T-416 の合格で固める）：
+**乱数の引く順は T-416 で固めた**（下の表の流れの分け方・種の作り方と、各流れの中で引く順。T-416 はバランスの調整で `config.js` の値を動かしたが、引く順は T-415 のときから変えていない）。これより後のタスクでエンジンを直すときは、引く順といまある値の意味を変えない。変えざるをえないときは、変える前に報告する（見本と基準画像が全部変わる。1節）。
+
+- sim（`Dopa.sim`。9.5節）の遊び方の選び方の乱数（でたらめの選択と、かしこいの優勝した年の解散）は、ゲームの流れとは別の乱数（`Dopa.rng.toSeed('sim/' + 遊び方 + '/' + シード)` から作る線形合同法。`pick(n)` を呼んだ順に引く）。ゲームの乱数の流れには入らない
+
+各流れの中で引く順（変えると、見本と基準画像が変わる。T-416 で固めた）：
 
 - **審査員の好み**（`create`）：審査員12人を config の順に、1人ずつ「好きな芸風（`int(6)`。芸風6つの config の順）→ 苦手な芸風があるか（`chance(config.judgePrefs.dislikeChance)`）→ あれば苦手な芸風（好きな芸風を除いた5つから `int(5)`）→ 好きな能力（`int(6)`）」
 - **結成ガチャ**（`roll`）：芸風（解放した芸風の並び `state.unlocked` から `int`）→ 2人を順に（見た目 `weighted` → 持ち味の個数 `weighted` → 持ち味ごとに（色 `weighted` → その色の中でコンビがまだ持っていないものから持ち味 `weighted`。候補がなければその1つは飛ばす））→ 能力6つを config の順に揺れ（`between`）→ 破天荒（`between`）→ コンビ名の上の語（`int`）→ 下の語（`int`）
@@ -188,8 +193,8 @@ Dopa.engine.resultOf(state) -> result | null    // 結果（7.4節の view.resul
   - 優勝したら `state.champion` を立てる（次の年から王者の年。Q-07）。持ち味（青）を1つ得る（Q-08 (2)）。ライバルの優勝した組は `won`（その年の年末に外れる）、最終決戦の2位のライバルは `runnerUp`（次の年の二つ名「前年の準優勝」）
   - 持ち味「場を読む」：決勝の顔ぶれに入ったときに、12人全員の好みの明かした印を立てる（D-006 (2)。`prefsRevealed`。一度立てたら下ろさない）。出番の不利もなくなる
 - **王者の年（Q-07。T-414 で `state.champion` を立てた）**：ふつうの年と同じく方針を選ぶ。7月に「王者は大会に出ない」の行、8〜12月は王者の仕事の表（T-412）。大会の舞台・決勝には出ない。今年の審査員の発表は年末（Q-21）。ライバルの大会（予選から最終決戦まで）は年末に決まり、ニュースに出る
-- `checkpoint`（T-412・T-413・T-414）：`year`（年のはじめ）と `fork`（分かれ道）と、`stage` の披露の前（大会のラウンドの区切り）、`lineup`、`final` の自分の披露の前、`vote` の披露の前で true
-- 「続きから」で保存してよい区切り（年のはじめ、分かれ道、大会のラウンドの区切り。企画書12節）を `view.checkpoint` で示す。UI は `checkpoint` が true になったら `Dopa.save.suspend(state)` を書く（8節）。`suspend` は区切りでない局面（年表の途中・事件・披露のあと・年末・エンディング・結果を閉じる前）でも run を作れて、`resume` で同じ局面に戻る（その先の結果も同じ。T-415 のテスト）が、自動で書くのは区切りだけにする（区切りのあいだで閉じたら、前の区切りからやり直す。乱数は state に入っているので、同じ操作なら同じ結果になる）
+- `checkpoint`（T-412・T-413・T-414・T-416）：`year`（年のはじめ）と `fork`（分かれ道）と、`stage` の披露の前（大会のラウンドの区切り）、`lineup`、`final` の自分の披露の前、`vote` の披露の前、`yearEnd`（年末。続ける／解散を選ぶところ。D-011 (5)・T-416）で true
+- 「続きから」で保存してよい区切り（年のはじめ、分かれ道、大会のラウンドの区切り。企画書12節）を `view.checkpoint` で示す。UI は `checkpoint` が true になったら `Dopa.save.suspend(state)` を書く（8節）。`suspend` は区切りでない局面（年表の途中・事件・披露のあと・エンディング・結果を閉じる前）でも run を作れて、`resume` で同じ局面に戻る（その先の結果も同じ。T-415 のテスト）が、自動で書くのは区切りだけにする（区切りのあいだで閉じたら、前の区切りからやり直す。乱数は state に入っているので、同じ操作なら同じ結果になる）
 - ライバルの組の扱い：決勝・最終決戦で相手の組の点は、自分と**同じ式**で、エンジンが出す（UI は止まり方の演出だけ。T-414）
 
 ## 5. 操作（action）
@@ -327,9 +332,9 @@ T-411 で決めた名前（gacha と year のはじめの範囲。ほかの phas
 | `gauges` | 引く前は null。`{ chaos: { label, value, band, bandLabel, incidentRate, incidentText, dangerNear, dangerText }, popularity: { label, value }, look: { key, label } }`。`incidentText` は毎月の事件の確率の％の文字列（D-006 (1)：1%未満は小数2桁、1%以上は小数1桁、末尾の0は付けない。「0.25%」「0.5%」「6%」「10.5%」。接待は半分。丸めは四捨五入で、ちょうど半分は上へ（8.25%→「8.3%」、10.05%→「10.1%」。浮動小数のずれは `config.percent.guardDigits` の桁で整数にそろえて消す。D-007 (3)））。T-412 から、`incidentRate` には持ち味（綱渡り上手は半分、火種持ちは帯の確率が低くても下限）と、年表の途中（`timeline`・`fork`・`incident`）なら今年の方針（地下ライブで尖る・先輩と飲み歩くは上がる）の効きが入る。`dangerNear` は破天荒が `config.gauges.chaos.warnAt`（70）以上で80未満のとき true、`dangerText` は「危険水域が近い」（そうでなければ null） |
 | `judges` | 12人 `[{ key, name, title, display, bond, panel, panelLabel }]`。`panel` は `'before'`（発表前）／`'in'`（今年の審査員）／`'out'` |
 | `actions` | `actions(state)` の操作に `label`（ボタンの文字）と `primary`（主ボタン）を足したもの。2回押しは `confirm: true`。year の policy は `primary` が付かず、先輩と飲み歩くには `judgeDisplay` が付く（4節） |
-| `checkpoint` | `year`（年のはじめ）と `fork`（分かれ道）と、`stage` の披露の前（大会のラウンドの区切り。T-413）、`lineup`、`final` の自分の披露の前、`vote` の披露の前（T-414）で true |
+| `checkpoint` | `year`（年のはじめ）と `fork`（分かれ道）と、`stage` の披露の前（大会のラウンドの区切り。T-413）、`lineup`、`final` の自分の披露の前、`vote` の披露の前（T-414）、`yearEnd`（年末。年末で閉じても年末から再開できる。D-011 (5)・T-416）で true |
 | `gacha` | phase が `gacha` のときだけ。`{ rolls, reels }`。`reels` は引く前は null、引いたあとは `{ style: { index, items }, upper: { index, items }, lower: { index, items } }`（`items` はリールに並べる文字の配列、`index` は止まる位置） |
-| `yearPlan` | phase が `year` のときだけ（`year` は年の数に使うので、方針の札はこの名前）。`{ policies: [{ key, label, growsText, gaugeText, costText, needsJudge }], decideLabel, outlook, contestText, lastYear, warning }`。`decideLabel`：決めるボタンの文字「この方針でいく」。`outlook`：今の能力のままで3回戦まで通る見込み `{ key: 'high'/'even'/'hard', label: '高い'/'五分'/'厳しい', text: '3回戦まで通る見込み：高い' }`（Q-18。方針ごとには出さない。王者の年は null）。`contestText`：王者の年は「今年は大会に出ない」、ほかは null。`lastYear`：去年の `history` の1行（1年目は null）。`warning`：破天荒が70〜79で `{ level: 'near', text }`（「危険水域が近い。破天荒が80以上になると、引退の事件が起きうる」。80 は `config.gauges.chaos.retireFrom`。D-007 (3)）、80以上で `{ level: 'danger', text }`、ほかは null |
+| `yearPlan` | phase が `year` のときだけ（`year` は年の数に使うので、方針の札はこの名前）。`{ policies: [{ key, label, growsText, gaugeText, costText, needsJudge }], decideLabel, outlook, contestText, lastYear, warning }`。`decideLabel`：決めるボタンの文字「この方針でいく」。`outlook`：3回戦まで通る見込み `{ key: 'high'/'even'/'hard', label: '高い'/'五分'/'厳しい', text: '3回戦まで通る見込み：高い' }`（Q-18。方針ごとには出さない。王者の年は null。能力は、年のはじめの値に7月までの伸びの期待値（方針5つの平均。上限100で切る）を足したもの（`Dopa.career.expectedAbilities`。D-014 (4)・T-416）。段の境目 `config.outlook.levels` は sim の実測に合わせた（「厳しい」は実際の通過が30%未満、「高い」は80%以上））。`contestText`：王者の年は「今年は大会に出ない」、ほかは null。`lastYear`：去年の `history` の1行（1年目は null）。`warning`：破天荒が70〜79で `{ level: 'near', text }`（「危険水域が近い。破天荒が80以上になると、引退の事件が起きうる」。80 は `config.gauges.chaos.retireFrom`。D-007 (3)）、80以上で `{ level: 'danger', text }`、ほかは null |
 | `history` | 年ごとの要約の配列（年末と引退で1行ずつ足す。Q-20：「これまでの年表」で読み返す）。1行は `{ year, yearLabel, policy, policyLabel, judge, judgeDisplay, reach, reachLabel, forks, incidents, highlights }`。`reach` は `r1`・`r2`・`r3`（その回戦で敗退）／`qf`「準々決勝で敗退」／`sf`「準決勝で敗退」／`revival`「敗者復活戦で敗退」／`final`「決勝に進出」（決勝で4〜10位）／`third`「最終決戦で3位」／`runnerUp`「準優勝」／`won`「優勝」（T-414）／`qualified`（3回戦を通過。T-413 からは年末の到達には出ない。準々決勝の舞台へ進むため）／`barred`（活動自粛で出場できず）／`champion`（王者の年）／`retired`（事件で引退）。`incidents` はその年の事件の重さの key、`highlights` は大当たり・事件・芸風の変化・持ち味を得たことの短い文 |
 | `timeline` | phase が `timeline`・`fork`・`incident` のときだけ。`{ year, yearLabel, policy: { key, label, judge, judgeDisplay }, rows, stop }`。`rows` は今年の行（7.3節）、`stop` は phase が `timeline` のときだけ `{ reason, label }`（`miss`「予選で敗退」／`qualified`「3回戦を通過」／`yearDone`「1年が終わった」） |
 | `fork`・`incident` | その phase のときだけ（7.4節） |
@@ -452,14 +457,14 @@ judgeCard の名前（T-411 で決めた。`judgeBook` は config の審査員�
 - 実績：`won`・`winYear`（何年目で優勝。なければ null）、`best`・`bestLabel`（最高の到達。優勝なら `won`。大会の記録がなければ null）、`achievement`（「7年目で優勝」／「最高の到達：準決勝で敗退」／「大会の記録なし」）、`finals`・`finalsLabel`（決勝に出た年の数。「決勝 3回」／「決勝なし」）、`reason`・`reasonLabel`（終わり方）
 - `title`：称号 `{ key, label, note, heading }`（`heading`「称号」。下の表。Q-14）、`ending`：`{ key, title }`
 - `copyText`：コピーの文面（5行を改行でつないだもの。URL・ハッシュタグなし。企画書10節・13節）：「ドパ漫 ver 0.2「笑い納め杯」」「コンビ名（芸風・モード）」「実績／決勝の回数／終わり方」「称号：…」「その後：エンディングの題名」
-- `unlocked`：このプレイで新しく解放した芸風 `[{ key, label, note, text }]`（企画書2節：毒舌＝決勝に1回出る、ダブルボケ＝優勝する、怪演＝事件なしで10年を終える（満了だけ。ボヤも事件に数える）。create の `unlocked` に入っていたものは出ない。`text`「芸風「毒舌」を解放した」）
+- `unlocked`：このプレイで新しく解放した芸風 `[{ key, label, note, text }]`（企画書2節：毒舌＝決勝に1回出る、ダブルボケ＝優勝する、怪演＝事件なしで10年を終える（満了だけ。数える事件は炎上・活動自粛と引退だけで、小さなボヤは数えない。`config.endingRules.cleanCounts`。D-011 (2)・T-416）。create の `unlocked` に入っていたものは出ない。`text`「芸風「毒舌」を解放した」）
 - `newEndings`・`newTraits`：初めて見たエンディング `[{ key, title, text }]`・初めて持った持ち味 `[{ key, label, color, colorLabel, text }]`（create の `seenEndings`・`seenTraits` に入っていないもの。持ち味はこのプレイで持ったもの全部＝`state.traitLog`）
 - `closed`：`finish` で閉じたか
 - 名鑑に足すのは UI（`Dopa.save.add(profile, state)`。8節）。`add` の戻りの `unlocked`・`newEndings`・`newTraits` は、保存の profile と比べたもの（create に profile から作った options を渡していれば、`view.result` と同じ中身）
 
 エンディング（`config.endings`。企画書10節の15種＋T-415 で足した5種。Q-15）：終わったときの状態（終わり方・能力・人気・破天荒・実績・方針の年数・縁・持ち味・見た目・芸風）で `cond` に当てはまるものを候補にし、重み＝`base`×倍率（`boosts`）の積で、流れ `ending` から1つ抽選する。`Dopa.ending.weights(ctx)`（＝`Dopa.rules.endingWeights`）が候補と重みを返す。条件と倍率の書き方は `src/engine/config.js` の `endings` の注。題名・条件・重みの数は企画書10節（PO が写す）と config が正で、この文書には写さない。図鑑の「？」のときに出す条件のヒントは `hint`。
 
-称号（`config.titles`。Q-14）：上から見て、当てはまった最初の1つ（10年目に優勝「最後の年の奇跡」／4年目までに優勝「電光石火の王者」／優勝「笑い納めの王者」／最高が準優勝「あと一票の人」／事件で引退「破天荒の果て」／決勝3回以上「決勝の住人」／決勝1回以上「決勝の舞台を踏んだ」／事件なしで10年「品行方正の十年」／3年目までに解散「早すぎた解散」／最高が準決勝・敗者復活戦「準決勝の壁」／最高が準々決勝「準々決勝の挑戦者」／そのほか「予選の旅人」）。
+称号（`config.titles`。Q-14）：上から見て、当てはまった最初の1つ（10年目に優勝「最後の年の奇跡」／4年目までに優勝「電光石火の王者」／優勝「笑い納めの王者」／最高が準優勝「あと一票の人」／事件で引退「破天荒の果て」／決勝3回以上「決勝の住人」／決勝1回以上「決勝の舞台を踏んだ」／事件なしで10年「品行方正の十年」（小さなボヤは事件に数えない。D-011 (2)・T-416）／3年目までに解散「早すぎた解散」／最高が準決勝・敗者復活戦「準決勝の壁」／最高が準々決勝「準々決勝の挑戦者」／そのほか「予選の旅人」）。
 
 `view.incident`（T-412）：`{ key, label, month, monthLabel, text, deltas, traits, rateText, rest, contest, retire }`。`key` は `small`（小さなボヤ）／`flame`（炎上・活動自粛）／`retire`（引退）、`text` は文の部品（中身はぼかす。企画書13節）、`deltas`・`traits` は7.3節と同じ形、`rateText` はその月の事件の確率（％の文字列）、`rest` は炎上のとき `{ months: [5, 6, 7], text: '5月・6月・7月は休む' }`（ほかは null）、`contest` は `{ barred, text }`（`text`：「今年の大会には出られない」／「今年の大会には出られる」／「今年の大会は終わっている」。引退と王者の年は null）、`retire` は引退か（`next` の文字が「その後の人生へ」になる）。
 
@@ -563,20 +568,47 @@ record = { id, no, name, style, mode, reason, year, winYear, best, finals, endin
 | `?selftest` | 画面内の自己テストを走らせる |
 | `?name=long` | コンビ名を長い見本にする（名前の折れの確認） |
 
-## 9.5 バランス検証の入口（骨組み。T-416 で埋める。`choose` は T-415 で置いた）
+## 9.5 バランス検証の入口（T-416 で埋めた。`choose` は T-415 で置いた）
 
 ```js
-Dopa.sim.choose(state, strategy, pick) -> action | null   // T-415。その遊び方がいま出す操作（actions(state) の1つ）。見本（9.6節）と tools/sim.mjs の参考の表が使う
-Dopa.sim.playOne({ seed, mode, strategy, bondsOff }) -> summary   // 1プレイ（最長10年）
-Dopa.sim.many({ n, mode, strategy, bondsOff, seedFrom }) -> [summary]
-Dopa.sim.stats(rows) -> { ... }   // I1〜I13 を測るのに要る数
+Dopa.sim.choose(state, strategy, pick) -> action | null   // T-415。その遊び方がいま出す操作（actions(state) の1つ）。見本（9.6節）と playOne が使う
+Dopa.sim.playOne({ seed, mode, strategy, bondsOff }) -> summary   // 1プレイ（最長10年）。結成ガチャは1回だけ引いて結成し、result を閉じる（finish）まで進める
+Dopa.sim.many({ n, mode, strategy, bondsOff, seedFrom }) -> [summary]   // シード seedFrom 〜 seedFrom + n − 1（整数）の playOne
+Dopa.sim.stats(rows) -> stats   // I1〜I13 を測るのに要る数
 ```
 
-- `strategy`：`'smart'`（かしこい：能力の低いところと審査員の好みを見て方針を選び、破天荒を60前後に保つ。解散しない）、`'random'`（でたらめ。シードから作った別の乱数で選ぶので、ゲームの乱数の流れは変わらない）、`'aggressive'`（攻め：毎年「地下ライブで尖る」か「先輩と飲み歩く」、分かれ道はいつも攻める）。企画書15節
-- T-415 の `choose`：`smart` は能力の低いところ（芸風の重み×(100−値)の合計が大きい方針）を選び、破天荒が60以上なら破天荒の下がる方針（ネタ作りにこもる・テレビで売る）、40以上なら地下ライブで尖るを選ばない。3年目から、好みの分かった審査員が自分の芸風を好きで縁が60未満なら（破天荒が40未満のとき）その人と先輩と飲み歩く。分かれ道は最後の選択肢、決勝の1本目は鉄板、年末は続ける。`random` は出せる操作から等しく（方針は5つから等しく、先輩と飲み歩くなら審査員を12人から。年末は解散も等しく）、`pick(n)` で選ぶ。`aggressive` は奇数年に地下ライブで尖る、偶数年に縁のいちばん高い審査員と先輩と飲み歩く、分かれ道は最初の選択肢、年末は続ける。目安の数は `config.simPlay`（T-416 で動かしてよい。動かすと見本が変わる）
-- `bondsOff`：決勝の点の式の縁の項を0にする（I8 の比べ方。ほかの乱数の流れは変えない）
-- summary に少なくとも：終わり方、終わった年、優勝の年（なければ null）、決勝に出た年、事件で引退したか、分かれ道の回数、エンディングの key、決勝の順位（年ごと）、決勝の顔ぶれ（前年の決勝に出た組の数、初の決勝の組の数）
-- `tools/sim.mjs` が同じこのコードを使い、企画書15節の I1〜I13 ごとに合否を出す。最後の行は `結果: 合格数/13 合格`。既定の回数で gate の中で回せる時間（目安10分以内）にし、`--quick` を持つ
+- `strategy`：`'smart'`（かしこい）、`'random'`（でたらめ）、`'aggressive'`（攻め）。企画書15節。`mode`：`'normal'`／`'easy'`（省くと通常）
+  - かしこい：能力の低いところ（芸風の重み×(100−値)の合計が大きい方針）を選び、破天荒が60以上なら破天荒の下がる方針（ネタ作りにこもる・テレビで売る）、40以上なら地下ライブで尖るを選ばない。3年目から（`drinkFromYear`）、**次の規則を先に見る**（D-014 (3)・T-416）：破天荒が `config.simPlay.smart.panelDrink.chaosBelow`（60）未満で、去年の審査員（`state.prevPanel`）がいて、`Dopa.rules.judgePower(state.abilities, 芸風, コンビの持ち味, null)` が `panelDrink.powerMin`（85）以上なら、去年の審査員のうち縁が `panelDrink.bondBelow`（60）未満の人の中で縁がいちばん低い人（同じなら config の順）と先輩と飲み歩く（当てはまる人がいなければ次へ）。そのあと、好みの分かった審査員が自分の芸風を好きで縁が60未満なら（破天荒が40未満のとき）その人と先輩と飲み歩く。分かれ道は最後の選択肢、決勝の1本目は鉄板。年末は続ける。**ただし優勝した年の年末は `config.simPlay.smart.disbandAfterWin`（0.5）の割合で解散する**（D-011 (1)・T-416）
+  - でたらめ：出せる操作から等しく選ぶ（方針は5つから等しく、先輩と飲み歩くなら審査員を12人から）。**年末（1〜9年目）は `config.simPlay.random.disbandChance`（0.12）の割合で解散する**（D-011 (1)：年10〜15%ほど。T-416。T-415 は等しく選んでいた）
+  - 攻め：奇数年に地下ライブで尖る、偶数年に縁のいちばん高い審査員と先輩と飲み歩く、分かれ道は最初の選択肢、年末は続ける
+  - `pick(n)`（0〜n−1）は、でたらめの選択と、かしこいの優勝した年の解散にだけ使う。割合は `pick(config.simPlay.chanceSteps)` < 割合×`chanceSteps` で決める。`pick` を渡さないと、かしこいは解散しない（見本と同じ）。`playOne` の `pick` はシードと遊び方から作る（3節の終わり。ゲームの乱数の流れは変えない）
+- `bondsOff`：決勝の点の式（`Dopa.rules.finalScore`）の**自分の**縁の項を0にする（I8 の比べ方。ライバルの縁はそのまま。ほかの乱数の流れは変えない）。`playOne` は create の直後の state に `sim: { bondsOff: true }` を足し、`Dopa.final` の自分の組の形（縁）だけがそれを読む。ふつうのプレイの state には `sim` がない
+- summary（1プレイの要約。JSON にできる素の値）：
+
+```js
+{
+  seed, mode, strategy, bondsOff,
+  done,            // 結果に着いて閉じた（I13）。steps は操作の数（上限 5000 を超えたら done は false）
+  steps, reason,   // 終わり方 'full' / 'disband' / 'retire'
+  endYear, years,  // 終わった年、history の年数
+  winYear, won,    // 優勝の年（なければ null）
+  finalYears,      // 自分が決勝に出た年（history の到達が final / third / runnerUp / won）
+  myFinals: [{ year, rank, won }],   // 自分が出た決勝の順位（1〜10）と優勝したか
+  retired, forks, incidents: { small, flame, retire }, reaches: [到達の key（年ごと）],
+  outlooks: [{ year, p, level, passed }],   // 大会に出た年（到達が config.simPlay.noContestReaches でない年）ごとの、年のはじめの「3回戦まで通る見込み」の確率 p と段の key、実際に3回戦を通ったか（到達が qualifierOutReaches でない）。D-014 (4)
+  ending, title,   // エンディングと称号の key
+  finals: [{ year, top1, top3, top10, scores, atMax, atMin, prev, first, mine }],
+  //   その年の決勝（自分が出ない年も、年末に決まったもの）：1位・3位・10位の合計点、7人×10組の点の数と、上限（99）・下限（70）に当たった数、
+  //   前年の決勝に出た組の数（1年目は null）、初の決勝の組の数（このプレイで初めて決勝に出た組。名前のない組は数えない。自分を含む）、自分が出たか
+  revival: [{ year, popularity, won }]   // 自分が敗者復活戦に出た年（そのときの人気と勝ったか）
+}
+```
+
+- `stats(rows)`：`{ n, winRate, finalRate, contestYears, contestFinals, finalShare（I2。`config.simPlay.finalShareYears` の5〜10年目のうち大会に出た年の数・そのうち決勝に進んだ年の数・その割合。D-014 (1)）, outlookPass（見込みの段の key → `{ n, passed }`。D-014 (4)）, earlyFinalRate（1〜2年目＝config.simPlay.earlyYears までに決勝）, winYearMedian, winYears, retireRate, doneRate, forksPerYear, years, myFinals, myFinalRank, myFinalWinRate, lineupYears, lineupPrev, lineupFirst（2年目からの平均）, finalYears, atMaxRate, atMinRate, gap1to10, gap1to3, gap1to3Median, gaps1to3, revivalTries, revivalWins, revival, endings, titles, reasons }`（率は 0〜1、`endings`・`titles`・`reasons` は key → 回数）
+- `tools/sim.mjs`（T-416）：同じこのコードを vm で読み、遊び方ごとに N プレイ（既定 4000、`--quick` 300）を worker で並べて回す（`--workers`。既定は CPU の数）。回すのは かしこい・でたらめ・攻め（通常）、かしこい（接待）、かしこい（通常・`bondsOff`）。シードは `--seed`（既定 1）から。企画書15節の I1〜I13 ごとに合否を出し、最後の行は `結果: 合格数/13 合格`
+  - 測り方：遊び方の書いていない I3・I4・I8・I9・I11 は通常・かしこい、I13 は5つの回し方すべてで100%（Q-22）。I12 は かしこい・でたらめ・攻め の前から 3334 プレイずつ（合わせて 10002。Q-16）。I2 は通常・かしこいの `finalShare`（5〜10年目、大会に出た年のうち決勝に進んだ年の割合。目標 35〜60%。D-014 (1)。「決勝に1回以上出る率」`finalRate` は参考の行に移した）。I7 は接待・かしこい − 通常・かしこい。I8 は同じシードの 縁なし − 縁あり の、自分が出た決勝の平均順位の差（縁なし＝`bondsOff`：**自分の縁だけ**を0にする。ライバルの縁はそのまま。D-014 (2)）。I9 は2年目からの年の平均
+  - 不変条件の表のあとに、遊び方ごとの数（I2 の割合と参考の「決勝に1回以上出る率」、優勝した年の分布・決勝に出た年の優勝率・敗者復活戦の勝率）、見込みと実際（見込みの段ごとの、実際に3回戦を通った率。遊び方ごとと4つを合わせたもの。D-014 (4)）、決勝の点（上限99に当たった割合・1位と10位の差・1位と3位の差の分布。D-010 (1)）と顔ぶれ、敗者復活戦の人気ごとの勝率（D-009 (1)）、エンディングと称号の分布、結成ガチャと1年の流れの参考の表を出す
+  - 時間（4コアで測った値）：既定で約70〜80秒、`--quick` で約10秒
 
 ## 9.6 見本（preset）を作る入口
 
@@ -589,15 +621,19 @@ Dopa.presets.make(screen, preset) -> { seed, state, events, view, profile } | nu
 
 T-415 で決めたこと：
 
-- 戻り値：`{ seed, state, events, view, profile, run, runInfo, book, judgeBook, ui }`。`state`・`view` はその局面（`title`・`book` は null）。`profile` はその画面で使う保存の形（プレイ中の画面は空の profile）、`run`・`runInfo` は続きから（`title:returning` だけ。ほかは null）、`book` は `Dopa.save.book(profile)`、`judgeBook` は `judgeBook(state)`（state がなければ名簿の形）。`ui` は画面の選びかけの状態の目安（`judges:popup` は `{ popup: 審査員の key }`、`year:drink` は `{ policy: 'drink' }`、`book:endings` は `{ tab: 'endings' }`、`book:history` は `{ tab: 'history', record: 名鑑の添字 }`。ほかは null）
+- 戻り値：`{ seed, state, events, view, profile, run, runInfo, book, judgeBook, ui }`。`state`・`view` はその局面（`title`・`book` は null）。`profile` はその画面で使う保存の形（プレイ中の画面は空の profile）、`run`・`runInfo` は続きから（`title:returning` だけ。ほかは null）、`book` は `Dopa.save.book(profile)`、`judgeBook` は `judgeBook(state)`（state がなければ名簿の形）。`ui` は画面の選びかけの状態の目安（`judges:popup`・`year:popup` は `{ popup: 審査員の key }`、`year:drink` は `{ policy: 'drink' }`、`book:endings` は `{ tab: 'endings' }`、`book:history` は `{ tab: 'history', record: 名鑑の添字 }`。ほかは null）
 - シードは 1 から順にためす（1つの見本で最大400）。遊び方は「かしこい」で、局面によって「攻め」（`year:danger`・`incident`・`incident:retire`・`ending:retire`）や、決まった操作（`judges` は1〜3年目に名簿のいちばん上の審査員と飲み歩く、`result` は決勝に出たあとの5年目以降の年末で解散する）を使う。`book`・`title:returning` の名鑑は、決まったプレイ9つ（解散・攻め・かしこい・優勝を含む）を足し、0.1 の見本の保存（架空の名前の3組）を引き継いだもの
 - 見せ場：`final` は自分の番の前で先に3組以上が披露（暫定の上位3組と「暫定3位の点」）、`vote:win` は票が割れて（自分は5票以下）優勝、`title:returning` は6年目の分かれ道で止めた run、`judges` は3年目の年末（今年の審査員の印・縁のある人・好みが見えた人と「？」の人）、`result` は決勝に出たあとの解散（毒舌の解放の知らせ）
-- 時間：Node で37全部を作って約1秒（いちばん重い `title:returning`・`book` の名鑑の見本で約0.3秒）。作ったものはエンジンの中で覚えておき、2回目からは写しを返す
+- 時間：Node で全部（T-416 で39）を作って約1〜2秒（いちばん重い `title:returning`・`book` の名鑑の見本で約0.3秒）。作ったものはエンジンの中で覚えておき、2回目からは写しを返す
 
 | screen | preset | 局面 |
 | --- | --- | --- |
 | `title` | （なし） | 初めて（profile は空。続きからなし） |
 | `title` | `returning` | 続きからあり（6年目の途中の run）、名鑑と図鑑に記録あり |
+| `book` | （なし） | 空 |
+| `book` | `some` | 名鑑（8組以上、優勝1回以上、0.1 から引き継いだ記録を含む） |
+| `book` | `endings` | エンディングの図鑑（見たもの＋「？」と条件のヒント）と持ち味の図鑑 |
+| `book` | `history` | これまでの年表（1つのコンビの10年の要約） |
 | `gacha` | （なし） | 1回引いたところ（ふつうの引き） |
 | `gacha` | `rich` | 文字がいちばん多い引き（2人とも持ち味2個、金を含む） |
 | `judges` | （なし） | 名簿12人。プレイ中の3年目（縁のある人、好みが見えた人、今年の審査員の印が混ざる） |
@@ -605,6 +641,7 @@ T-415 で決めたこと：
 | `year` | （なし） | 2年目のはじめ（去年の結果あり）。方針5つの札 |
 | `year` | `drink` | 「先輩と飲み歩く」を選び、審査員12人から1人を選ぶところ |
 | `year` | `danger` | 破天荒が危険水域の近く。知らせと事件の確率％ |
+| `year` | `popup` | 年のはじめ（2年目以降）に、審査員の補足ウィンドウが開いている（縁30以上で好みが見えている人。`ui.popup` に審査員の key。D-011 (4)・T-416） |
 | `timeline` | （なし） | 1〜10月が流れ終わり、3回戦を通って準々決勝へ進むところ（行がいちばん多い） |
 | `timeline` | `miss` | 予選で「あと1〜3点」で敗退して止まったところ |
 | `timeline` | `champ` | 優勝した次の年（王者の仕事。大会の行がない） |
@@ -627,14 +664,11 @@ T-415 で決めたこと：
 | `yearEnd` | `last` | 10年目の年末（続ける／解散はなく、エンディングへ） |
 | `ending` | （なし） | 10年の満了のエンディング |
 | `ending` | `retire` | 事件で引退のエンディング |
+| `ending` | `disband` | 解散のエンディング（4年目以降の最初の年末で解散。D-011 (4)・T-416） |
 | `result` | （なし） | 優勝しないで終わった結果 |
 | `result` | `win` | 優勝して終わった結果（芸風の解放、新しいエンディングの知らせ） |
-| `book` | （なし） | 空 |
-| `book` | `some` | 名鑑（8組以上、優勝1回以上、0.1 から引き継いだ記録を含む） |
-| `book` | `endings` | エンディングの図鑑（見たもの＋「？」と条件のヒント）と持ち味の図鑑 |
-| `book` | `history` | これまでの年表（1つのコンビの10年の要約） |
 
-- 全37の局面（15画面＋見本22）。画面の担当は、足りないと分かった見本を足してよい（報告に書く）
+- 全39の局面（15画面＋見本24。T-415 の37に、T-416 で `year:popup` と `ending:disband` を足した。D-011 (4)）。表の並びは `Dopa.presets.list()` の並びと同じ（D-012 (3)・T-416）。画面の担当は、足りないと分かった見本を足してよい（報告に書く）
 - `events` は、その局面に入った操作のイベント（演出の見本に使ってよい。見本は動きを止めた見た目にする）
 
 ## 10. 変えるとき

@@ -208,7 +208,9 @@ test('結果（resultOf と view.result）：実績・称号・コピーの文�
   const lines = r.copyText.split('\n');
   assert.equal(lines.length, 5);
   assert.ok(lines[0].includes('笑い納め杯') && lines[1].startsWith(r.name) && lines[3].includes(r.title.label) && lines[4].includes(r.ending.title));
-  assert.deepEqual(r.unlocked.map((u) => u.key).sort(), ['double', 'venom'], '決勝に1回（毒舌）・優勝（ダブルボケ）');
+  // 炎上・引退なしで10年を終えたなら怪演も（小さなボヤは数えない。D-011 (2)・T-416）
+  const clean = win.state.history.every((h) => !h.incidents.some((k) => k === 'flame' || k === 'retire'));
+  assert.deepEqual(r.unlocked.map((u) => u.key).sort(), (clean ? ['double', 'kaien', 'venom'] : ['double', 'venom']), '決勝に1回（毒舌）・優勝（ダブルボケ）');
   assert.deepEqual(r.newEndings.map((e) => e.key), [r.ending.key], 'はじめて見たエンディング');
   assert.deepEqual(r.newTraits.map((t) => t.key), plain(win.state.traitLog));
   // もう解放した・見たものは「新しく」に出ない（create の unlocked・seenEndings・seenTraits）
@@ -262,10 +264,21 @@ test('芸風の解放（企画書2節）：決勝に1回で毒舌、優勝でダ
   assert.deepEqual(plain(EN.earnedStyles(ctx({ finals: 2, won: true, winYear: 5 }))), ['venom', 'double']);
   assert.deepEqual(plain(EN.earnedStyles(ctx({ clean: true }))), ['kaien']);
   assert.deepEqual(plain(EN.earnedStyles(ctx({ clean: true, reason: 'disband' }))), []);
-  // 実際のプレイの材料：事件の年があれば clean は false
+  // 実際のプレイの材料：炎上・活動自粛か引退の年があれば clean は false。小さなボヤは数えない（D-011 (2)・T-416）
   const last = preset('ending', null).state;
   const c = plain(EN.context(last));
-  assert.equal(c.clean, last.history.every((h) => h.incidents.length === 0));
+  assert.equal(c.clean, last.history.every((h) => !h.incidents.some((k) => k === 'flame' || k === 'retire')));
+  const withIncidents = (keys) => {
+    const s = plain(last);
+    s.history = s.history.map((h, i) => Object.assign({}, h, { incidents: i === 3 ? keys : [] }));
+    return EN.context(s).clean;
+  };
+  assert.equal(withIncidents([]), true);
+  assert.equal(withIncidents(['small']), true, 'ボヤは事件に数えない（怪演の解放・品行方正の十年）');
+  assert.equal(withIncidents(['small', 'small']), true);
+  assert.equal(withIncidents(['flame']), false, '炎上・活動自粛は数える');
+  assert.equal(withIncidents(['small', 'flame']), false);
+  assert.deepEqual(plain(config.endingRules.cleanCounts), ['flame', 'retire']);
   assert.equal(c.finals, last.history.filter((h) => config.finalReaches.includes(h.reach)).length);
 });
 

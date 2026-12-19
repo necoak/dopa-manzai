@@ -69,7 +69,8 @@
       deep: history.filter((h) => er.deepReaches.indexOf(h.reach) >= 0).length,
       best: bi >= 0 ? er.reachOrder[bi] : null,
       bestIndex: bi,
-      clean: history.every((h) => !h.incidents || h.incidents.length === 0),
+      // 事件なし（芸風「怪演」の解放・称号「品行方正の十年」）：数えるのは er.cleanCounts の重さ（炎上・活動自粛と引退）だけ。小さなボヤは数えない（D-011 (2)。T-416）
+      clean: history.every((h) => !(h.incidents || []).some((k) => er.cleanCounts.indexOf(k) >= 0)),
       abilities,
       popularity: U().show(state.popularity),
       chaos: U().show(state.chaos),

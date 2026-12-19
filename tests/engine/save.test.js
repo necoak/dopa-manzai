@@ -14,7 +14,7 @@ const S = Dopa.save;
 const config = plain(Dopa.config);
 
 // 続きからを確かめるプレイ（かしこい遊び方で、年表・分かれ道・事件・舞台・決勝の顔ぶれ・決勝・最終決戦・年末・エンディングを全部通るシード）
-const PLAY_SEED = 3;
+const PLAY_SEED = 2; // T-416 のバランスの調整で、3 から 1 に、D-014 の調整で 1 から 2 に替えた（1 は事件を通らなくなった）
 
 function playAll(seed) {
   let s = E.create({ seed });
@@ -191,9 +191,11 @@ test('名鑑に足す（add）：渡した profile は書き換えない。名�
   assert.equal(b.profile.wins, 1);
   assert.equal(b.profile.fastestWin, win.winYear);
   assert.equal(b.profile.records[0].name, win.combo.name, '新しい順');
-  assert.deepEqual(plain(b.unlocked).map((u) => u.key), ['double'], '毒舌はもう解放ずみ');
+  // 優勝で ダブルボケ。このプレイは炎上・引退なしで10年を終えたので 怪演 も（小さなボヤは数えない。D-011 (2)・T-416）
+  const cleanWin = win.history.every((h) => !h.incidents.some((k) => k === 'flame' || k === 'retire'));
+  assert.deepEqual(plain(b.unlocked).map((u) => u.key), cleanWin ? ['double', 'kaien'] : ['double'], '毒舌はもう解放ずみ');
   assert.equal(b.profile.finals, a.record.finals + b.record.finals);
-  assert.deepEqual(plain(b.profile.unlocked), ['shabekuri', 'konto', 'system', 'venom', 'double']);
+  assert.deepEqual(plain(b.profile.unlocked), ['shabekuri', 'konto', 'system', 'venom', 'double'].concat(cleanWin ? ['kaien'] : []));
   // 同じプレイを2回足さない（結果の画面を開き直したとき）
   const again = S.add(b.profile, win);
   assert.equal(again.profile.played, 2);
@@ -215,7 +217,7 @@ test('名鑑に足す（add）：渡した profile は書き換えない。名�
   assert.ok(opts.seenEndings.includes(win.end.ending));
   assert.deepEqual(opts.seenTraits, plain(p.traits));
   const s = E.create(Object.assign({ seed: 9 }, S.createOptions(p)));
-  assert.deepEqual(plain(s.unlocked), ['shabekuri', 'konto', 'system', 'venom', 'double'], '解放は保存をまたいで効く');
+  assert.deepEqual(plain(s.unlocked), ['shabekuri', 'konto', 'system', 'venom', 'double'].concat(cleanWin ? ['kaien'] : []), '解放は保存をまたいで効く');
 });
 
 test('0.1 の名鑑の引き継ぎ（Q-19）：名鑑の下の「0.1 の大会」に別枠で1回だけ。優勝の回数などは合算しない。v1 は読むだけ。壊れた v1 でも例外を投げない', () => {

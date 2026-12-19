@@ -73,8 +73,10 @@
 
   function groupOf(state, id) {
     if (id === ME) {
+      // sim の bondsOff（docs/api.md 9.5節。I8 の比べ方）：自分の縁の項を0にする（乱数の流れは変えない）
+      const off = !!(state.sim && state.sim.bondsOff);
       const bonds = {};
-      for (const j of state.judges) bonds[j.key] = j.bond;
+      for (const j of state.judges) bonds[j.key] = off ? 0 : j.bond;
       return { abilities: state.abilities, style: state.combo.style, chaos: state.chaos, traits: K().playerTraits(state), look: state.combo.look, bonds };
     }
     const r = K().rivalById(state, id);

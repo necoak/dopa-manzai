@@ -427,8 +427,8 @@
       judges: judgesView(state),
       actions: actionsView(state),
       // 続きから保存してよい区切り（企画書12節：年のはじめ・分かれ道・大会のラウンドの区切り＝舞台の披露の前、
-      // 決勝の顔ぶれ、決勝・最終決戦の披露の前。T-414）
-      checkpoint: state.phase === 'year' || state.phase === 'fork' || (state.phase === 'stage' && !!state.stage && !state.stage.performed) || Dopa.final.checkpoint(state),
+      // 決勝の顔ぶれ、決勝・最終決戦の披露の前。T-414。年末（続ける／解散を選ぶところ）も区切り。D-011 (5)・T-416）
+      checkpoint: state.phase === 'year' || state.phase === 'fork' || state.phase === 'yearEnd' || (state.phase === 'stage' && !!state.stage && !state.stage.performed) || Dopa.final.checkpoint(state),
       gacha: gachaView(state),
       yearPlan: yearView(state),
       timeline: Dopa.career.timelineView(state),
