@@ -18,11 +18,11 @@
 | # | タスク | 担当 | 状態 | 完了条件 |
 | --- | --- | --- | --- | --- |
 | T-001 | 企画書（D-001） | PO | 完了 | `docs/game-design.md` に I1〜I6、権利、画面一覧、MVP がある |
-| T-101 | エンジン一式：config・コンビの作成（型・名前のリール）・札・伸びと出来のリール・予選・敗者復活・決勝（審査員7人）・最終決戦（票）・審査員の好みと明かし・見込みの目安・保存（名鑑・解放・最高得点）・sim（かしこい／でたらめ）・エンジンのテスト・`docs/api.md` 3〜8節と 9.5節。見本のゲームのエンジンを消す | dev-engine | QA待ち | `node tools/sim.mjs` で I1〜I6 が合格。`node --test tests/engine` が合格。`docs/api.md` に全 phase・操作・イベント・view・保存がある |
-| T-102 | 禁止語の題材のグループ（実在の漫才の大会・番組・事務所・コンビ・審査員を務めた人）と見本、企画書から書いたテスト（`tests/flow/spec.test.js` を企画書の節ごとに書き直す。テンプレートの見本のゲームの flow テストを消すか書き直す） | qa | QA待ち（T-302 で通す） | `node --test tests/static/check.test.js` が合格。banned の見本が5語以上。flow のテストは T-101 の api.md を読んで書く（T-101 と同時なら、api.md ができたあとに T-302 で通す） |
-| T-201 | 画面一式（title・form・practice・stage・result・book）、見本（企画書9節の画面一覧のとおり）、画面ごとの自己テスト、演出（リールが止まる、審査員の点数が1人ずつ止まる、票が1票ずつ開く。reduce のときは短く）、結果のコピー、保存（try/catch）。見本のゲームの画面を消す | dev-ui | QA待ち | `node tools/gate.mjs --quick --shot` が合格。幅320でも合格（`node tools/shot.mjs --sizes 320x568`） |
-| T-301 | e2e：画面と見本の一覧を作り直し、基準画像を作って1枚ずつ見る | e2e | QA待ち（e2e 108件×2回合格） | `npm run e2e` が2回続けて合格。基準画像を目で見た記録 |
-| T-302 | 総合検証（ゲート全部、企画書との突き合わせ、権利、通しプレイ） | qa | 未着手 | `node tools/gate.mjs` が全部合格。`docs/qa/log.md` に合格の行 |
+| T-101 | エンジン一式：config・コンビの作成（型・名前のリール）・札・伸びと出来のリール・予選・敗者復活・決勝（審査員7人）・最終決戦（票）・審査員の好みと明かし・見込みの目安・保存（名鑑・解放・最高得点）・sim（かしこい／でたらめ）・エンジンのテスト・`docs/api.md` 3〜8節と 9.5節。見本のゲームのエンジンを消す | dev-engine | 完了 | `node tools/sim.mjs` で I1〜I6 が合格。`node --test tests/engine` が合格。`docs/api.md` に全 phase・操作・イベント・view・保存がある |
+| T-102 | 禁止語の題材のグループ（実在の漫才の大会・番組・事務所・コンビ・審査員を務めた人）と見本、企画書から書いたテスト（`tests/flow/spec.test.js` を企画書の節ごとに書き直す。テンプレートの見本のゲームの flow テストを消すか書き直す） | qa | 完了 | `node --test tests/static/check.test.js` が合格。banned の見本が5語以上。flow のテストは T-101 の api.md を読んで書く（T-101 と同時なら、api.md ができたあとに T-302 で通す） |
+| T-201 | 画面一式（title・form・practice・stage・result・book）、見本（企画書9節の画面一覧のとおり）、画面ごとの自己テスト、演出（リールが止まる、審査員の点数が1人ずつ止まる、票が1票ずつ開く。reduce のときは短く）、結果のコピー、保存（try/catch）。見本のゲームの画面を消す | dev-ui | 完了 | `node tools/gate.mjs --quick --shot` が合格。幅320でも合格（`node tools/shot.mjs --sizes 320x568`） |
+| T-301 | e2e：画面と見本の一覧を作り直し、基準画像を作って1枚ずつ見る | e2e | 完了 | `npm run e2e` が2回続けて合格。基準画像を目で見た記録 |
+| T-302 | 総合検証（ゲート全部、企画書との突き合わせ、権利、通しプレイ） | qa | 完了 | `node tools/gate.mjs` が全部合格。`docs/qa/log.md` に合格の行 |
 
 ## 宿題
 
