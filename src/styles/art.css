@@ -3,13 +3,17 @@
 
 /* ---- コンビの2人 ---- */
 .pp { display: block; height: 100%; aspect-ratio: 3 / 5; flex: none; }
+/* 小さな2人（見出し・ガチャの札）は、絵の高さ --art-h の1つから幅と高さを px で出す（D-029）。
+   割合の高さ・aspect-ratio・SVG の縦横比に頼ると、iPhone の Safari が列の幅の下見積もりで SVG の既定の幅（300px）を使い、
+   ガチャの札の字の列が1文字幅に押しつぶされた（D-U11）。高さは .mini・.member-art と、狭い画面・低い画面の決まりで変える */
+.duo-art { --art-h: 40px; height: var(--art-h); }
+.duo-art .pp { height: var(--art-h); width: calc(var(--art-h) * 3 / 5); }
 .pp > svg, .mic-art > svg, .face-art > svg, .icon-art > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .duo-art { display: inline-flex; align-items: flex-end; flex: none; }
 .duo-art .pp + .pp { margin-left: -4px; }
 .duo-art .pp + .pp > svg, .duo-on .pp:last-child > svg { transform: scaleX(-1); }
-.duo-art.mini { height: 40px; }
 .play-head .duo-art.mini { margin-right: -2px; }
-.member-art { grid-row: 1 / span 3; align-self: center; height: 78px; }
+.member-art { grid-row: 1 / span 3; align-self: center; }
 
 /* ---- 舞台 ---- */
 .stage-art {
@@ -34,7 +38,8 @@
 .stage-art .beam { top: 0; width: 34%; height: 100%; background: linear-gradient(rgba(255, 240, 170, 0.32), rgba(255, 240, 170, 0)); opacity: 0.8; }
 .stage-art .beam.b1 { left: 24%; clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); transform: skewX(12deg); }
 .stage-art .beam.b2 { right: 24%; clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); transform: skewX(-12deg); }
-.stage-art .duo-on { left: 50%; bottom: 13%; height: 72%; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 2px; }
+/* 2人は左右いっぱいの箱の中央に寄せる（縮みの幅と translateX(-50%) に頼らない。D-029） */
+.stage-art .duo-on { left: 0; right: 0; bottom: 13%; height: 72%; display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
 .stage-art .mic-art { display: block; height: 66%; aspect-ratio: 1 / 5; flex: none; }
 .stage-art.empty .duo-on .pp { visibility: hidden; }
 
@@ -115,7 +120,7 @@
   .title .stage-art.title-stage { min-height: 56px; flex-basis: 0; }
 }
 @media (max-width: 340px) {
-  .duo-art.mini { height: 32px; }
+  .duo-art.mini { --art-h: 32px; }
 }
 
 /* ガチャの1人の札：左に絵 */

@@ -1079,12 +1079,12 @@
 .member .trait .tc { font-size: var(--fs-label); }
 .member .trait .te { font-size: var(--fs-label); color: var(--ink); opacity: 0.88; font-weight: 500; }
 .member .traits { gap: 8px; }
-.member .member-art { height: 120px; }
+.member .member-art { --art-h: 120px; }
 @media (max-height: 640px) {
   .members { justify-content: flex-start; gap: 6px; }
   .member { padding: 6px 8px; }
   .member .mh { margin-bottom: 3px; }
   .member .trait .tn { font-size: var(--fs-body); }
   .member .traits { gap: 4px; }
-  .member .member-art { height: 78px; }
+  .member .member-art { --art-h: 78px; }
 }

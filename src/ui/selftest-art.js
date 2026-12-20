@@ -105,6 +105,103 @@
     }, { screen: screen });
   });
 
+  // ---- 絵の大きさが縦横比の手がかりに頼らない（D-029。iPhone の Safari の下見積もりのまね） ----
+  // iPhone の Safari は、グリッドの auto の列や縮みの幅を下見積もりするとき、割合の高さ＋aspect-ratio と
+  // SVG の縦横比を解けず、SVG の既定の幅（300px）を使う。そのまねとして、.pp の aspect-ratio と中の SVG の
+  // 幅・高さを一時的に auto にして測り、測り終えたらすぐ元に戻す（同じ処理の中で戻すので画面には出ない）。
+  var HINTLESS_CSS = '.pp{aspect-ratio:auto!important}.pp>svg{width:auto!important;height:auto!important}';
+  function withoutRatioHints(measure) {
+    var st = document.createElement('style');
+    st.setAttribute('data-selftest-hintless', '');
+    st.textContent = HINTLESS_CSS;
+    (document.head || document.documentElement).appendChild(st);
+    try {
+      void document.documentElement.offsetHeight;
+      return measure();
+    } finally {
+      st.parentNode.removeChild(st);
+      void document.documentElement.offsetHeight;
+    }
+  }
+  function w(n) { return n ? n.getBoundingClientRect().width : 0; }
+  function r1(x) { return Math.round(x * 10) / 10; }
+  function same(a, b) { return Math.abs(a - b) < 0.5; }
+
+  ui.registerSelfTest('gacha：絵の縦横比の手がかりを消しても、札の絵の列と字の列の幅が変わらず、字の列が札の半分以上（D-029）', function (ctx) {
+    var cards = qa(ctx, '[data-member]');
+    if (cards.length !== 2) return '札が ' + cards.length + ' 枚';
+    function measure() {
+      return cards.map(function (m) {
+        return { card: m.clientWidth, art: w(m.querySelector('.member-art')), text: w(m.querySelector('.mh')) };
+      });
+    }
+    var before = measure();
+    var after = withoutRatioHints(measure);
+    var bad = [];
+    before.forEach(function (b, i) {
+      var a = after[i];
+      var tag = (i + 1) + '人目';
+      if (!same(a.art, b.art) || !same(a.text, b.text)) bad.push(tag + '：絵 ' + r1(b.art) + '→' + r1(a.art) + '・字 ' + r1(b.text) + '→' + r1(a.text));
+      if (b.text < b.card / 2 || a.text < a.card / 2) bad.push(tag + '：字の列 ' + r1(Math.min(a.text, b.text)) + '（札 ' + b.card + ' の半分未満）');
+      if (b.art < 1) bad.push(tag + '：絵の幅が0');
+    });
+    if (bad.length) return bad.join('、');
+    return { ok: true, detail: before.map(function (b) { return '絵 ' + r1(b.art) + '・字 ' + r1(b.text) + '／札 ' + b.card; }).join('、') };
+  }, { screen: 'gacha' });
+
+  ['year', 'yearEnd', 'ending'].forEach(function (screen) {
+    ui.registerSelfTest(screen + '：絵の縦横比の手がかりを消しても、見出しの小さな2人と横の字の幅が変わらない（D-029）', function (ctx) {
+      var d = qa(ctx, '.duo-art.mini')[0];
+      if (!d) return '小さな2人がない';
+      var head = d.parentNode;
+      function measure() {
+        var people = Array.prototype.map.call(d.querySelectorAll('.pp'), w);
+        var rest = Array.prototype.filter.call(head.children, function (n) { return n !== d; }).map(w);
+        return { duo: w(d), people: people, rest: rest };
+      }
+      var b = measure();
+      var a = withoutRatioHints(measure);
+      var bad = [];
+      if (!same(a.duo, b.duo)) bad.push('2人の幅 ' + r1(b.duo) + '→' + r1(a.duo));
+      b.people.forEach(function (x, i) { if (!same(x, a.people[i])) bad.push((i + 1) + '人目 ' + r1(x) + '→' + r1(a.people[i])); });
+      b.rest.forEach(function (x, i) { if (!same(x, a.rest[i])) bad.push('横の字 ' + r1(x) + '→' + r1(a.rest[i])); });
+      if (b.people.some(function (x) { return x < 1; })) bad.push('絵の幅が0');
+      if (bad.length) return bad.join('、');
+      return { ok: true, detail: '2人 ' + r1(b.duo) + '（' + b.people.map(r1).join('・') + '）' };
+    }, { screen: screen });
+  });
+
+  ui.registerSelfTest('舞台：2人の箱は舞台の左右いっぱいで、絵の縦横比の手がかりを消しても2人が舞台の中央付近にいる（D-029）', function (ctx) {
+    var arts = qa(ctx, '[data-stage-art]');
+    if (!arts.length) return { ok: true, detail: '舞台なし' };
+    function measure() {
+      return arts.map(function (art) {
+        var box = art.getBoundingClientRect();
+        var on = art.querySelector('.duo-on');
+        var kids = on ? Array.prototype.slice.call(on.children) : [];
+        var o = on ? on.getBoundingClientRect() : null;
+        if (!kids.length) return { box: box, on: o, mid: null };
+        var l = kids[0].getBoundingClientRect().left;
+        var rr = kids[kids.length - 1].getBoundingClientRect().right;
+        return { box: box, on: o, mid: (l + rr) / 2 };
+      });
+    }
+    var before = measure();
+    var after = withoutRatioHints(measure);
+    var bad = [];
+    before.forEach(function (b, i) {
+      var a = after[i];
+      if (!b.on || b.mid === null) { bad.push('2人がいない'); return; }
+      if (!same(b.on.left, b.box.left) || !same(b.on.width, b.box.width)) bad.push('2人の箱が左右いっぱいでない（' + r1(b.on.left - b.box.left) + '・' + r1(b.on.width) + '／' + r1(b.box.width) + '）');
+      var center = b.box.left + b.box.width / 2;
+      var tol = Math.max(2, b.box.width * 0.02);
+      if (Math.abs(b.mid - center) > tol) bad.push('2人の中心が舞台の中央から ' + r1(b.mid - center) + 'px');
+      if (Math.abs(a.mid - center) > tol) bad.push('手がかりなしで2人の中心が舞台の中央から ' + r1(a.mid - center) + 'px');
+    });
+    if (bad.length) return bad.join('、');
+    return { ok: true, detail: '舞台 ' + arts.length + '・中央からのずれ ' + before.map(function (b) { return r1(b.mid - (b.box.left + b.box.width / 2)); }).join('・') };
+  });
+
   ui.registerSelfTest('title：舞台の絵と2人の影がある', function (ctx) {
     var art = qa(ctx, '[data-stage-art]')[0];
     if (!art) return '舞台の絵がない';
