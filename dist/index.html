@@ -3482,7 +3482,7 @@ const at = F.order.indexOf(ME);
 for (let i = 0; i < at; i += 1) {
 performGroup(state, F.order[i]);
 F.shown = i + 1;
-events.push({ type: 'finalScored', entry: scoredView(state, F.order[i]), standings: standingsView(state) });
+events.push({ type: 'finalScored', entry: scoredView(state, F.order[i]), standings: standingsView(state), order: orderView(state, F.shown) });
 }
 };
 
@@ -3504,11 +3504,11 @@ F.shown = at + 1;
 const mine = F.scores[ME];
 state.panel.forEach((key, i) => state.judges[judgeIndex(key)].finals.push({ year: state.year, score: mine.judges[i] }));
 const reveals = reveal(state, events, state.panel);
-events.push({ type: 'finalScored', entry: scoredView(state, ME), standings: standingsView(state), perform: performView(tier), reveals });
+events.push({ type: 'finalScored', entry: scoredView(state, ME), standings: standingsView(state), order: orderView(state, F.shown), perform: performView(tier), reveals });
 for (let i = at + 1; i < F.order.length; i += 1) {
 performGroup(state, F.order[i]);
 F.shown = i + 1;
-events.push({ type: 'finalScored', entry: scoredView(state, F.order[i]), standings: standingsView(state) });
+events.push({ type: 'finalScored', entry: scoredView(state, F.order[i]), standings: standingsView(state), order: orderView(state, F.shown) });
 }
 rankFinal(state);
 const me = F.ranking.find((x) => x.id === ME);
@@ -7457,6 +7457,18 @@ running: function () {
 return seq.running;
 },
 flush: seqFlush,
+
+step: function () {
+for (var i = 0; i < seq.steps.length; i++) {
+var s = seq.steps[i];
+if (s.done) continue;
+s.done = true;
+s.fn(true);
+if (i === seq.steps.length - 1) seqFinish();
+return true;
+}
+return false;
+},
 };
 
 
@@ -9800,6 +9812,19 @@ return row;
 }
 
 
+
+function refreshRows(rowNodes, order, curSlot) {
+order.forEach(function (o) {
+if (!o.performed) return;
+var old = rowNodes[o.slot];
+var fresh = orderRow(o, true);
+if (old && old.parentNode) old.parentNode.replaceChild(fresh, old);
+rowNodes[o.slot] = fresh;
+});
+Object.keys(rowNodes).forEach(function (s) { rowNodes[s].classList.toggle('cur', Number(s) === curSlot); });
+}
+
+
 function styleLabel(label) {
 var m = /^(.*?)([+\-\u2212\u00b1].*)$/.exec(label);
 var kids = m && m[1] ? [el('span', { class: 'k', text: m[1] }), el('span', { class: 'n', text: m[2] })] : [label];
@@ -9894,10 +9919,14 @@ if (!anim) return;
 var bySlot = {};
 scored.forEach(function (e) { bySlot[e.entry.slot] = true; });
 
+
+var drawn = (app.events || []).filter(function (e) { return e.type === 'finalDrawn'; })[0];
+var before0 = drawn && drawn.order ? drawn.order : app.prevView && app.prevView.phase === 'final' ? app.prevView.final.order : null;
 var rowNodes = {};
 list.textContent = '';
-f.order.forEach(function (o) {
-var n = orderRow(o, !bySlot[o.slot]);
+f.order.forEach(function (o, i) {
+var p0 = before0 && before0[i] && before0[i].slot === o.slot ? before0[i] : null;
+var n = p0 ? orderRow(p0, true) : orderRow(o, !bySlot[o.slot]);
 rowNodes[o.slot] = n;
 list.appendChild(n);
 });
@@ -9978,12 +10007,8 @@ var wasTop = function (list) { return !!(list && list[0] && list[0].me); };
 ui.anim.add(mine ? T.total : T.totalOther, function () {
 if (nodeRef.box) nodeRef.box.querySelector('.nt').textContent = e.total + '点';
 var before = stand ? Array.prototype.some.call(stand.querySelectorAll('.st.me'), function (n) { return n.getAttribute('data-standing') === '1'; }) : false;
-var old = rowNodes[e.slot];
-var fresh = orderRow(e, true);
-fresh.classList.add('cur');
-if (old && old.parentNode) old.parentNode.replaceChild(fresh, old);
-Object.keys(rowNodes).forEach(function (s) { if (rowNodes[s] !== old) rowNodes[s].classList.remove('cur'); });
-rowNodes[e.slot] = fresh;
+
+refreshRows(rowNodes, ev.order || [e], e.slot);
 stand = fillStandings(stand, ev.standings || []);
 if (app.live) stand.classList.add('swap');
 if (mine) ui.buzz(e.inTop ? [30, 40, 30] : 12);
@@ -10021,10 +10046,11 @@ function groupTag(n) {
 return el('span', { class: 'vk g' + n, 'data-group-no': n, 'data-nowrap': true, text: String(n) });
 }
 
-function groupCard(g, shownVotes, n) {
+
+function groupCard(g, shownVotes, n, done) {
 var pips = [];
 for (var i = 0; i < 7; i++) pips.push(el('span', { class: i < shownVotes ? 'pip on' : 'pip', 'aria-hidden': 'true' }));
-return el('li', { class: 'vg g' + n + (g.me ? ' me' : '') + (g.place === 1 && g.performed ? ' win' : ''), 'data-group': g.id }, [
+return el('li', { class: 'vg g' + n + (g.me ? ' me' : '') + (g.place === 1 && g.performed && done !== false ? ' win' : ''), 'data-group': g.id }, [
 el('p', { class: 'vn' }, [
 groupTag(n),
 el('span', { class: 'nm', 'data-name': 'clip', text: g.name + (g.me ? '（自分）' : '') }),
@@ -10112,7 +10138,7 @@ return;
 
 
 var redraw = function (opened) {
-var g2 = el('ol', { class: 'vgroups' }, vv.groups.map(function (g, i) { return groupCard(g, countFor(g, opened), i + 1); }));
+var g2 = el('ol', { class: 'vgroups' }, vv.groups.map(function (g, i) { return groupCard(g, countFor(g, opened), i + 1, opened >= vv.votes.length); }));
 groups.parentNode.replaceChild(g2, groups);
 groups = g2;
 var c2 = el('ol', { class: 'vcells' }, voteCells(vv, opened));

@@ -334,6 +334,59 @@ test('決勝（企画書8節）：order で出番のくじ → 自分より前�
   assert.ok(checked >= 20, '見た決勝 ' + checked);
 });
 
+test('決勝の finalScored の order（D-031）：その時点の出番の一覧（全10行）。披露済みの組の順位は、どの時点でも 1..n の重なりのない番号で、暫定の上位3組と合う。最後の order の順位は finalRanked の順位と同じ', () => {
+  let checked = 0;
+  let overtaken = 0;
+  for (const f of toLineup(30, 85, null, 8)) {
+    for (const first of ['steady', 'gamble']) {
+      const o = act(Dopa, f.state, { type: 'order', first });
+      const p = act(Dopa, o.state, { type: 'perform' });
+      const scored = typed(o.events, 'finalScored').concat(typed(p.events, 'finalScored'));
+      assert.equal(scored.length, 10);
+      let prevRank = {};
+      scored.forEach((ev, k) => {
+        assert.ok(Array.isArray(ev.order) && ev.order.length === 10, 'order は全10行');
+        const done = ev.order.filter((r) => r.performed);
+        assert.equal(done.length, k + 1, '披露済みの組の数');
+        ev.order.forEach((r, i) => {
+          assert.equal(r.slot, i + 1);
+          assert.equal(r.performed, i <= ev.entry.slot - 1);
+          if (!r.performed) assert.ok(r.rank === null && r.total === null && r.scores === null, '披露の前は点も順位もない');
+        });
+        const ranks = done.map((r) => r.rank).sort((a, b) => a - b);
+        assert.deepEqual(ranks, done.map((_, i) => i + 1), '1..n の重なりのない番号');
+        done.forEach((r) => assert.equal(r.inTop, r.rank <= F.top));
+        // いまの組の行は entry と同じ順位・合計
+        const cur = ev.order[ev.entry.slot - 1];
+        assert.equal(cur.rank, ev.entry.rank);
+        assert.equal(cur.total, ev.entry.total);
+        // 暫定の上位3組と合う
+        ev.standings.forEach((st) => assert.equal(done.find((r) => r.rank === st.rank).total, st.total));
+        // 後の組に越された組がある（順位が下がった）
+        if (done.some((r) => prevRank[r.slot] && r.rank > prevRank[r.slot])) overtaken += 1;
+        prevRank = {};
+        done.forEach((r) => { prevRank[r.slot] = r.rank; });
+      });
+      const last = scored[scored.length - 1].order;
+      const ranked = typed(p.events, 'finalRanked')[0].result.ranking;
+      const fin = p.state.season.final;
+      assert.equal(ranked.length, 10);
+      last.forEach((r, i) => {
+        const id = plain(fin.order)[i];
+        const want = ranked.find((x) => x.id === id);
+        assert.ok(want, id + ' が finalRanked にある');
+        assert.equal(r.rank, want.rank, r.slotLabel + ' の順位');
+        assert.equal(r.total, want.total);
+      });
+      // 画面の止まった見た目（view.final.order）とも同じ
+      assert.deepEqual(last.map((r) => r.rank), plain(E.view(p.state)).final.order.map((r) => r.rank));
+      checked += 1;
+    }
+  }
+  assert.ok(checked >= 10, '見た決勝 ' + checked);
+  assert.ok(overtaken > 0, '後の組に越された場面を見た');
+});
+
 test('最終決戦（企画書8節）：上位3組は vote へ（決勝の下から披露）。7人が1票ずつ、その目での点がいちばん高い組。票の多い組が優勝。上位3組に入らなければ年末へ（最終決戦はライバルだけで決まる）', () => {
   const seen = { vote: 0, out: 0, won: 0 };
   for (const f of toLineup(60, 90, null, 30)) {

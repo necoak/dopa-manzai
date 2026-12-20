@@ -208,6 +208,18 @@
       return seq.running;
     },
     flush: seqFlush,
+    // 自己テスト用：まだの段を1つだけすぐに呼ぶ（skipped は true）。最後の段なら演出を終える。呼んだら true
+    step: function () {
+      for (var i = 0; i < seq.steps.length; i++) {
+        var s = seq.steps[i];
+        if (s.done) continue;
+        s.done = true;
+        s.fn(true);
+        if (i === seq.steps.length - 1) seqFinish();
+        return true;
+      }
+      return false;
+    },
   };
 
   // ---- 内側のスクロールの手がかり（D-018 (3)） ----

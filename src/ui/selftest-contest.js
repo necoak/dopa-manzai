@@ -240,6 +240,92 @@
     });
   }, { screen: 'final' });
 
+  // 出番の一覧の「◯位」（披露済みの行）に同じ番号が2つないか。want（その時点の一覧：finalScored の order か前の view）があれば、
+  // 1..n の番号で、want の順位と上位の印に合うか
+  function finalRankRows(want) {
+    var rows = Array.prototype.slice.call(root().querySelectorAll('.orows [data-slot]'));
+    var ranks = [];
+    var miss = [];
+    rows.forEach(function (r) {
+      var m = /^(\d+)位$/.exec(text(r.querySelector('.or')));
+      if (!m) return;
+      var n = Number(m[1]);
+      if (ranks.indexOf(n) >= 0) miss.push(n + '位が2つ');
+      ranks.push(n);
+      var w = want ? want[Number(r.getAttribute('data-slot')) - 1] : null;
+      if (w && w.rank !== n) miss.push(w.slotLabel + 'が' + n + '位（' + w.rank + '位のはず）');
+      if (w && r.classList.contains('top') !== !!w.inTop) miss.push(w.slotLabel + 'の上位の印');
+    });
+    if (want && want.filter(function (o) { return o.performed; }).length !== ranks.length) miss.push('披露済みの行の数 ' + ranks.length);
+    return { n: ranks.length, miss: miss };
+  }
+  // 演出を1段ずつ進め、段ごとに出番の一覧の「◯位」を確かめる。wantOf(披露済みの行の数) はその時点の一覧（分からなければ null）
+  function stepRanks(wantOf) {
+    var steps = 0;
+    var checked = 0;
+    for (var guard = 0; guard < 500; guard++) {
+      var n = finalRankRows(null).n;
+      var want = wantOf(n);
+      var r = finalRankRows(want);
+      if (r.miss.length) return { error: steps + '段目のあと：' + r.miss.join('・') };
+      if (want) checked++;
+      if (!ui.anim.running() || !ui.anim.step()) break;
+      steps++;
+    }
+    return { steps: steps, checked: checked };
+  }
+  function orderByCount(events) {
+    var by = {};
+    events.forEach(function (e) {
+      if (e.type === 'finalScored' && e.order) by[e.order.filter(function (o) { return o.performed; }).length] = e.order;
+      if (e.type === 'finalDrawn' && e.order) by[0] = e.order;
+    });
+    return by;
+  }
+
+  ui.registerSelfTest('final【動き】：演出の途中（合計が出るたび）も、出番の一覧の「◯位」に同じ番号が2つ出ず、その時点の順位（finalScored の order）と合う（D-031）', function (ctx) {
+    var live = app.live;
+    var detail = [];
+    try {
+      // (1) この見本の演出を描き直して、1段ずつ見る（見本は前の view がないので、はじめの段は重なりだけを見る）
+      var scored = app.events.filter(function (e) { return e.type === 'finalScored'; });
+      if (scored.length) {
+        var by = orderByCount(app.events);
+        app.live = true;
+        ui.show('final');
+        if (!ui.anim.running()) return '演出が動いていない';
+        var a = stepRanks(function (n) { return by[n] || null; });
+        if (a.error) return '見本の演出：' + a.error;
+        var end = finalRankRows(app.view.final.order);
+        if (end.miss.length) return '見本の演出のあと：' + end.miss.join('・');
+        detail.push('見本の演出 ' + scored.length + '組・' + a.steps + '段・順位を見た段 ' + a.checked);
+        ui.anim.flush();
+        app.live = live;
+        restore(ctx);
+      }
+      // (2) 自分の披露の前なら、本番と同じに押して披露し、自分と後の組の演出を1段ずつ見る（はじめの段は前の view と合う）
+      var perform = app.view.actions.filter(function (x) { return x.type === 'perform'; })[0];
+      if (perform) {
+        app.live = true;
+        root().querySelector('[data-primary]').click();
+        if (!ui.anim.running()) return '披露の演出が動いていない';
+        var prev = app.prevView && app.prevView.phase === 'final' ? app.prevView.final.order : null;
+        var by2 = orderByCount(app.events);
+        if (prev) by2[prev.filter(function (o) { return o.performed; }).length] = prev;
+        var b = stepRanks(function (n) { return by2[n] || null; });
+        if (b.error) return '披露の演出：' + b.error;
+        var end2 = finalRankRows(app.view.final.order);
+        if (end2.miss.length) return '披露の演出のあと：' + end2.miss.join('・');
+        detail.push('披露の演出 ' + app.events.filter(function (e) { return e.type === 'finalScored'; }).length + '組・' + b.steps + '段・順位を見た段 ' + b.checked);
+      }
+      return detail.length ? { ok: true, detail: detail.join('／') } : { ok: true, detail: '演出のイベントなし' };
+    } finally {
+      ui.anim.flush();
+      app.live = live;
+      restore(ctx);
+    }
+  }, { screen: 'final' });
+
   ui.registerSelfTest('final【動き】：披露・次へで、最終決戦か年末へ進む', function (ctx) {
     try {
       var guard = 0;
@@ -305,6 +391,33 @@
       if (mid) return opened < 7 ? true : '始まったばかりなのに7票が開いている';
       return opened === 7 ? true : '7票が開いていない：' + opened;
     });
+  }, { screen: 'vote' });
+
+  ui.registerSelfTest('vote【動き】：票が開ききるまで優勝の組の印（win）を出さない。開ききったら優勝の組にだけ付く（D-031 (3)）', function (ctx) {
+    if (!app.view.vote.votes || !app.events.some(function (e) { return e.type === 'votePerformed'; })) return { ok: true, detail: '披露の前（演出なし）' };
+    var vv = app.view.vote;
+    var live = app.live;
+    app.live = true;
+    try {
+      ui.show('vote');
+      if (!ui.anim.running()) return '演出が動いていない';
+      var steps = 0;
+      for (var guard = 0; guard < 100 && ui.anim.running(); guard++) {
+        var cells = root().querySelectorAll('[data-vote-judge]');
+        var opened = Array.prototype.filter.call(cells, function (c, i) { return text(c).indexOf(vv.votes[i].name) >= 0; }).length;
+        if (opened < vv.votes.length && root().querySelector('.vg.win')) return steps + '段目のあと（' + opened + '票）に優勝の印が出ている';
+        if (!ui.anim.step()) break;
+        steps++;
+      }
+      var win = Array.prototype.map.call(root().querySelectorAll('.vg.win'), function (n) { return n.getAttribute('data-group'); });
+      var want = vv.groups.filter(function (g) { return g.place === 1 && g.performed; }).map(function (g) { return String(g.id); });
+      if (win.join(',') !== want.join(',')) return '開ききったあとの優勝の印 ' + win.join(',') + '（' + want.join(',') + 'のはず）';
+      return { ok: true, detail: steps + '段・優勝の印は最後だけ' };
+    } finally {
+      ui.anim.flush();
+      app.live = live;
+      restore(ctx);
+    }
   }, { screen: 'vote' });
 
   ui.registerSelfTest('vote【動き】：披露・次へで年末へ進む', function (ctx) {
