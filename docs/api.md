@@ -298,7 +298,7 @@ T-414 で決めたイベント（起きた順に並ぶ。`prefsRevealed`・`trai
 | --- | --- | --- |
 | `lineupOpened` | 決勝の顔ぶれに入った（舞台の `next`） | `lineup`（7.4節の `view.lineup` と同じ形） |
 | `finalDrawn` | `order`（出番のくじ） | `neta`（`{ first, second }`。それぞれ `{ key, label, note }`）、`order`（10組の出番の順。7.4節の `view.final.order` の形で、まだ誰も披露していない） |
-| `finalScored` | 1組が決勝で披露した（`order` で自分より前の組、`perform` で自分と後の組） | `entry`（その組の `view.final.order` の1行。披露したあと。敗者復活の組ならここで名前が出て `revealedText`「◯◯が、敗者復活から決勝へ」が付く）、`standings`（その時点の暫定の上位3組）。自分の行だけ `perform`（出来のリールの役 `{ key, label, delta }`）と `reveals`（好みが分かった審査員 `[{ judge, judgeDisplay, text }]`）が付く |
+| `finalScored` | 1組が決勝で披露した（`order` で自分より前の組、`perform` で自分と後の組） | `entry`（その組の `view.final.order` の1行。披露したあと。敗者復活の組ならここで名前が出て `revealedText`「◯◯が、敗者復活から決勝へ」が付く）、`standings`（その時点の暫定の上位3組）、`order`（その時点の出番の一覧。`view.final.order` と同じ形の全10行で、披露済みの組の `rank`・`inTop` はその時点の順位。D-031）。自分の行だけ `perform`（出来のリールの役 `{ key, label, delta }`）と `reveals`（好みが分かった審査員 `[{ judge, judgeDisplay, text }]`）が付く |
 | `finalRanked` | `perform` で10組が披露し終わった | `result`（7.4節の `view.final.result`） |
 | `voteOpened` | `final` の `next`（自分が上位3組） | `vote`（7.4節の `view.vote`。披露の前） |
 | `votePerformed` | `vote` の `perform` | `perform`（自分の2本目の出来の役）、`vote`（7.4節の `view.vote`。披露のあと） |

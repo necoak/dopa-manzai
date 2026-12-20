@@ -589,7 +589,7 @@ test('view の項目とイベント rolled・formed・yearStarted の項目が�
   let s = E.apply(E.create({ seed: 4 }), { type: 'roll' });
   const v = plain(E.view(s.state));
   for (const k of ['phase', 'version', 'title', 'tournament', 'mode', 'modeLabel', 'year', 'yearLabel', 'years', 'month', 'combo', 'abilities', 'gauges', 'judges', 'actions', 'checkpoint', 'gacha', 'yearPlan', 'history']) assert.ok(k in v, 'view.' + k);
-  assert.equal(v.version, '1.0'); // D-U9（1.0。0.2.1 は D-021 (6)）
+  assert.equal(v.version, '1.0.1'); // D-U11（1.0.1。1.0 は D-U9、0.2.1 は D-021 (6)）
   assert.equal(v.tournament, '笑い納め杯');
   assert.equal(v.years, 10);
   assert.equal(v.year, 0);
@@ -4396,8 +4396,8 @@ test('api.md の T-414 の項目：view.lineup・view.final・view.vote・イベ
   const one = (events, type, pick) => events.filter((e) => e.type === type && (!pick || pick(e)))[0];
   assert.deepEqual(sorted(one(rec.lineup.events, 'lineupOpened')), ['lineup', 'type']);
   assert.deepEqual(sorted(one(rec.order.events, 'finalDrawn')), ['neta', 'order', 'type']);
-  assert.deepEqual(sorted(one(rec.order.events, 'finalScored')), ['entry', 'standings', 'type']);
-  assert.deepEqual(sorted(one(rec.perform.events, 'finalScored', (e) => e.entry.me)), ['entry', 'perform', 'reveals', 'standings', 'type']);
+  assert.deepEqual(sorted(one(rec.order.events, 'finalScored')), ['entry', 'order', 'standings', 'type']); // order は D-031
+  assert.deepEqual(sorted(one(rec.perform.events, 'finalScored', (e) => e.entry.me)), ['entry', 'order', 'perform', 'reveals', 'standings', 'type']);
   assert.deepEqual(sorted(one(rec.perform.events, 'finalRanked')), ['result', 'type']);
   assert.deepEqual(sorted(one(rec.next.events, 'voteOpened')), ['type', 'vote']);
   assert.deepEqual(sorted(one(rec.votePerf.events, 'votePerformed')), ['perform', 'type', 'vote']);
@@ -6375,7 +6375,7 @@ const verCmp = (a, b) => { const x = verParts(a); const y = verParts(b); for (le
 
 test('G-09 版の形：config.version と view.version は /^\\d+\\.\\d+(\\.\\d+)?$/ で、1.0（D-U9）。view.version は config.version そのまま', () => {
   assert.match(Dopa.config.version, VERSION_RE);
-  assert.equal(Dopa.config.version, '1.0', 'D-U9：1.0 として出す');
+  assert.equal(Dopa.config.version, '1.0.1', 'D-U11：1.0.1 として出す（1.0 は D-U9）');
   const v = E.view(E.create({ seed: 1 }));
   assert.equal(v.version, Dopa.config.version);
   assert.match(v.version, VERSION_RE);

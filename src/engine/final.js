@@ -345,7 +345,7 @@
     for (let i = 0; i < at; i += 1) {
       performGroup(state, F.order[i]);
       F.shown = i + 1;
-      events.push({ type: 'finalScored', entry: scoredView(state, F.order[i]), standings: standingsView(state) });
+      events.push({ type: 'finalScored', entry: scoredView(state, F.order[i]), standings: standingsView(state), order: orderView(state, F.shown) });
     }
   };
 
@@ -367,11 +367,11 @@
     const mine = F.scores[ME];
     state.panel.forEach((key, i) => state.judges[judgeIndex(key)].finals.push({ year: state.year, score: mine.judges[i] }));
     const reveals = reveal(state, events, state.panel);
-    events.push({ type: 'finalScored', entry: scoredView(state, ME), standings: standingsView(state), perform: performView(tier), reveals });
+    events.push({ type: 'finalScored', entry: scoredView(state, ME), standings: standingsView(state), order: orderView(state, F.shown), perform: performView(tier), reveals });
     for (let i = at + 1; i < F.order.length; i += 1) {
       performGroup(state, F.order[i]);
       F.shown = i + 1;
-      events.push({ type: 'finalScored', entry: scoredView(state, F.order[i]), standings: standingsView(state) });
+      events.push({ type: 'finalScored', entry: scoredView(state, F.order[i]), standings: standingsView(state), order: orderView(state, F.shown) });
     }
     rankFinal(state);
     const me = F.ranking.find((x) => x.id === ME);

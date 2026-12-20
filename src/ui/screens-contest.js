@@ -310,6 +310,19 @@
     return row;
   }
 
+  // 決勝の演出の途中で、披露済みの行をその時点の一覧（finalScored の order）で書き直す（D-031。画面で順位を計算しない）。
+  // curSlot の行に cur を付け、ほかの行の cur は外す。まだ披露していない行（伏せた行）はそのまま
+  function refreshRows(rowNodes, order, curSlot) {
+    order.forEach(function (o) {
+      if (!o.performed) return;
+      var old = rowNodes[o.slot];
+      var fresh = orderRow(o, true);
+      if (old && old.parentNode) old.parentNode.replaceChild(fresh, old);
+      rowNodes[o.slot] = fresh;
+    });
+    Object.keys(rowNodes).forEach(function (s) { rowNodes[s].classList.toggle('cur', Number(s) === curSlot); });
+  }
+
   // 芸風の相性の分（エンジンの文字「好み+3」など）。幅320でも枠に収まるよう、言葉と数を2行に分けて置く（D-018 (5)。文字はそのまま）
   function styleLabel(label) {
     var m = /^(.*?)([+\-\u2212\u00b1].*)$/.exec(label);
@@ -404,11 +417,15 @@
     // ---- 演出：この操作で披露した組を、出番の順に1組ずつ見せる ----
     var bySlot = {};
     scored.forEach(function (e) { bySlot[e.entry.slot] = true; });
-    // はじめの見た目：この操作で披露した組は、まだ披露していない形で出す
+    // はじめの見た目：この操作の前の時点の一覧（くじのときは finalDrawn の order、披露のときは前の view）で出す。
+    // 前に披露した組の「◯位」もその時点の順位にする（D-031）。前の一覧がなければ、この操作で披露した組を伏せる
+    var drawn = (app.events || []).filter(function (e) { return e.type === 'finalDrawn'; })[0];
+    var before0 = drawn && drawn.order ? drawn.order : app.prevView && app.prevView.phase === 'final' ? app.prevView.final.order : null;
     var rowNodes = {};
     list.textContent = '';
-    f.order.forEach(function (o) {
-      var n = orderRow(o, !bySlot[o.slot]);
+    f.order.forEach(function (o, i) {
+      var p0 = before0 && before0[i] && before0[i].slot === o.slot ? before0[i] : null;
+      var n = p0 ? orderRow(p0, true) : orderRow(o, !bySlot[o.slot]);
       rowNodes[o.slot] = n;
       list.appendChild(n);
     });
@@ -489,12 +506,8 @@
       ui.anim.add(mine ? T.total : T.totalOther, function () {
         if (nodeRef.box) nodeRef.box.querySelector('.nt').textContent = e.total + '点';
         var before = stand ? Array.prototype.some.call(stand.querySelectorAll('.st.me'), function (n) { return n.getAttribute('data-standing') === '1'; }) : false;
-        var old = rowNodes[e.slot];
-        var fresh = orderRow(e, true);
-        fresh.classList.add('cur');
-        if (old && old.parentNode) old.parentNode.replaceChild(fresh, old);
-        Object.keys(rowNodes).forEach(function (s) { if (rowNodes[s] !== old) rowNodes[s].classList.remove('cur'); });
-        rowNodes[e.slot] = fresh;
+        // 披露済みの全部の行を、その時点の順位（ev.order）で書き直す（D-031。後の組が点を越えたら前の組の「◯位」も変わる）
+        refreshRows(rowNodes, ev.order || [e], e.slot);
         stand = fillStandings(stand, ev.standings || []);
         if (app.live) stand.classList.add('swap');
         if (mine) ui.buzz(e.inTop ? [30, 40, 30] : 12);
@@ -532,10 +545,11 @@
     return el('span', { class: 'vk g' + n, 'data-group-no': n, 'data-nowrap': true, text: String(n) });
   }
 
-  function groupCard(g, shownVotes, n) {
+  // done：票が開ききった（止まった見た目）。演出の途中は優勝の印を付けない（D-031 (3)。最後の結果を先に見せない）
+  function groupCard(g, shownVotes, n, done) {
     var pips = [];
     for (var i = 0; i < 7; i++) pips.push(el('span', { class: i < shownVotes ? 'pip on' : 'pip', 'aria-hidden': 'true' }));
-    return el('li', { class: 'vg g' + n + (g.me ? ' me' : '') + (g.place === 1 && g.performed ? ' win' : ''), 'data-group': g.id }, [
+    return el('li', { class: 'vg g' + n + (g.me ? ' me' : '') + (g.place === 1 && g.performed && done !== false ? ' win' : ''), 'data-group': g.id }, [
       el('p', { class: 'vn' }, [
         groupTag(n),
         el('span', { class: 'nm', 'data-name': 'clip', text: g.name + (g.me ? '（自分）' : '') }),
@@ -623,7 +637,7 @@
 
     // ---- 演出：自分の出来のリール → 7票が1票ずつ開く → 優勝 ----
     var redraw = function (opened) {
-      var g2 = el('ol', { class: 'vgroups' }, vv.groups.map(function (g, i) { return groupCard(g, countFor(g, opened), i + 1); }));
+      var g2 = el('ol', { class: 'vgroups' }, vv.groups.map(function (g, i) { return groupCard(g, countFor(g, opened), i + 1, opened >= vv.votes.length); }));
       groups.parentNode.replaceChild(g2, groups);
       groups = g2;
       var c2 = el('ol', { class: 'vcells' }, voteCells(vv, opened));
