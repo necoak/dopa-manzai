@@ -218,6 +218,7 @@
     laugh: { people: 9, has: 6, gap: 0.15, pitch: 210, vol: 0.08, spread: 0.3, clap: 0 },
     uproar: { people: 14, has: 8, gap: 0.14, pitch: 200, vol: 0.09, spread: 0.35, clap: 1.6 },
   };
+  var CROWD_GAIN = 2.6; // 客席の音の大きさ（D-025。前は 0.5 相当）
   function rnd(a, b) {
     return a + Math.random() * (b - a);
   }
@@ -231,6 +232,23 @@
       snd.noise = buf;
     }
     return snd.noise;
+  }
+  // 客席の音の出口（D-025：笑い声を大きく）。帯域フィルタで細くなる分を持ち上げ、重なっても割れないよう圧縮してから出す
+  function crowdOut() {
+    var c = snd.ctx;
+    if (!snd.crowdBus) {
+      var comp = c.createDynamicsCompressor();
+      comp.threshold.value = -18;
+      comp.knee.value = 12;
+      comp.ratio.value = 4;
+      comp.attack.value = 0.005;
+      comp.release.value = 0.2;
+      comp.connect(c.destination);
+      snd.crowdBus = c.createGain();
+      snd.crowdBus.gain.value = CROWD_GAIN;
+      snd.crowdBus.connect(comp);
+    }
+    return snd.crowdBus;
   }
   // 「ha」の1音（t 秒後、高さ f、長さ dur、音量 vol）
   function ha(t, f, dur, vol) {
@@ -258,7 +276,7 @@
       bg.connect(bp);
       bp.connect(env);
     });
-    env.connect(snd.master);
+    env.connect(crowdOut());
     src.start(at);
     src.stop(at + dur + 0.02);
     breath.start(at, rnd(0, 0.5));
@@ -279,7 +297,7 @@
     hp.type = 'bandpass';
     hp.frequency.value = 1800;
     hp.Q.value = 0.8;
-    hp.connect(snd.master);
+    hp.connect(crowdOut());
     var grains = Math.floor(dur * per);
     for (var i = 0; i < grains; i++) {
       var at = c.currentTime + t0 + rnd(0, dur);

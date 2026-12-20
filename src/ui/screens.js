@@ -33,9 +33,11 @@
   };
 
   // 見出し：何年目・コンビ名・芸風（右に小さなボタンを足せる）
-  ui.playHead = function (v, sub, tools) {
+  // withDuo なら左に2人の小さな絵（D-026）
+  ui.playHead = function (v, sub, tools, withDuo) {
     var c = v.combo;
     return el('header', { class: 'play-head' }, [
+      withDuo && c && ui.art ? ui.art.duo(c, { cls: 'mini' }) : null,
       el('div', { class: 'who' }, [
         el('p', { class: 'year', 'data-nowrap': true }, [v.yearLabel || '結成']),
         el('p', { class: 'combo' }, [el('span', { class: 'cname', 'data-name': 'clip', text: c ? c.name : '' })]),
@@ -126,6 +128,7 @@
           el('p', { class: 'ver', 'data-nowrap': true, 'data-version': true, text: 'ver ' + cfg.version }),
           el('p', { class: 'story', 'data-nowrap': true, text: '結成10年物語' }),
         ]),
+        ui.art.stage(null, { silhouette: true, cls: 'title-stage', react: 'haha' }),
         el('div', { class: 'title-mid' }, [
           el('p', { class: 'label', 'data-nowrap': true, text: 'モード' }),
           el('div', { class: 'modes', role: 'group' }, modes),
@@ -162,6 +165,7 @@
 
     var members = el('div', { class: 'members scroll' }, c.members.map(function (m) {
       return el('div', { class: 'member', 'data-member': m.index }, [
+        ui.art.duo({ name: c.name, members: [m] }, { cls: 'member-art' }),
         el('p', { class: 'mh' }, [
           el('span', { class: 'mi', 'data-nowrap': true, text: (m.index + 1) + '人目' }),
           el('span', { class: 'role', 'data-nowrap': true, text: m.roleLabel }),
@@ -232,7 +236,7 @@
           ]),
           el('span', { class: 'badge panel-' + c.panel, 'data-nowrap': true, text: c.panelLabel }),
         ]),
-        el('p', { class: 'about', text: c.about }),
+        el('p', { class: 'about' }, [ui.art.face(c.key), c.about]),
         el('div', { class: 'jprefs' }, [pref('好きな芸風', c.likeStyle), pref('苦手', c.dislikeStyle), pref('好きな能力', c.likeAbility)]),
         ui.bondBar(c.bond, c.bondMax),
       ]);

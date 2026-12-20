@@ -55,7 +55,7 @@
     }
     if (y.panel) body.push(ui.panelBox(y.panel, false));
     var screen = el('div', { class: 'screen yearEnd' + (y.last ? ' last' : '') }, [
-      ui.playHead(v, '年末のまとめ', tools),
+      ui.playHead(v, '年末のまとめ', tools, true),
       reach,
       el('div', { class: 'ye-body scroll' }, body),
       y.notice ? el('p', { class: 'notice n-' + y.notice.key, 'data-notice': y.notice.key, text: y.notice.text }) : null,
@@ -79,7 +79,7 @@
     var summary = el('div', { class: 'ending-sum scroll', 'data-summary': true }, [el('p', { class: 'bh', 'data-nowrap': true, text: e.yearLabel + 'までの年表' })].concat(ui.historyRows(e.summary)));
     root.appendChild(
       el('div', { class: 'screen ending r-' + e.reason, 'data-reason': e.reason }, [
-        el('header', { class: 'plain-head' }, [el('p', { class: 'sub', 'data-nowrap': true, text: e.reasonLabel })]),
+        el('header', { class: 'plain-head ending-head' }, [v.combo ? ui.art.duo(v.combo, { cls: 'mini' }) : null, el('p', { class: 'sub', 'data-nowrap': true, text: e.reasonLabel })]),
         card,
         summary,
         el('div', { class: 'actions' }, ui.actionButtons(v.actions)),

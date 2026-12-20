@@ -1,1 +1,1 @@
-["testapi.js", "storage.js", "app.js", "fx.js", "screens.js", "screens-year.js", "screens-contest.js", "screens-end.js", "boot.js", "selftest.js", "selftest-screens.js", "selftest-contest.js"]
+["testapi.js", "storage.js", "app.js", "fx.js", "art.js", "screens.js", "screens-year.js", "screens-contest.js", "screens-end.js", "boot.js", "selftest.js", "selftest-screens.js", "selftest-contest.js", "selftest-art.js"]

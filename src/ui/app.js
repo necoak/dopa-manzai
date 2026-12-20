@@ -524,6 +524,7 @@
       return el('div', { class: 'pref' }, [el('span', { class: 'k', 'data-nowrap': true, text: label }), el('span', { class: p.known ? 'v' : 'v unknown', 'data-nowrap': true, text: p.label })]);
     };
     var head = el('div', { class: 'sheet-head' }, [
+      ui.art ? ui.art.face(c.key) : null,
       el('p', { class: 'kana', text: c.kana }),
       el('h2', { 'data-name': true, text: c.display }),
       el('p', { class: 'badge panel-' + c.panel, 'data-nowrap': true, text: c.panelLabel }),

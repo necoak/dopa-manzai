@@ -136,7 +136,7 @@
           return fieldRow(f, s.round === 'revival' && f.sfRank ? el('span', { class: 'fx', 'data-nowrap': true, text: '準決勝' + f.sfRank + '位' }) : f.nicknameLabel ? el('span', { class: 'fx', 'data-nowrap': true, text: f.nicknameLabel }) : null);
         })));
       } else {
-        parts.push(el('div', { class: 'stage-spot', 'aria-hidden': 'true' }, [el('span', { class: 'mic' })]));
+        parts.push(ui.art.stage(v.combo, { react: 'wait' }));
       }
     } else {
       // 披露のあと：出来のリール、点、ボーダーか順位、通過か
@@ -160,6 +160,7 @@
         el('p', { class: 'sdetail' }, detail),
         verdict,
       ]);
+      parts.push(ui.art.stage(v.combo, { react: anim ? 'wait' : ui.art.reactionOf(res.perform) }));
       parts.push(resultBox);
       var after = [];
       if (res.ranking) {
@@ -239,6 +240,7 @@
     var judges = l.judges.map(function (j) {
       var aff = affinity(j, myStyle);
       return el('li', { class: 'lj' + (aff ? ' a-' + aff : ''), 'data-judge': j.key, role: 'link', tabindex: '0' }, [
+        ui.art.face(j.key),
         el('span', { class: 'jn', 'data-name': 'clip', text: j.name }),
         el('span', { class: 'jl', 'data-nowrap': true, text: '好き ' + j.likeStyle.label }),
         el('span', { class: 'jb', 'data-nowrap': true, text: '縁 ' + j.bond }),
@@ -339,6 +341,7 @@
       else if (mine && c) sx = el('span', { class: 'sx', 'data-nowrap': true, text: '縁' + c.bond + (aff === 'like' ? '♥' : aff === 'dislike' ? '×' : '') });
       var hot = byJudge[j.key] !== undefined && byJudge[j.key] >= T.hot;
       return el('li', { class: 'sc' + (aff ? ' a-' + aff : '') + (hot ? ' hot' : ''), 'data-hot': hot ? true : null, 'data-judge': j.key, 'data-score-judge': j.key, role: 'link', tabindex: '0' }, [
+        ui.art.face(j.key),
         el('span', { class: 'sj', 'data-name': 'clip', text: judgeShort(j.key) }),
         el('span', { class: 'sv', 'data-nowrap': true, 'data-v': byJudge[j.key] !== undefined ? byJudge[j.key] : '', text: byJudge[j.key] !== undefined ? String(byJudge[j.key]) : '・' }),
         sx,
@@ -389,7 +392,10 @@
     var now = nowBox(f, restEntry, caption);
     var note = me.performed ? el('p', { class: 'mine-note', text: MINE_NOTE }) : null;
     var actions = el('div', { class: 'actions' }, ui.actionButtons(v.actions));
-    [head, stand, box, now, note, actions].forEach(function (n) { if (n) screen.appendChild(n); });
+    // 舞台（D-026）：自分の番なら2人が立つ。相手の組のときは2人を隠し、客席だけが反応する
+    var restMine = !!(restEntry && restEntry.me);
+    var stageArt = ui.art.stage(v.combo, { empty: !restMine, react: restEntry && restEntry.performed ? ui.art.reactionOf(restEntry.perform) : 'wait' });
+    [head, stand, stageArt, box, now, note, actions].forEach(function (n) { if (n) screen.appendChild(n); });
     skipOnTap(screen);
     root.appendChild(screen);
 
@@ -426,6 +432,8 @@
       // その組の番：名前を出し、点を伏せた枠にする
       ui.anim.add(k === 0 ? 0 : T.rest, function () {
         var nb = setNow(e, mine ? '自分の番' : '', true);
+        stageArt.classList.toggle('empty', !mine);
+        stageArt.setAttribute('data-react', 'wait');
         // 点を伏せる（1人ずつ止める）
         Array.prototype.forEach.call(nb.querySelectorAll('.sv'), function (s) { s.textContent = '・'; s.classList.add('wait'); });
         nb.querySelector('.nt').textContent = '';
@@ -502,6 +510,8 @@
       list.textContent = '';
       f.order.forEach(function (o) { list.appendChild(orderRow(o, true)); });
       stand = fillStandings(stand, f.standings);
+      stageArt.classList.toggle('empty', !restMine);
+      if (restEntry && restEntry.performed) stageArt.setAttribute('data-react', ui.art.reactionOf(restEntry.perform));
       var fresh = nowBox(f, restEntry, caption);
       curNow.parentNode.replaceChild(fresh, curNow);
       curNow = fresh;
@@ -588,7 +598,9 @@
         ])
       : el('p', { class: 'vneta', text: '2本目：' + vv.neta.label + '（' + vv.neta.note + '）' });
     var actions = el('div', { class: 'actions' }, ui.actionButtons(v.actions));
-    [ui.playHead(v, vv.title + '・7人が1票ずつ', [judgesTool()]), groups, el('p', { class: 'vh', text: '審査員7人の票' }), cells, result, actions].forEach(function (n) { screen.appendChild(n); });
+    var myGroup = vv.groups.filter(function (g) { return g.me; })[0] || null;
+    var stageArt = ui.art.stage(v.combo, { react: !anim && myGroup && myGroup.performed ? ui.art.reactionOf(myGroup.perform) : 'wait' });
+    [ui.playHead(v, vv.title + '・7人が1票ずつ', [judgesTool()]), stageArt, groups, el('p', { class: 'vh', text: '審査員7人の票' }), cells, result, actions].forEach(function (n) { screen.appendChild(n); });
     skipOnTap(screen);
     root.appendChild(screen);
     // 優勝の画面全面の演出（D-020 (10)）。本番の遊びでは票が開ききったあと、見本では止まった見た目で出す

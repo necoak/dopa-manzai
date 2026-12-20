@@ -59,6 +59,7 @@
         },
       }, [
         el('span', { class: 'jh' }, [
+          ui.art.face(j.key),
           el('span', { class: 'jn', 'data-name': 'clip', text: d && d.name ? d.name : j.name }),
           el('span', { class: 'jbv', 'data-nowrap': true, text: '縁 ' + j.bond }),
         ]),
@@ -109,7 +110,7 @@
       };
     };
 
-    var parts = [ui.playHead(v, '今年の方針を決める', tools)];
+    var parts = [ui.playHead(v, '今年の方針を決める', tools, true)];
 
     if (!drink) {
       parts.push(el('section', { class: 'stats' }, [ui.abilityGrid(v.abilities), ui.gaugeLine(v.gauges), ui.moneyChip(v)]));
@@ -208,9 +209,11 @@
   ui.timelineRow = function (r) {
     var q = r.qualifier;
     var cls = 'trow k-' + r.kind + (r.jackpot ? ' jackpot' : '') + (r.stop ? ' stop' : '') + (q ? (q.passed ? ' pass' : ' miss') : '');
+    var tlPolicy = app.view && app.view.timeline && app.view.timeline.policy ? app.view.timeline.policy.key : null;
     var main = [ui.parts(r.text, 'tt')];
     if (r.jackpot) main.unshift(el('span', { class: 'tag jp', 'data-nowrap': true, text: '大当たり' }));
     else if (r.kind === 'fork' || r.kind === 'incident' || r.kind === 'choice') main.unshift(el('span', { class: 'tag k-' + r.kind, 'data-nowrap': true, text: r.kindLabel }));
+    main.unshift(ui.art.icon(ui.art.rowIconName(r, r.policy || tlPolicy)));
     var sub = [];
     if (q) {
       sub.push(el('span', { class: 'q', 'data-qualifier': q.round }, [
