@@ -22,7 +22,7 @@
   const Dopa = (global.Dopa = global.Dopa || {});
 
   const engine = {};
-  const STATE_VERSION = 2;
+  const STATE_VERSION = 3; // 3：0.2.1（D-020。王者の年をやめ、所持金・優勝の回数・売れっ子の年を足した）
 
   function C() {
     return Dopa.config;
@@ -95,8 +95,14 @@
       policy: null, // 今年の方針 { key, judge }（年のはじめは null）
       cursor: null, // 年表の続きの位置 { month, step, kind }
       contest: null, // 今年の大会 { status, round, reach }。status：pending（エントリー前）／entered／out（敗退）／qualified（3回戦を通過）／barred（活動自粛で出られない）／none（王者の年）
-      champion: false, // 優勝したか（立てたら次の年から王者の年。T-414）
-      winYear: null, // 優勝した年（T-414）
+      champion: false, // 一度でも優勝したか（T-414。D-020 で王者の年はなくなった）
+      winYear: null, // 初めて優勝した年（T-414）
+      winYears: [], // 優勝した年の一覧（D-020 (1)）
+      wins: 0, // 優勝の回数（D-020 (1)）
+      streak: 0, // いまの連続の優勝の数（D-020 (1)）
+      bestStreak: 0, // 連続で優勝した数の最大（称号「◯連覇」。D-020 (1)）
+      busy: false, // 今年が売れっ子の年（優勝の次の年）か（D-020 (2)）
+      money: null, // 所持金（万円。結成で config.money.start。D-020 (5)）
       rest: 0, // 活動自粛の残りの月（年をまたぐ）
       forks: 0, // 今年の分かれ道の数
       incidents: [], // 今年の事件の重さ
@@ -148,10 +154,11 @@
   }
 
   // 方針の操作の形が違うときの理由（docs/api.md 5節）
-  function policyProblem(action) {
+  function policyProblem(state, action) {
     const config = C();
     const p = config.policies.find((x) => x.key === action.key);
     if (!p) return '知らない方針です';
+    if (Dopa.career.policyDisabled(state, p.key)) return config.text.busyDisabled;
     if (p.needsJudge && !R().isJudge(action.judge)) return '先輩と飲み歩くは、会に顔を出す審査員を1人選んでください';
     if (!p.needsJudge && action.judge !== undefined && action.judge !== null) return '審査員を選ぶのは「先輩と飲み歩く」だけです';
     return null;
@@ -226,7 +233,8 @@
   function commit(state, events) {
     state.phase = 'year';
     state.year = 1;
-    state.yearStart = { abilities: U().clone(state.abilities), chaos: state.chaos, popularity: state.popularity };
+    state.money = C().money.start;
+    state.yearStart = { abilities: U().clone(state.abilities), chaos: state.chaos, popularity: state.popularity, money: state.money };
     state.traitLog = R().comboTraits(state.combo).slice();
     Dopa.contest.createRivals(state); // ライバル40組（流れ 'rivals' 0。T-413）
     events.push({ type: 'formed', combo: comboView(state) });
@@ -258,7 +266,7 @@
     const list = engine.actions(input);
     if (!list.some((a) => a.type === action.type)) return reject(input, action, 'いまは出せない操作です');
     if (action.type === 'policy') {
-      const problem = policyProblem(action);
+      const problem = policyProblem(input, action);
       if (problem) return reject(input, action, problem);
     }
     if (!list.some((a) => sameAction(a, action))) return reject(input, action, action.type === 'choose' ? 'その選択肢はありません' : 'いまは出せない操作です');
@@ -401,7 +409,11 @@
     if (state.phase !== 'year') return null;
     return Object.assign(
       {
-        policies: C().policies.map((p) => ({ key: p.key, label: p.label, growsText: p.growsText, gaugeText: p.gaugeText, costText: p.costText, needsJudge: !!p.needsJudge })),
+        // disabled・disabledReason：売れっ子の年に選べない方針（D-020 (2)）
+        policies: C().policies.map((p) => {
+          const off = Dopa.career.policyDisabled(state, p.key);
+          return { key: p.key, label: p.label, growsText: p.growsText, gaugeText: p.gaugeText, costText: p.costText, needsJudge: !!p.needsJudge, disabled: off, disabledReason: off ? C().text.busyDisabled : null };
+        }),
       },
       Dopa.career.yearPlanExtra(state),
     );
@@ -421,6 +433,9 @@
       yearLabel: yearLabel(state.year),
       years: config.years,
       month: Dopa.career.month(state), // 年表の途中の月（timeline・fork・incident のときだけ）
+      // 所持金（万円。D-020 (5)）。結成の前は null
+      money: state.money === null || state.money === undefined ? null : state.money,
+      moneyText: state.money === null || state.money === undefined ? null : Dopa.career.moneyText(state.money),
       combo: comboView(state),
       abilities: abilitiesView(state),
       gauges: gaugesView(state),

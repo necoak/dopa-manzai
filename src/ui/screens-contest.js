@@ -11,14 +11,17 @@
   var app = ui.app;
 
   // 演出のテンポ（ミリ秒。見せ方の値で、ゲームの数値ではない）
+  // 0.2.1（D-020 (7)）：相手の組は1組約0.8秒（60＋60×7＋120＋200）、自分の点は1人約0.25秒、票は1票約0.3秒
   var T = {
-    reel: 800, // 出来のリールが止まるまで
-    judgeMine: 380, // 自分の組：審査員1人の点が止まる間
-    judgeOther: 150, // 相手の組：審査員1人の点が止まる間（7人で約1秒）
-    total: 300, // 合計を出すまで
-    rest: 450, // 組と組のあいだ（1組で約2秒）
-    vote: 520, // 最終決戦の1票が開く間
-    step: 350, // 結果の行を出すまで
+    reel: 700, // 出来のリールが止まるまで
+    judgeMine: 250, // 自分の組：審査員1人の点が止まる間
+    judgeOther: 60, // 相手の組：出来と審査員1人の点が出る間
+    total: 300, // 自分の組：合計を出すまで
+    totalOther: 120, // 相手の組：合計を出すまで
+    rest: 200, // 組と組のあいだ
+    vote: 300, // 最終決戦の1票が開く間
+    step: 250, // 結果の行を出すまで
+    hot: 90, // 決勝で審査員の枠を光らせる点（見せ方の目安。この点以上の枠が光る）
   };
 
   function judgesTool() {
@@ -51,6 +54,7 @@
     ui.anim.add(T.reel, function () {
       ui.anim.stop(node, perform.label);
       ui.buzz(perform.delta > 0 ? 20 : 8);
+      ui.reactPerform(perform, null);
     });
   }
 
@@ -180,6 +184,7 @@
         ui.anim.add(T.step, function () {
           verdict.classList.remove('hide');
           ui.buzz(res.passed ? [30, 40, 30] : 10);
+          ui.sound.play(res.passed ? 'pass' : 'out');
         });
         after.forEach(function (n) { ui.anim.add(T.step, function () { n.classList.remove('hide'); }); });
         ui.anim.after(function () {
@@ -332,7 +337,8 @@
       var sx = null;
       if (a) sx = el('span', { class: 'sx', 'data-nowrap': true, 'data-aff-bond': bondItem ? bondItem.label : '', text: bondItem ? bondItem.label : '縁±0' });
       else if (mine && c) sx = el('span', { class: 'sx', 'data-nowrap': true, text: '縁' + c.bond + (aff === 'like' ? '♥' : aff === 'dislike' ? '×' : '') });
-      return el('li', { class: 'sc' + (aff ? ' a-' + aff : ''), 'data-judge': j.key, 'data-score-judge': j.key, role: 'link', tabindex: '0' }, [
+      var hot = byJudge[j.key] !== undefined && byJudge[j.key] >= T.hot;
+      return el('li', { class: 'sc' + (aff ? ' a-' + aff : '') + (hot ? ' hot' : ''), 'data-hot': hot ? true : null, 'data-judge': j.key, 'data-score-judge': j.key, role: 'link', tabindex: '0' }, [
         el('span', { class: 'sj', 'data-name': 'clip', text: judgeShort(j.key) }),
         el('span', { class: 'sv', 'data-nowrap': true, 'data-v': byJudge[j.key] !== undefined ? byJudge[j.key] : '', text: byJudge[j.key] !== undefined ? String(byJudge[j.key]) : '・' }),
         sx,
@@ -441,25 +447,40 @@
         ui.anim.add(T.reel, function () {
           ui.anim.stop(nodeRef.reel, e.perform.label);
           ui.buzz(e.perform.delta > 0 ? 20 : 8);
+          ui.reactPerform(e.perform, screen);
         });
       } else {
-        ui.anim.add(T.judgeOther, function () { if (nodeRef.reel) nodeRef.reel.textContent = e.perform ? e.perform.label : ''; });
+        ui.anim.add(T.judgeOther, function (skipped) {
+          if (nodeRef.reel) nodeRef.reel.textContent = e.perform ? e.perform.label : '';
+          // 相手の組の客席の反応（小さめ・短め。押して飛ばしたときは鳴らさない。D-022）
+          if (!skipped && e.perform) ui.crowd.react(e.perform.key, { small: true });
+        });
       }
       // 7人の点が1人ずつ止まる
       (e.scores || []).forEach(function (sc, i) {
         ui.anim.add(mine ? T.judgeMine : T.judgeOther, function () {
           var cell = nodeRef.box && nodeRef.box.querySelectorAll('.sv')[i];
+          var hot = sc.score >= T.hot;
           if (cell) {
             cell.textContent = String(sc.score);
             cell.classList.remove('wait');
             if (app.live) cell.classList.add('stopped');
+            if (hot && cell.parentNode) {
+              cell.parentNode.classList.add('hot');
+              cell.parentNode.setAttribute('data-hot', '');
+            }
           }
-          if (mine) ui.buzz(6);
+          if (mine) {
+            ui.buzz(6);
+            ui.sound.play(hot ? 'hot' : 'score', { i: i });
+          }
         });
       });
       // 合計、出番の行、暫定の上位3組
-      ui.anim.add(T.total, function () {
+      var wasTop = function (list) { return !!(list && list[0] && list[0].me); };
+      ui.anim.add(mine ? T.total : T.totalOther, function () {
         if (nodeRef.box) nodeRef.box.querySelector('.nt').textContent = e.total + '点';
+        var before = stand ? Array.prototype.some.call(stand.querySelectorAll('.st.me'), function (n) { return n.getAttribute('data-standing') === '1'; }) : false;
         var old = rowNodes[e.slot];
         var fresh = orderRow(e, true);
         fresh.classList.add('cur');
@@ -469,6 +490,11 @@
         stand = fillStandings(stand, ev.standings || []);
         if (app.live) stand.classList.add('swap');
         if (mine) ui.buzz(e.inTop ? [30, 40, 30] : 12);
+        // 暫定1位に上がったとき（自分の組）
+        if (mine && wasTop(ev.standings) && !before) {
+          ui.sound.play('rank');
+          ui.fx.burst('暫定1位！', 'rank', screen);
+        }
       });
     });
     ui.anim.after(function () {
@@ -528,6 +554,20 @@
     });
   }
 
+  // 「笑い納め杯 ◯年目」（大会名は config、年はエンジンの yearLabel）
+  ui.cupText = function (v) {
+    var name = (Dopa.config && Dopa.config.tournament) || '';
+    return name + (v.yearLabel ? ' ' + v.yearLabel : '');
+  };
+  // 何回目の優勝か（エンジンが数える。D-020 (1)。キーがなければ出さない）
+  ui.winCountText = function (v) {
+    var m = (v.vote && v.vote.me) || {};
+    var t = m.winsText || m.winCountText || m.winsLabel || (v.vote && v.vote.winsText) || null;
+    if (t) return t;
+    var n = typeof m.winCount === 'number' ? m.winCount : typeof m.wins === 'number' ? m.wins : null;
+    return n ? n + '回目の優勝' : null;
+  };
+
   R.vote = function (root) {
     var v = app.view;
     var vv = v.vote;
@@ -551,7 +591,23 @@
     [ui.playHead(v, vv.title + '・7人が1票ずつ', [judgesTool()]), groups, el('p', { class: 'vh', text: '審査員7人の票' }), cells, result, actions].forEach(function (n) { screen.appendChild(n); });
     skipOnTap(screen);
     root.appendChild(screen);
-    if (!anim) return;
+    // 優勝の画面全面の演出（D-020 (10)）。本番の遊びでは票が開ききったあと、見本では止まった見た目で出す
+    var won = !!(vv.me && vv.me.place === 'won');
+    var showWin = function (fanfare) {
+      if (!screen.isConnected || root.querySelector('[data-win-overlay]')) return;
+      var next = v.actions.filter(function (a) { return a.primary; })[0] || null;
+      root.appendChild(ui.winOverlay({
+        cupText: ui.cupText(v),
+        name: v.combo ? v.combo.name : '',
+        countText: ui.winCountText(v),
+        nextLabel: next ? next.label : '次へ',
+      }, function () { if (next) ui.act(next); }));
+      if (fanfare) ui.sound.play('fanfare');
+    };
+    if (!anim) {
+      if (won) showWin(false);
+      return;
+    }
 
     // ---- 演出：自分の出来のリール → 7票が1票ずつ開く → 優勝 ----
     var redraw = function (opened) {
@@ -572,22 +628,25 @@
       ui.anim.add(T.reel, function () {
         var n = groups.querySelector('.vg.me .vp');
         if (n) ui.anim.stop(n, fresh.perform.label);
+        ui.reactPerform(fresh.perform, screen);
       });
     }
     vv.votes.forEach(function (x, i) {
       ui.anim.add(T.vote, function () {
         redraw(i + 1);
         ui.buzz(x.me ? 15 : 5);
+        ui.sound.play('vote', { me: x.me });
       });
     });
     ui.anim.add(T.step, function () {
       result.classList.remove('hide');
-      if (vv.me && vv.me.place === 'won') ui.buzz([40, 60, 40, 60, 120]);
+      if (won) ui.buzz([40, 60, 40, 60, 120]);
     });
     ui.anim.after(function () {
       redraw(7);
       result.classList.remove('hide');
       actions.classList.remove('hide');
+      if (won) showWin(true);
     });
   };
 })();

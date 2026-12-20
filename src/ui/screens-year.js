@@ -37,6 +37,47 @@
   // ---------------------------------------------------------------------
   // year（今年の方針5つの札、能力6とゲージ、去年の結果、見込み、先輩と飲み歩くの審査員）
   // ---------------------------------------------------------------------
+  // 飲み歩くの札（12人）
+  var KIND_MARK = { wild: '型破り', proper: '品格', normal: 'ふつう' };
+  ui.drinkCards = function (v, plan, policy, sel) {
+    var byKey = {};
+    (plan.drinkJudges || []).forEach(function (d) { byKey[d.key] = d; });
+    return v.judges.map(function (j) {
+      var has = v.actions.some(function (a) { return a.type === 'policy' && a.key === policy.key && a.judge === j.key; });
+      if (!has) return null;
+      var d = byKey[j.key] || null;
+      var on = sel.judge === j.key;
+      var kind = d && d.kind ? d.kind : null;
+      return el('button', {
+        type: 'button',
+        class: 'jp' + (on ? ' on' : '') + (kind ? ' kind-' + kind : ''),
+        'data-pick': j.key,
+        'aria-pressed': on ? 'true' : 'false',
+        onclick: function () {
+          app.sel = { policy: policy.key, judge: j.key };
+          ui.show('year');
+        },
+      }, [
+        el('span', { class: 'jh' }, [
+          el('span', { class: 'jn', 'data-name': 'clip', text: d && d.name ? d.name : j.name }),
+          el('span', { class: 'jbv', 'data-nowrap': true, text: '縁 ' + j.bond }),
+        ]),
+        el('span', { class: 'jh' }, [
+          kind ? el('span', { class: 'kd k-' + kind, 'data-kind': kind, 'data-nowrap': true, text: d.kindLabel || KIND_MARK[kind] }) : null,
+          el('span', { class: 'jt', 'data-name': 'clip', 'data-drink-title': true, text: d && d.title ? d.title : j.title }),
+        ]),
+        d && d.desc ? el('span', { class: 'jd', 'data-drink-desc': true, text: d.desc }) : null,
+        d && ((d.effects && d.effects.length) || d.costText)
+          ? el('span', { class: 'je' }, (d.effects || []).map(function (e) {
+              return el('span', { class: 'ef' + (/↓|−|-|下が/.test(e.text) ? ' down' : /変わらない|±/.test(e.text) ? ' flat' : ''), 'data-drink-effect': true, 'data-nowrap': true, text: e.label + ' ' + e.text });
+            }).concat([d.costText ? el('span', { class: 'cost', 'data-drink-cost': true, 'data-nowrap': true, text: d.costText }) : null]))
+          : null,
+        el('span', { class: 'jb', 'aria-hidden': 'true' }, [el('span', { class: 'fill', style: 'width:' + Math.max(0, Math.min(100, j.bond)) + '%' })]),
+        plan.recommend === policy.key && plan.recommendJudge === j.key ? el('span', { class: 'recmark', 'data-recommend': j.key, 'data-nowrap': true, text: plan.recommendLabel }) : null,
+      ]);
+    });
+  };
+
   R.year = function (root) {
     var v = app.view;
     var plan = v.yearPlan;
@@ -54,12 +95,15 @@
     }
 
     var tools = [
+      ui.soundButton(),
       el('button', { type: 'button', class: 'tool', 'data-open': 'history', onclick: function () { ui.openHistory(); } }, ['年表']),
       el('button', { type: 'button', class: 'tool', 'data-open': 'judges', onclick: function () { ui.openJudges(); } }, ['審査員']),
     ];
 
     var pick = function (key) {
       return function () {
+        var p = plan.policies.filter(function (x) { return x.key === key; })[0];
+        if (p && p.disabled) return;
         app.sel = { policy: key, judge: null };
         ui.show('year');
       };
@@ -68,7 +112,8 @@
     var parts = [ui.playHead(v, '今年の方針を決める', tools)];
 
     if (!drink) {
-      parts.push(el('section', { class: 'stats' }, [ui.abilityGrid(v.abilities), ui.gaugeLine(v.gauges)]));
+      parts.push(el('section', { class: 'stats' }, [ui.abilityGrid(v.abilities), ui.gaugeLine(v.gauges), ui.moneyChip(v)]));
+      if (plan.busy && plan.busy.text) parts.push(el('p', { class: 'busy', 'data-busy': true, text: plan.busy.text }));
       if (plan.warning) parts.push(el('p', { class: 'warn level-' + plan.warning.level, 'data-warning': plan.warning.level, text: plan.warning.text }));
       var info = [];
       if (plan.lastYear) info.push(el('p', { class: 'last', 'data-last-year': true }, [el('span', { class: 'k', 'data-nowrap': true, text: '去年 ' }), plan.lastYear.policyLabel + ' → ' + plan.lastYear.reachLabel]));
@@ -79,6 +124,13 @@
         var on = sel.policy === p.key;
         // おすすめの印（D-016 (1)。エンジンの yearPlan.recommend。従うかは自由なので、主ボタンの扱いは変えない）
         var rec = plan.recommend === p.key ? el('span', { class: 'recmark', 'data-recommend': p.key, 'data-nowrap': true, text: plan.recommendLabel }) : null;
+        if (p.disabled) {
+          // 売れっ子の年に選べない方針（D-020 (2)）：押せない形にし、理由（エンジンの文）を出す
+          return el('button', { type: 'button', class: 'pol off', 'data-policy': p.key, 'data-disabled': true, disabled: true, 'aria-disabled': 'true' }, [
+            el('span', { class: 'pl', text: p.label }),
+            p.disabledReason ? el('span', { class: 'why', 'data-disabled-reason': true, text: p.disabledReason }) : null,
+          ]);
+        }
         return el('button', { type: 'button', class: on ? 'pol on' : 'pol', 'data-policy': p.key, 'aria-pressed': on ? 'true' : 'false', onclick: pick(p.key) }, [p.label, rec]);
       })));
     } else {
@@ -95,35 +147,18 @@
           el('dt', { 'data-nowrap': true, text: 'ゲージ' }), el('dd', { text: policy.gaugeText }),
           el('dt', { 'data-nowrap': true, text: '損' }), el('dd', { text: policy.costText }),
         ])
-      : el('p', { class: 'pol-detail empty', text: '方針の札を押すと、よく伸びるもの・ゲージ・損が出る' }));
+      : plan.busy
+        ? null // 売れっ子の年は帯の説明があるので、札の案内を省く（高さ568でも1画面に収める）
+        : el('p', { class: 'pol-detail empty', text: '方針の札を押すと、よく伸びるもの・ゲージ・損が出る' }));
 
     if (drink) {
-      // 先輩と飲み歩く：審査員12人から1人（名前・肩書き・縁）。選んだ人の名前を押すと補足
-      var judges = v.judges;
-      parts.push(el('div', { class: 'jpick', role: 'group' }, judges.map(function (j) {
-        var on = sel.judge === j.key;
-        var has = v.actions.some(function (a) { return a.type === 'policy' && a.key === policy.key && a.judge === j.key; });
-        if (!has) return null;
-        return el('button', {
-          type: 'button',
-          class: on ? 'jp on' : 'jp',
-          'data-pick': j.key,
-          'aria-pressed': on ? 'true' : 'false',
-          onclick: function () {
-            app.sel = { policy: policy.key, judge: j.key };
-            ui.show('year');
-          },
-        }, [
-          el('span', { class: 'jn', 'data-name': 'clip', text: j.name }),
-          el('span', { class: 'jt', 'data-name': 'clip', text: j.title }),
-          el('span', { class: 'jb', 'aria-hidden': 'true' }, [el('span', { class: 'fill', style: 'width:' + Math.max(0, Math.min(100, j.bond)) + '%' })]),
-          plan.recommend === policy.key && plan.recommendJudge === j.key ? el('span', { class: 'recmark', 'data-recommend': j.key, 'data-nowrap': true, text: plan.recommendLabel }) : null,
-        ]);
-      })));
-      var chosen = judges.filter(function (j) { return j.key === sel.judge; })[0];
+      // 先輩と飲み歩く（D-020 (11)）：審査員12人の札。名前・肩書き・どんな人か・破天荒の向きの印・飲むと伸びるもの・費用・縁。
+      // エンジンの yearPlan.drinkJudges があればそれを描き、なければ view.judges の名前・肩書き・縁だけで描く。選んだ人の名前を押すと補足
+      parts.push(el('div', { class: 'jpick scroll', role: 'group', 'data-drink-list': true }, ui.drinkCards(v, plan, policy, sel)));
+      var chosen = v.judges.filter(function (j) { return j.key === sel.judge; })[0];
       parts.push(chosen
         ? el('p', { class: 'jchosen', 'data-chosen': chosen.key }, [ui.judgeName(chosen.key, chosen.display), el('span', { class: 'b', 'data-nowrap': true, text: '縁 ' + chosen.bond })])
-        : el('p', { class: 'jchosen empty', text: '会に顔を出す審査員を1人選ぶ' }));
+        : el('p', { class: 'jchosen empty', text: '会に顔を出す審査員を1人選ぶ（名前を押すと、くわしく見られる）' }));
     }
 
     var decide = el('button', {
@@ -152,6 +187,24 @@
     }));
   }
 
+  // 所持金の増減（年表の行の money。D-020 (6)。キーがなければ出さない）
+  ui.moneyDelta = function (n, label) {
+    if (typeof n !== 'number' || !n) return null;
+    return el('span', { class: n > 0 ? 'mc up' : 'mc down', 'data-money-delta': n, 'data-nowrap': true, text: label || (n > 0 ? '+' : '\u2212') + Math.abs(n) + '万円' });
+  };
+  // 所持金（view.money・moneyText。キーがなければ出さない）
+  // extra：年末の増減など（エンジンの文 { label, text } の配列）
+  ui.moneyChip = function (v, extra) {
+    if (!v || (v.moneyText === undefined || v.moneyText === null) && typeof v.money !== 'number') return null;
+    var text = v.moneyText !== undefined && v.moneyText !== null ? v.moneyText : v.money + '万円';
+    return el('p', { class: 'money' + (typeof v.money === 'number' && v.money < 0 ? ' minus' : ''), 'data-money': typeof v.money === 'number' ? v.money : '' }, [
+      el('span', { class: 'k', 'data-nowrap': true, text: '所持金' }),
+      el('span', { class: 'v', 'data-nowrap': true, text: text }),
+    ].concat((extra || []).filter(function (x) { return x && x.text; }).map(function (x) {
+      return el('span', { class: 'x', 'data-nowrap': true, text: (x.label ? x.label + ' ' : '') + x.text });
+    })));
+  };
+
   ui.timelineRow = function (r) {
     var q = r.qualifier;
     var cls = 'trow k-' + r.kind + (r.jackpot ? ' jackpot' : '') + (r.stop ? ' stop' : '') + (q ? (q.passed ? ' pass' : ' miss') : '');
@@ -170,6 +223,8 @@
     }
     var dl = deltaChips(r.deltas);
     if (dl) sub.push(dl);
+    var mc = ui.moneyDelta(r.money, r.moneyText);
+    if (mc) sub.push(mc);
     var notes = [];
     (r.traits || []).forEach(function (t) { notes.push(el('p', { class: 'note trait-' + t.change + ' color-' + t.color, text: t.text })); });
     (r.reveals || []).forEach(function (t) { notes.push(el('p', { class: 'note reveal' }, [ui.judgeName(t.judge, t.judgeDisplay), t.text.indexOf(t.judgeDisplay) === 0 ? t.text.slice(t.judgeDisplay.length) : '：' + t.text])); });
@@ -221,7 +276,9 @@
       el('p', { class: 'jn', text: r.name }),
     ]);
     screenNode.appendChild(card);
-    ui.buzz([30, 40, 30]);
+    ui.sound.play('big');
+    ui.crowd.play('laugh');
+    ui.fx.burst('大当たり！', 'big', screenNode);
     setTimeout(function () {
       if (card.parentNode) card.parentNode.removeChild(card);
     }, ui.TEMPO.jackpot * (ui.reducedMotion() ? ui.TEMPO.reducedScale : 1));

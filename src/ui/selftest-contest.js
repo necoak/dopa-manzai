@@ -558,4 +558,79 @@
       }
     }, { screen: 'title' });
   });
+
+  // ---------------------------------------------------------------------
+  // 0.2.1（D-020 (10)）：優勝の画面全面の演出
+  // ---------------------------------------------------------------------
+  ui.registerSelfTest('vote：優勝したら画面全面の「優勝！」（コンビ名・笑い納め杯 ◯年目）が出て、押すと次へ進む。優勝でなければ出ない', function (ctx) {
+    var vv = app.view.vote;
+    var won = !!(vv.me && vv.me.place === 'won');
+    var o = root().querySelector('[data-win-overlay]');
+    if (!won) return o ? '優勝していないのに出ている' : { ok: true, detail: '優勝でない（出ない）' };
+    if (!o) return '優勝の全面の演出がない';
+    var t = text(o);
+    var miss = missing(t, ['優勝！', app.view.combo.name, Dopa.config.tournament, app.view.yearLabel, ui.winCountText(app.view)]);
+    if (miss.length) return '足りない：' + miss.join('・');
+    var r = o.getBoundingClientRect();
+    if (r.width < window.innerWidth - 1 || r.height < window.innerHeight - 1) return '画面全面でない';
+    if (!o.querySelector('.confetti')) return '紙吹雪がない';
+    try {
+      o.querySelector('[data-win-next]').click();
+      if (!app.view || app.view.phase === 'vote') return '押しても次へ進まない';
+    } finally {
+      restore(ctx);
+    }
+    return { ok: true, detail: t.replace(/\s+/g, ' ').slice(0, 40) };
+  }, { screen: 'vote' });
+
+  ui.registerSelfTest('final：90点以上の審査員の枠が光る（D-020 (8)）', function (ctx) {
+    var cells = qa(ctx, '[data-score-judge]');
+    var bad = [];
+    var hot = 0;
+    cells.forEach(function (c) {
+      var v = parseInt(c.querySelector('.sv').getAttribute('data-v'), 10);
+      var on = c.classList.contains('hot');
+      if (on) hot++;
+      if (isFinite(v) && (v >= 90) !== on) bad.push(c.getAttribute('data-score-judge') + ':' + v);
+    });
+    return bad.length ? '光り方が点と合わない：' + bad.join('・') : { ok: true, detail: '光る枠 ' + hot + '個' };
+  }, { screen: 'final' });
+
+  // ---------------------------------------------------------------------
+  // 0.2.1（D-022）：客席の反応の音。出来の段ごとに鳴らす関数が、決めた反応の名前で呼ばれる（音そのものは確かめない）
+  // ---------------------------------------------------------------------
+  ui.registerSelfTest('stage：出来の段ごとに客席の反応の音を鳴らす関数が呼ばれる（すべった＝シーン・いまひとつ＝クスクス・まずまず／ウケた＝ははは・大ウケ＝大きな笑い・爆笑＝大爆笑と拍手）。音を切ると鳴らさない', function () {
+    var want = { flop: 'silence', meh: 'giggle', ok: 'haha', good: 'haha', great: 'laugh', roar: 'uproar' };
+    var tiers = Dopa.config.performReel.tiers;
+    var orig = ui.crowd.play;
+    var calls = [];
+    var miss = [];
+    try {
+      ui.crowd.play = function (name, opt) { calls.push({ name: name, small: !!(opt && opt.small) }); return false; };
+      tiers.forEach(function (t) {
+        calls = [];
+        ui.reactPerform(t, null);
+        if (!want[t.key]) miss.push(t.key + ':表にない段');
+        else if (calls.length !== 1 || calls[0].name !== want[t.key] || calls[0].small) miss.push(t.key + '→' + (calls[0] ? calls[0].name : 'なし'));
+        calls = [];
+        ui.crowd.react(t.key, { small: true });
+        if (calls.length !== 1 || !calls[0].small) miss.push(t.key + ':相手の組（小さめ）');
+      });
+    } finally {
+      ui.crowd.play = orig;
+    }
+    // 音を切ると鳴らさない（本番の遊びの形にして確かめる）
+    var live = app.live;
+    var muted = ui.sound.muted();
+    try {
+      app.live = true;
+      ui.sound.setMuted(true);
+      if (ui.crowd.play('haha') !== false) miss.push('音を切っても鳴らす');
+      if (!ui.crowd.last || ui.crowd.last.name !== 'haha') miss.push('呼ばれた記録がない');
+    } finally {
+      app.live = live;
+      ui.sound.setMuted(muted);
+    }
+    return miss.length ? miss.join('・') : { ok: true, detail: tiers.length + '段' };
+  }, { screen: 'stage' });
 })();

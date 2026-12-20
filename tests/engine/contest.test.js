@@ -44,7 +44,9 @@ function playTen(seed) {
   let s = startYear(Dopa, { seed });
   const years = [];
   for (let y = 1; y <= 10; y += 1) {
-    const r = toYearEnd(s, { key: ['theater', 'writing', 'tv', 'underground'][(seed + y) % 4] });
+    let key = ['theater', 'writing', 'tv', 'underground'][(seed + y) % 4];
+    if (s.busy && config.busy.disabled.includes(key)) key = 'tv'; // 売れっ子の年は選べない（D-020 (2)）
+    const r = toYearEnd(s, { key });
     s = r.state;
     years.push({ state: s, events: r.events });
     if (s.phase !== 'yearEnd' || y === 10) break;
@@ -447,7 +449,8 @@ test('年末の view：自分の到達・ラウンドの結果（1〜3回戦と�
     const r = toYearEnd(strong(seed, 60 + (seed % 5) * 5), { key: 'theater' });
     if (r.state.phase !== 'yearEnd') continue;
     const ye = plain(E.view(r.state)).yearEnd;
-    assert.deepEqual(Object.keys(ye).sort(), ['bonds', 'final', 'last', 'news', 'notice', 'panel', 'panelLabel', 'reach', 'reachLabel', 'rounds', 'year', 'yearLabel']);
+    assert.deepEqual(Object.keys(ye).sort(), ['bonds', 'final', 'last', 'money', 'news', 'notice', 'panel', 'panelLabel', 'reach', 'reachLabel', 'rounds', 'year', 'yearLabel']); // money は D-020 (5)
+    assert.equal(ye.money.total, r.state.money, '年末の所持金');
     assert.equal(ye.reachLabel, labels[ye.reach]);
     const rounds = ye.rounds.map((x) => x.round).filter((x) => x !== 'revival');
     assert.deepEqual(rounds, ['r1', 'r2', 'r3', 'qf', 'sf', 'final', 'vote'].slice(0, rounds.length), '順に並ぶ');

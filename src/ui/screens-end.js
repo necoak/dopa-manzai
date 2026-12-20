@@ -16,12 +16,14 @@
     var v = app.view;
     var y = v.yearEnd;
     var tools = [
+      ui.soundButton(),
       el('button', { type: 'button', class: 'tool', 'data-open': 'history', onclick: function () { ui.openHistory(); } }, ['年表']),
       el('button', { type: 'button', class: 'tool', 'data-open': 'judges', onclick: function () { ui.openJudges(); } }, ['審査員']),
     ];
     var reach = el('section', { class: 'reach r-' + y.reach, 'data-reach': y.reach }, [
       el('p', { class: 'rk', 'data-nowrap': true, text: y.yearLabel + 'の到達' }),
       el('p', { class: 'rl', text: y.reachLabel }),
+      ui.moneyChip(v, y.money ? [{ label: '今年', text: y.money.deltaText }, { label: y.money.prizeLabel, text: y.money.prizeText }] : null),
       y.final ? el('p', { class: 'rf', 'data-final': y.final.place, text: '決勝 ' + y.final.total + '点・' + y.final.rankLabel + (y.final.votes !== null && y.final.votes !== undefined ? '・最終決戦 ' + y.final.votes + '票' : '') }) : null,
     ]);
     var body = [];
@@ -161,6 +163,7 @@
           el('span', { 'data-nowrap': true, text: r.reasonLabel }),
           el('span', { 'data-nowrap': true, text: r.yearLabel + 'まで' }),
         ]),
+        ui.moneyChip(r && (typeof r.money === 'number' || r.moneyText) ? r : v),
       ]),
       el('section', { class: 'title-card', 'data-title': r.title.key }, [
         el('p', { class: 'tk', 'data-nowrap': true, text: r.title.heading }),

@@ -350,7 +350,14 @@
   ui.registerSelfTest('year：主ボタン（この方針でいく）がいちばん下', function (ctx) {
     var d = q(ctx, '[data-decide]');
     var bottom = 0;
-    qa(ctx, 'button').forEach(function (b) { if (!b.closest('[data-overlay]')) bottom = Math.max(bottom, b.getBoundingClientRect().bottom); });
+    // 中だけが動く箱（.scroll。飲み歩くの札12人）の中のボタンは、箱の下端までを見える位置として数える
+    qa(ctx, 'button').forEach(function (b) {
+      if (b.closest('[data-overlay]')) return;
+      var y = b.getBoundingClientRect().bottom;
+      var box = b.closest('.scroll');
+      if (box) y = Math.min(y, box.getBoundingClientRect().bottom);
+      bottom = Math.max(bottom, y);
+    });
     return (d && d.hasAttribute('data-primary') && Math.abs(d.getBoundingClientRect().bottom - bottom) < 1) || 'いちばん下が決めるボタンでない';
   }, { screen: 'year' });
 
@@ -565,4 +572,75 @@
       restore(ctx);
     }
   }, { screen: 'incident' });
+
+  // ---------------------------------------------------------------------
+  // 0.2.1（D-020）：音を切るボタン・飲み歩くの札・売れっ子の年の選べない方針
+  // ---------------------------------------------------------------------
+  ['title', 'year', 'yearEnd'].forEach(function (scr) {
+    ui.registerSelfTest(scr + '：音を切るボタンがあり、押すと入り切りが変わる（D-020 (9)）', function (ctx) {
+      var b = q(ctx, '[data-sound-toggle]');
+      if (!b) return '音を切るボタンがない';
+      var before = ui.sound.muted();
+      var t0 = text(b);
+      try {
+        b.click();
+        if (ui.sound.muted() === before || text(b) === t0) return '押しても入り切りが変わらない';
+        b.click();
+        if (ui.sound.muted() !== before) return '2回押しても元に戻らない';
+      } finally {
+        ui.sound.setMuted(before);
+      }
+      return { ok: true, detail: '「' + t0 + '」' };
+    }, { screen: scr });
+  });
+
+  ui.registerSelfTest('year：飲み歩くの札に名前・肩書き・どんな人・破天荒の向き・伸びるもの・費用・縁がある（D-020 (11)）', function (ctx) {
+    if (ctx.params.preset !== 'drink') return { ok: true, detail: '飲み歩くの見本だけで見る' };
+    var plan = app.view.yearPlan;
+    var cards = qa(ctx, '[data-pick]');
+    if (cards.length !== 12) return '札が12枚でない：' + cards.length;
+    if (!plan.drinkJudges) return 'view.yearPlan.drinkJudges がない（エンジンの D-020 (6)）';
+    var miss = [];
+    plan.drinkJudges.forEach(function (d) {
+      var c = q(ctx, '[data-pick="' + d.key + '"]');
+      if (!c) return miss.push(d.key + 'の札がない');
+      var t = text(c);
+      [d.name, d.title, d.desc, d.kindLabel, d.costText].forEach(function (x) { if (x && t.indexOf(x) < 0) miss.push(d.key + ':' + x); });
+      if (!c.querySelector('[data-drink-title]')) miss.push(d.key + ':肩書きの枠');
+      if (!c.querySelector('[data-kind="' + d.kind + '"]')) miss.push(d.key + ':向きの印');
+      var effs = c.querySelectorAll('[data-drink-effect]');
+      if (!effs.length || effs.length !== d.effects.length) miss.push(d.key + ':伸びるもの');
+      d.effects.forEach(function (e) { if (t.indexOf(e.label) < 0 || t.indexOf(e.text) < 0) miss.push(d.key + ':' + e.label); });
+      if (t.indexOf('縁') < 0) miss.push(d.key + ':縁');
+    });
+    return miss.length ? miss.slice(0, 6).join('・') : { ok: true, detail: '12枚' };
+  }, { screen: 'year' });
+
+  ui.registerSelfTest('year【動き】：選べない方針（disabled）の札は押せず、理由が出る。売れっ子の年の帯（busy）が出る（D-020 (2)）', function (ctx) {
+    if (ctx.params.preset) return { ok: true, detail: 'ふつうの見本だけで見る' };
+    var saved = app.view;
+    try {
+      // view の写しで、1つ目の方針を選べない形にし、売れっ子の年の帯を足して描き直す（エンジンの文の形のまま）
+      var v = JSON.parse(JSON.stringify(saved));
+      var p0 = v.yearPlan.policies[0];
+      p0.disabled = true;
+      p0.disabledReason = p0.disabledReason || '自己テストの理由';
+      v.yearPlan.busy = v.yearPlan.busy || { text: '自己テストの帯' };
+      app.view = v;
+      app.sel = null;
+      ui.show('year');
+      var b = root().querySelector('[data-policy="' + p0.key + '"]');
+      if (!b) return '札がない';
+      if (!b.disabled) return '選べない札が押せる形';
+      if (text(b).indexOf(p0.disabledReason) < 0) return '理由が出ない';
+      b.click();
+      if (app.sel && app.sel.policy === p0.key) return '押すと選べてしまう';
+      var band = root().querySelector('[data-busy]');
+      if (!band || text(band) !== v.yearPlan.busy.text) return '売れっ子の年の帯が出ない';
+      return { ok: true, detail: p0.label };
+    } finally {
+      app.view = saved;
+      restore(ctx);
+    }
+  }, { screen: 'year' });
 })();

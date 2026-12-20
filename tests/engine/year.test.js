@@ -223,8 +223,13 @@ test('月の出来事の表（Q-09）：方針5つと王者の仕事・大会の
   assert.ok(sumRange(config.activities.writing, 'chaos') < 0, 'ネタ作り：破天荒 −');
   assert.ok(sumRange(config.activities.tv, 'popularity') > 2, 'テレビ：人気が伸びる');
   assert.ok(sumRange(config.activities.tv, 'chaos') < 0, 'テレビ：破天荒 −');
-  assert.ok(sumRange(config.activities.underground, 'chaos') > sumRange(config.activities.drink, 'chaos'), '地下 ++ ＞ 飲み +');
-  assert.ok(sumRange(config.activities.drink, 'chaos') > 0);
+  // 飲み歩くの破天荒は相手の向きで変わる（D-020 (3)）：型破り＋、品格−、ふつう0。地下 ++ は型破りと飲むより大きい
+  const drinkBy = (st) => config.activities.drink.map((x) => Object.assign({}, x, { chaos: x.chaos[st] }));
+  assert.ok(sumRange(config.activities.underground, 'chaos') > sumRange(drinkBy('wild'), 'chaos'), '地下 ++ ＞ 飲み（型破り）+');
+  assert.ok(sumRange(drinkBy('wild'), 'chaos') > 0, '型破りと飲む：破天荒 +');
+  assert.ok(sumRange(drinkBy('dignity'), 'chaos') < 0, '品格と飲む：破天荒 −');
+  assert.equal(sumRange(drinkBy('neutral'), 'chaos'), 0, 'ふつうと飲む：破天荒 ±0');
+  assert.ok(config.activities.drink.every((x) => (x.grow || []).every((g) => g.pool === 'liked' || g.pool === 'neta')), '飲み：伸びるのは審査員の好きな能力（とネタの能力の小さな伸び）');
   assert.ok(sumRange(config.activities.theater, 'popularity') === 0, '劇場：人気がほぼ伸びない');
   assert.ok(config.activities.drink.every((x) => !x.grow || x.grow.every((g) => g.pool !== 'neta' || g.range[1] <= 2)), '飲み：ネタの能力はほぼ伸びない');
   assert.ok(config.activities.writing.every((x) => !x.bond), 'ネタ作り：縁が伸びない');
@@ -797,20 +802,100 @@ test('大当たりの持ち味の抽選は青か赤（金は出ない。Q-08 (1)
 // 王者の年（Q-07）・年末（仮）・次の年
 // ---------------------------------------------------------------------------
 
-test('王者の年（Q-07）：方針を選び、7月に「王者は大会に出ない」、8〜12月は王者の仕事の表。予選の行はない。見込みは出さない', () => {
-  const s = edit(startYear(Dopa, { seed: 31 }), (x) => { x.champion = true; x.chaos = 20; x.combo.members[0].traits = []; x.combo.members[1].traits = []; });
+test('売れっ子の年（D-020 (1)・(2)）：優勝した組も大会に出る。ネタ作りと地下は選べない（disabled・理由）。活動の月の一部がテレビの仕事。見込みは出る', () => {
+  const s = edit(startYear(Dopa, { seed: 31 }), (x) => { x.champion = true; x.busy = true; x.winYear = 1; x.wins = 1; x.chaos = 20; x.combo.members[0].traits = []; x.combo.members[1].traits = []; });
   const v = plain(E.view(s));
-  assert.equal(v.yearPlan.outlook, null);
-  assert.equal(v.yearPlan.contestText, '今年は大会に出ない');
-  const r = playYear(Dopa, s, { key: 'tv' });
-  const rows = plain(r.state.timeline);
-  assert.ok(rows.every((x) => x.kind !== 'qualifier'));
-  assert.ok(rows.some((x) => x.kind === 'entry' && x.name === '王者は大会に出ない' && x.month === 7));
-  if (!rows.some((x) => x.kind === 'incident')) {
-    assert.equal(rows[rows.length - 1].month, 12);
-    assert.ok(rows.filter((x) => x.month >= 8 && x.kind !== 'fork' && x.kind !== 'choice' && x.kind !== 'rest').every((x) => x.kind === 'champion'));
+  assert.ok(v.yearPlan.outlook && v.yearPlan.outlook.key);
+  assert.equal(v.yearPlan.contestText, null);
+  assert.deepEqual(v.yearPlan.busy, { text: config.text.busy });
+  const off = v.yearPlan.policies.filter((p) => p.disabled).map((p) => p.key);
+  assert.deepEqual(off.sort(), ['underground', 'writing']);
+  for (const p of v.yearPlan.policies) assert.equal(p.disabledReason, p.disabled ? config.text.busyDisabled : null);
+  assert.ok(!E.actions(s).some((a) => a.type === 'policy' && (a.key === 'writing' || a.key === 'underground')));
+  const rej = E.apply(s, { type: 'policy', key: 'writing' });
+  assert.equal(rej.events[0].type, 'rejected');
+  let tv = 0;
+  let act = 0;
+  for (let seed = 31; seed <= 50; seed += 1) {
+    const st = edit(startYear(Dopa, { seed }), (x) => { x.champion = true; x.busy = true; x.winYear = 1; x.wins = 1; });
+    const r = playYear(Dopa, st, { key: 'theater' });
+    const rows = plain(r.state.timeline);
+    assert.ok(rows.some((x) => x.kind === 'entry' && x.name === config.text.entry) || rows.some((x) => x.kind === 'incident'), '大会にエントリーする');
+    tv += rows.filter((x) => x.kind === 'champion').length;
+    act += rows.filter((x) => x.kind === 'activity').length;
+    assert.ok(rows.filter((x) => x.kind === 'champion').every((x) => x.kindLabel === 'テレビの仕事'));
   }
-  assert.equal(plain(E.view(r.state)).yearEnd.reachLabel, '王者の年（大会に出ない）');
+  assert.ok(tv > 0 && act > 0 && Math.abs(tv / (tv + act) - config.busy.tvChance) < 0.15, 'テレビの仕事の割合 ' + tv + '/' + (tv + act));
+  // ふつうの年は置き換わらない
+  const n = plain(E.view(startYear(Dopa, { seed: 31 })));
+  assert.equal(n.yearPlan.busy, null);
+  assert.ok(n.yearPlan.policies.every((p) => p.disabled === false && p.disabledReason === null));
+});
+
+test('飲み歩く（D-020 (3)）：伸びるのは飲んだ審査員の好きな能力（好みが明かされていなくても。札にも能力名を出す）。破天荒は型破り＋・品格−・ふつう0。所持金が減る。drinkJudges の形', () => {
+  const byStance = {};
+  for (const j of config.judges) (byStance[j.stance] = byStance[j.stance] || []).push(j.key);
+  for (const stance of ['wild', 'dignity', 'neutral']) {
+    let chaosSum = 0;
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const judge = byStance[stance][seed % byStance[stance].length];
+      const s = edit(startYear(Dopa, { seed }), (x) => { x.chaos = 50; x.combo.members[0].traits = []; x.combo.members[1].traits = []; });
+      const like = s.judges.find((j) => j.key === judge).likeAbility;
+      const r = playYear(Dopa, s, { key: 'drink', judge });
+      for (const row of plain(r.state.timeline).filter((x) => x.kind === 'activity')) {
+        for (const d of row.deltas) {
+          if (d.key === 'chaos') chaosSum += d.delta;
+          if (config.abilityKeys.includes(d.key) && d.delta > 0 && row.key !== 'big') assert.equal(d.key, like, '好きな能力だけが伸びる');
+        }
+        assert.ok(row.money < 0 || row.key === 'alone' || row.broke, '飲むと所持金が減る：' + row.key + ' ' + row.money);
+      }
+    }
+    if (stance === 'wild') assert.ok(chaosSum > 0, '型破り ' + chaosSum);
+    if (stance === 'dignity') assert.ok(chaosSum < 0, '品格 ' + chaosSum);
+    if (stance === 'neutral') assert.equal(chaosSum, 0, 'ふつう');
+  }
+  const v = plain(E.view(startYear(Dopa, { seed: 3 })));
+  assert.equal(v.yearPlan.drinkJudges.length, 12);
+  for (const d of v.yearPlan.drinkJudges) {
+    const j = config.judges.find((x) => x.key === d.key);
+    assert.equal(d.name, j.name);
+    assert.equal(d.title, j.title);
+    assert.equal(d.desc, j.about);
+    assert.equal(d.kind, { wild: 'wild', dignity: 'proper', neutral: 'normal' }[j.stance]);
+    assert.equal(d.kindLabel, { wild: '型破り', dignity: '品格', neutral: 'ふつう' }[j.stance]);
+    assert.deepEqual(d.effects.map((e) => e.label).filter((l, i) => i !== 1), ['破天荒', '縁']);
+    assert.equal(d.effects[0].text, { wild: '上がる', proper: '下がる', normal: '変わらない' }[d.kind]);
+    // 好みが明かされていなくても、実際の好きな能力の名前（D-021 の追加。「その先輩が教えてくれるもの」）
+    const mine = startYear(Dopa, { seed: 3 }).judges.find((x) => x.key === d.key);
+    assert.equal(d.effects[1].ability, mine.likeAbility);
+    assert.equal(d.effects[1].label, config.abilities.find((a) => a.key === mine.likeAbility).label);
+    assert.equal(d.effects[1].text, '伸びる');
+    assert.ok(/^飲み代 1か月 約\d+万円$/.test(d.costText), d.costText);
+  }
+});
+
+test('所持金（D-020 (5)）：はじめ10万円。行の money の合計＋賞金が年末の所持金。ネタ作りは収入なし。マイナスの月はバイト漬け（伸びが落ちる）', () => {
+  const s0 = startYear(Dopa, { seed: 5 });
+  assert.equal(s0.money, config.money.start);
+  assert.equal(plain(E.view(s0)).money, 10);
+  assert.equal(plain(E.view(s0)).moneyText, '10万円');
+  for (const key of ['theater', 'writing', 'tv']) {
+    const r = playYear(Dopa, s0, { key });
+    const rows = plain(r.state.timeline);
+    const sum = rows.reduce((n, x) => n + (x.money || 0), 0);
+    if (r.state.phase !== 'yearEnd') continue;
+    const ye = plain(E.view(r.state)).yearEnd;
+    assert.equal(ye.money.start, 10);
+    assert.equal(ye.money.total, 10 + sum + ye.money.prize);
+    assert.equal(ye.money.totalText, ye.money.total + '万円');
+    if (key === 'writing') assert.ok(rows.filter((x) => x.kind === 'activity' && !x.broke).every((x) => x.money === -config.money.living), 'ネタ作りは収入なし');
+  }
+  // バイト漬け
+  const poor = edit(startYear(Dopa, { seed: 5 }), (x) => { x.money = -100; });
+  const rp = playYear(Dopa, poor, { key: 'writing' });
+  const act = plain(rp.state.timeline).filter((x) => x.kind === 'activity');
+  assert.ok(act.length && act.every((x) => x.broke && x.text.some((p) => p.text === config.text.money.broke)));
+  assert.ok(act.every((x) => x.money === config.money.broke.income - config.money.living));
 });
 
 test('年末 → continue で次の年。year・yearStart を作り直し、能力の delta は年のはじめから。1〜9年目は解散する（2回押し）も出せる。10年目の年末は next でその後の人生へ（T-415）', () => {

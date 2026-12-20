@@ -189,10 +189,12 @@
       node._spin = setInterval(function () {
         i = (i + 1) % labels.length;
         node.textContent = labels[i];
+        if (i % 2 === 0 && ui.sound) ui.sound.play('spin');
       }, TEMPO.tick);
       seq.spins.push(node);
     },
     stop: function (node, text) {
+      if (node._spin && ui.sound) ui.sound.play('stop');
       if (node._spin) {
         clearInterval(node._spin);
         node._spin = null;

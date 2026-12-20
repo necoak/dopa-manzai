@@ -14,7 +14,7 @@ const S = Dopa.save;
 const config = plain(Dopa.config);
 
 // 続きからを確かめるプレイ（かしこい遊び方で、年表・分かれ道・事件・舞台・決勝の顔ぶれ・決勝・最終決戦・年末・エンディングを全部通るシード）
-const PLAY_SEED = 2; // T-416 のバランスの調整で、3 から 1 に、D-014 の調整で 1 から 2 に替えた（1 は事件を通らなくなった）
+const PLAY_SEED = 5; // T-416 のバランスの調整で、3 から 1 に、D-014 の調整で 1 から 2 に、D-020（0.2.1）で 2 から 5 に替えた（どれも、プレイが事件を通らなくなったため）
 
 function playAll(seed) {
   let s = E.create({ seed });

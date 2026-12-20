@@ -13,7 +13,7 @@ const E = Dopa.engine;
 test('上の段：版・名前・大会名・モード・年・審査員12人の短い形', () => {
   const v = plain(E.view(E.create({ seed: 1, mode: 'easy' })));
   assert.equal(v.phase, 'gacha');
-  assert.equal(v.version, '0.2');
+  assert.equal(v.version, '0.2.1'); // D-021 (6)
   assert.equal(v.title, 'ドパ漫');
   assert.equal(v.tournament, '笑い納め杯');
   assert.equal(v.mode, 'easy');

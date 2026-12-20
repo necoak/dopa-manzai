@@ -132,6 +132,7 @@
           el('div', { class: 'links' }, [
             el('button', { type: 'button', 'data-open': 'book', onclick: function () { ui.openBook(); } }, ['名鑑・図鑑']),
             el('button', { type: 'button', 'data-open': 'judges', onclick: function () { ui.openJudges(); } }, ['審査員の名簿']),
+            ui.soundButton(),
           ]),
         ]),
         el('p', { class: 'disclaimer', text: '実在の大会・団体・人物とは関係ありません' }),

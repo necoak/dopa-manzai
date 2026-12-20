@@ -10,7 +10,7 @@
 //                      決勝の1本目は鉄板。優勝した年の年末だけ、simPlay.smart.disbandAfterWin の割合で解散する（D-011 (1)。T-416）。ほかの年は解散しない
 //   random（でたらめ）：出せる操作から等しく選ぶ（方針は5つから等しく、先輩と飲み歩くなら審査員を12人から）。
 //                      年末は simPlay.random.disbandChance の割合で解散する（D-011 (1)。T-416。等しく選ぶと半分が1年目で解散する）
-//   aggressive（攻め）：毎年「地下ライブで尖る」か「先輩と飲み歩く」（年で交互）、分かれ道はいつも最初の選択肢（攻める）。解散しない
+//   aggressive（攻め）：毎年「地下ライブで尖る」か「先輩と飲み歩く」（年で交互。売れっ子の年の地下の年は飲み歩く）、分かれ道はいつも最初の選択肢（攻める）。解散しない
 // pick(n) は 0〜n−1 の整数を返す関数（でたらめと、かしこいの優勝した年の年末に使う。ゲームの乱数とは別。ゲームの乱数の流れは変えない）。
 // 選び方は view と state を読むだけで、ゲームの乱数を引かない。
 
@@ -36,7 +36,9 @@
   }
 
   function aggressivePolicy(state, acts) {
-    if (state.year % 2 === 1) return policyAction(acts, 'underground');
+    // 売れっ子の年は地下ライブを選べない（D-020 (2)）ので、その年は飲み歩く（I13：選べる操作がなくて止まっていた不具合を直した。D-021 (2)）
+    const ug = state.year % 2 === 1 ? policyAction(acts, 'underground') : null;
+    if (ug) return ug;
     // 縁がいちばん高い審査員と飲み歩く（同じなら config の順）
     let judge = state.judges[0];
     for (const j of state.judges) if (j.bond > judge.bond) judge = j;
@@ -159,15 +161,18 @@
     const finals = [];
     const revival = [];
     const seenFinal = { ever: {}, byYear: {} };
-    const outlookAt = {}; // 年 → 年のはじめ（方針を選ぶ前）の3回戦まで通る見込みの確率（王者の年はなし。乱数を引かない）
+    const outlookAt = {}; // 年 → 年のはじめ（方針を選ぶ前）の3回戦まで通る見込みの確率（乱数を引かない）
     let steps = 0;
+    let brokeMonths = 0;
     for (; steps < STEP_LIMIT; steps += 1) {
-      if (state.phase === 'year' && !state.champion && outlookAt[state.year] === undefined) outlookAt[state.year] = Dopa.career.qualifyChance(state);
+      if (state.phase === 'year' && outlookAt[state.year] === undefined) outlookAt[state.year] = Dopa.career.qualifyChance(state);
       const a = sim.choose(state, strategy, pick);
       if (!a) break;
       const before = state.phase;
       const popularity = state.popularity;
-      state = E.apply(state, a).state;
+      const res = E.apply(state, a);
+      state = res.state;
+      for (const ev of res.events) if (ev.type === 'timelineRow' && ev.row.broke) brokeMonths += 1;
       if (before !== 'yearEnd' && state.phase === 'yearEnd') {
         const fs = finalSummary(state, seenFinal);
         if (fs) {
@@ -210,6 +215,10 @@
       years: history.length,
       winYear: state.winYear,
       won: state.winYear !== null && state.winYear !== undefined,
+      wins: state.wins || 0, // 優勝の回数（D-020 (1)）
+      bestStreak: state.bestStreak || 0, // 連続で優勝した数の最大
+      money: state.money, // 終わったときの所持金（D-020 (5)）
+      brokeMonths: brokeMonths, // バイト漬けの月の数
       finalYears,
       myFinals: finals.filter((f) => f.mine).map((f) => ({ year: f.year, rank: f.rank, won: f.winner === 'me' })),
       retired: !!end && end.reason === 'retire',
@@ -239,6 +248,11 @@
     const a = list.slice().sort((x, y) => x - y);
     const m = a.length >> 1;
     return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+  }
+  function quantile(list, q) {
+    if (!list.length) return null;
+    const a = list.slice().sort((x, y) => x - y);
+    return a[Math.min(a.length - 1, Math.floor(q * a.length))];
   }
   function mean(list) {
     if (!list.length) return null;
@@ -323,6 +337,23 @@
       endings,
       titles,
       reasons,
+      // 優勝の回数と連覇（D-020 (1)。優勝した組のうち）・所持金（D-020 (5)）
+      winsMean: mean(rows.filter((r) => r.won).map((r) => r.wins)),
+      winsMax: rows.reduce((m, r) => Math.max(m, r.wins || 0), 0),
+      winsDist: rows.reduce((d, r) => {
+        d[r.wins || 0] = (d[r.wins || 0] || 0) + 1;
+        return d;
+      }, {}),
+      streakMax: rows.reduce((m, r) => Math.max(m, r.bestStreak || 0), 0),
+      streakRate: rate((r) => (r.bestStreak || 0) >= 2),
+      moneyMean: mean(rows.map((r) => r.money)),
+      moneyMedian: median(rows.map((r) => r.money)),
+      moneyMin: rows.reduce((m, r) => Math.min(m, r.money), Infinity),
+      moneyMax: rows.reduce((m, r) => Math.max(m, r.money), -Infinity),
+      moneyP10: quantile(rows.map((r) => r.money), 0.1),
+      moneyP90: quantile(rows.map((r) => r.money), 0.9),
+      brokeRate: rate((r) => r.brokeMonths > 0),
+      brokeMonthsMean: mean(rows.map((r) => r.brokeMonths)),
     };
   };
 

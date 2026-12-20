@@ -10,7 +10,7 @@ const { plain } = require('../helpers/play.js');
 const Dopa = loadEngine();
 const config = plain(Dopa.config);
 
-// docs/api.md 9.6節の表の39（screen, preset）。並びは Dopa.presets.list() と同じ（D-012 (3)）
+// docs/api.md 9.6節の表の40（screen, preset。D-021 (5) で year:busy）。並びは Dopa.presets.list() と同じ（D-012 (3)）
 const TABLE = [
   ['title', null],
   ['title', 'returning'],
@@ -22,6 +22,7 @@ const TABLE = [
   ['year', 'drink'],
   ['year', 'danger'],
   ['year', 'popup'],
+  ['year', 'busy'], // D-021 (5)
   ['timeline', null],
   ['timeline', 'miss'],
   ['timeline', 'champ'],
@@ -60,12 +61,12 @@ function make(screen, preset) {
   return made.get(id);
 }
 
-test('見本の一覧：docs/api.md 9.6節の39（15画面＋見本24）と同じ並び', () => {
+test('見本の一覧：docs/api.md 9.6節の40（15画面＋見本25。D-021 (5) で year:busy）と同じ並び', () => {
   assert.deepEqual(
     plain(Dopa.presets.list()).map((p) => [p.screen, p.preset]).sort(),
     TABLE.slice().sort(),
   );
-  assert.equal(TABLE.length, 39);
+  assert.equal(TABLE.length, 40);
   assert.equal(new Set(TABLE.map((t) => t[0])).size, 15);
   assert.equal(Dopa.presets.make('title', 'nope'), null, '知らない見本は null');
   assert.equal(Dopa.presets.make('nope', null), null);
@@ -127,7 +128,11 @@ test('見本の見せ場（タイトル・結成ガチャ・審査員・年の�
   const q = miss.rows[miss.rows.length - 1].qualifier;
   assert.ok(miss.stop.reason === 'miss' && q.diff >= -3 && q.diff <= -1, 'あと1〜3点で敗退');
   const champ = make('timeline', 'champ');
-  assert.ok(champ.state.champion && champ.view.timeline.rows.some((r) => r.kind === 'champion') && !champ.view.timeline.rows.some((r) => r.kind === 'qualifier'), '王者の仕事、大会の行なし');
+  // 売れっ子の年（D-020 (2)）：テレビの仕事の行があり、大会にも出る（名前は 0.2 のまま champ）
+  assert.ok(champ.state.busy && champ.view.timeline.rows.some((r) => r.kind === 'champion' && r.kindLabel === 'テレビの仕事'), '売れっ子の年のテレビの仕事');
+  assert.ok(champ.view.timeline.rows.some((r) => r.kind === 'entry' || r.kind === 'qualifier') || champ.view.timeline.rows.some((r) => r.kind === 'incident'), '大会に出る');
+  const busy = make('year', 'busy').view;
+  assert.ok(busy.yearPlan.busy && busy.yearPlan.policies.filter((p) => p.disabled).map((p) => p.key).sort().join() === 'underground,writing', '売れっ子の年のはじめ（D-021 (5)）');
 });
 
 test('見本の見せ場（分かれ道・事件・舞台・決勝の顔ぶれ・決勝・最終決戦）', () => {

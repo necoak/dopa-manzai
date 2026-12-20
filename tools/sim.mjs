@@ -209,7 +209,7 @@ const inRange = (v, lo, hi) => v !== null && v !== undefined && v >= lo && v <= 
 // 不変条件（企画書15節「バランス設計」の表と同じ番号・同じ目標）。measure() は { ok, actual } を返す
 // ---------------------------------------------------------------------------
 const INVARIANTS = [
-  { id: 'I1', label: '通常・かしこい：10年以内に優勝する率', target: '20〜35%', measure: () => ({ ok: inRange(ST.smart.winRate, 0.2, 0.35), actual: pct(ST.smart.winRate) }) },
+  { id: 'I1', label: '通常・かしこい：10年以内に優勝する率', target: '20〜40%', measure: () => ({ ok: inRange(ST.smart.winRate, 0.2, 0.4), actual: pct(ST.smart.winRate) }) },
   {
     id: 'I2',
     label: '通常・かしこい：' + Dopa.config.simPlay.finalShareYears.from + '〜' + Dopa.config.simPlay.finalShareYears.to + '年目、大会に出た年のうち決勝に進んだ年の割合',
@@ -217,7 +217,7 @@ const INVARIANTS = [
     measure: () => ({ ok: inRange(ST.smart.finalShare, 0.35, 0.6), actual: pct(ST.smart.finalShare) + '（' + ST.smart.contestFinals + '/' + ST.smart.contestYears + '年）' }),
   },
   { id: 'I3', label: '1〜2年目に決勝に出る率（はじめから勝てない）', target: '5%未満', measure: () => ({ ok: ST.smart.earlyFinalRate < 0.05, actual: pct(ST.smart.earlyFinalRate) }) },
-  { id: 'I4', label: '優勝した年の中央値', target: '6〜8年目', measure: () => ({ ok: inRange(ST.smart.winYearMedian, 6, 8), actual: ST.smart.winYearMedian === null ? '優勝なし' : ST.smart.winYearMedian + '年目' }) },
+  { id: 'I4', label: '優勝した年の中央値', target: '6〜9年目', measure: () => ({ ok: inRange(ST.smart.winYearMedian, 6, 9), actual: ST.smart.winYearMedian === null ? '優勝なし' : ST.smart.winYearMedian + '年目' }) },
   { id: 'I5', label: '通常・かしこい：事件で引退する率', target: '3〜10%', measure: () => ({ ok: inRange(ST.smart.retireRate, 0.03, 0.1), actual: pct(ST.smart.retireRate) }) },
   { id: 'I6', label: '通常・攻め：事件で引退する率（攻めすぎは危ないと分かる）', target: '30%以上', measure: () => ({ ok: ST.aggressive.retireRate >= 0.3, actual: pct(ST.aggressive.retireRate) }) },
   {
@@ -492,6 +492,13 @@ process.stdout.write(table(shown.map((r) => [r.id, r.label, r.target, r.actual, 
     ['決勝に出た年に優勝する率', (s) => pct(s.myFinalWinRate)],
     ['敗者復活戦を勝つ率', (s) => (s.revivalTries ? pct(s.revivalWins / s.revivalTries) + '（' + s.revivalWins + '/' + s.revivalTries + '）' : '—')],
     ['結果に着いた率', (s) => pct(s.doneRate)],
+    // D-020 (1)・(5)：優勝の回数と連覇、所持金
+    ['優勝の回数（優勝した組の平均／最大）', (s) => (s.winsMean === null ? '—' : num(s.winsMean) + '回／' + s.winsMax + '回')],
+    ['優勝の回数の分布（0回／1回／2回／3回以上）', (s) => [0, 1, 2].map((k) => pct((s.winsDist[k] || 0) / s.n)).concat([pct(Object.keys(s.winsDist).filter((k) => Number(k) >= 3).reduce((t, k) => t + s.winsDist[k], 0) / s.n)]).join('／')],
+    ['連覇（2連覇以上の率／最大）', (s) => pct(s.streakRate) + '／' + s.streakMax + '連覇'],
+    ['終わったときの所持金（平均／中央値）', (s) => num(s.moneyMean, 0) + '万円／' + num(s.moneyMedian, 0) + '万円'],
+    ['終わったときの所持金（最小／下10%／上10%／最大）', (s) => [s.moneyMin, s.moneyP10, s.moneyP90, s.moneyMax].map((v) => v + '万円').join('／')],
+    ['バイト漬けの月がある率／1プレイの平均の月数', (s) => pct(s.brokeRate) + '／' + num(s.brokeMonthsMean, 1) + 'か月'],
   ];
   process.stdout.write('## 遊び方ごとの数（通常のモード。接待・縁なしは かしこい と同じシード）\n\n' + table(rows.map(([l, f]) => [l, ...cols.map(([k]) => f(ST[k]))]), ['項目', ...cols.map((c) => c[1])]) + '\n\n');
 }

@@ -40,6 +40,10 @@
   "preset": "popup"
  },
  {
+  "screen": "year",
+  "preset": "busy"
+ },
+ {
   "screen": "timeline",
   "preset": null
  },

@@ -198,6 +198,8 @@
       stop: (s) => s.phase === 'year' && s.year >= 2 && s.judges.some((j) => j.bond >= Dopa.config.judgePrefs.revealBond),
       ui: (s) => ({ popup: s.judges.filter((j) => j.bond >= Dopa.config.judgePrefs.revealBond).sort((a, b) => b.bond - a.bond)[0].key }),
     },
+    // 売れっ子の年のはじめ（D-021 (5)）：ネタ作り・地下が選べない札
+    { screen: 'year', preset: 'busy', from: 1, stop: (s) => s.phase === 'year' && s.busy },
     // ---- timeline ----
     { screen: 'timeline', preset: null, from: 1, stop: (s) => s.phase === 'timeline' && s.stop.reason === 'qualified' && s.timeline.every((r) => r.kind !== 'rest') },
     {
@@ -210,7 +212,8 @@
         return !!q && q.diff <= -1 && q.diff >= -3;
       },
     },
-    { screen: 'timeline', preset: 'champ', from: 1, stop: (s) => s.phase === 'timeline' && s.champion && s.stop.reason === 'yearDone' && s.year === s.winYear + 1 },
+    // 売れっ子の年（優勝の次の年。D-020 (2)）：テレビの仕事の行がある年表（名前は 0.2 の「王者の年」のまま）
+    { screen: 'timeline', preset: 'champ', from: 1, stop: (s) => s.phase === 'timeline' && s.busy && !!s.stop && s.timeline.some((r) => r.kind === 'champion') },
     // ---- fork・incident ----
     { screen: 'fork', preset: null, from: 1, stop: (s) => s.phase === 'fork' && !s.fork.judge && Dopa.rules.forkOf(s.fork.key).options.length === 2 },
     { screen: 'fork', preset: 'judge', from: 1, stop: (s) => s.phase === 'fork' && !!s.fork.judge && Dopa.rules.forkOf(s.fork.key).options.length === 3 },
