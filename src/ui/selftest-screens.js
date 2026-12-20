@@ -98,6 +98,67 @@
     return text(low) === '結成する' || '主ボタンが「結成する」でない：' + text(low);
   }, { screen: 'title' });
 
+  // 公開先の見分け（G-10。docs/api.md 9節「公開先の見分け」。T-503）
+  ui.registerSelfTest('title：siteKind の表（.pages.dev → series、.github.io → moved、ほか・途中一致 → null）', function () {
+    var cases = [
+      ['dopa-games.pages.dev', 'series'], ['dopa-manzai.pages.dev', 'series'], ['x.y.pages.dev', 'series'],
+      ['necoak.github.io', 'moved'], ['NECOAK.GITHUB.IO', 'moved'],
+      ['', null], ['localhost', null], ['127.0.0.1', null], ['necoak.github.io.example', null],
+      ['dopa.pages.dev.example', null], ['pages.dev', null], ['github.io', null], ['xpages.dev', null], [undefined, null], [null, null],
+    ];
+    var bad = cases.filter(function (c) { return ui.siteKind(c[0]) !== c[1]; }).map(function (c) { return String(c[0]) + ' → ' + ui.siteKind(c[0]) + '（' + c[1] + ' のはず）'; });
+    return bad.length ? bad.join('・') : { ok: true, detail: cases.length + '件' };
+  }, { screen: 'title' });
+
+  ui.registerSelfTest('title：公開先の1行（series-link はリンク "../"、moved はリンクでない案内、ふつうはどちらもない）', function (ctx) {
+    var preset = ctx.params.preset || null;
+    var links = qa(ctx, '[data-series-link]');
+    var moved = qa(ctx, '[data-moved]');
+    var primary = q(ctx, '[data-primary]');
+    var disc = q(ctx, '.disclaimer');
+    var rootCs = getComputedStyle(document.documentElement);
+    var fsMin = parseFloat(rootCs.getPropertyValue('--fs-min')) || 12;
+    var tapMin = parseFloat(rootCs.getPropertyValue('--tap-min')) || 44;
+    // 主ボタンより目立たない：太字でなく、字が関係ない旨の行より大きくなく、--fs-min 以上、主ボタンの色・枠を使わない、主ボタンより上
+    function quiet(node) {
+      var cs = getComputedStyle(node);
+      var pcs = getComputedStyle(primary);
+      var fs = parseFloat(cs.fontSize);
+      if (parseInt(cs.fontWeight, 10) >= 600) return '太字になっている';
+      if (fs < fsMin) return '字が --fs-min より小さい：' + fs;
+      if (disc && fs > parseFloat(getComputedStyle(disc).fontSize)) return '字が関係ない旨の行より大きい：' + fs;
+      if (cs.color === pcs.backgroundColor || cs.backgroundColor === pcs.backgroundColor) return '主ボタンの色を使っている';
+      if (parseFloat(cs.borderTopWidth) > 0) return '枠がある';
+      if (node.getBoundingClientRect().bottom > primary.getBoundingClientRect().top + 0.5) return '主ボタンより上にない';
+      return null;
+    }
+    if (preset === 'series-link') {
+      if (moved.length) return 'series-link に引っ越しの案内がある';
+      if (links.length !== 1) return '[data-series-link] が1つでない：' + links.length;
+      var a = links[0];
+      if (a.tagName !== 'A') return '[data-series-link] が <a> でない：' + a.tagName;
+      if (a.getAttribute('href') !== '../') return 'href が "../" でない：' + a.getAttribute('href');
+      if (text(a) !== 'ドパシリーズのほかのゲーム') return '文が違う：' + text(a);
+      if (a.getBoundingClientRect().height < tapMin - 0.5) return 'タップの高さが --tap-min に足りない：' + a.getBoundingClientRect().height;
+      var w = quiet(a);
+      return w ? 'リンクが' + w : { ok: true, detail: text(a) + ' → ' + a.getAttribute('href') };
+    }
+    if (preset === 'moved') {
+      if (links.length) return 'moved にシリーズのリンクがある';
+      if (moved.length !== 1) return '[data-moved] が1つでない：' + moved.length;
+      var m = moved[0];
+      if (m.tagName === 'A' || m.hasAttribute('href') || m.querySelector('a,[href]') || m.closest('a')) return '引っ越しの案内がリンクになっている';
+      if (text(m) !== '新しい場所で遊べます：dopa-games.pages.dev（ここで遊んだ名鑑は引き継がれません）') return '文が違う：' + text(m);
+      if (m.hasAttribute('data-nowrap')) return 'data-nowrap が付いている（折れてよい）';
+      var w2 = quiet(m);
+      return w2 ? '案内が' + w2 : { ok: true, detail: text(m) };
+    }
+    // ふつうの title・title:returning（e2e・tools/shot.mjs はファイル・手元のサーバーなので null）
+    var kind = ui.siteKind((globalThis.location && globalThis.location.hostname) || '');
+    if (kind === null && (links.length || moved.length)) return 'ふつうのタイトルに公開先の1行がある';
+    return { ok: true, detail: '公開先：' + (kind || 'なし') };
+  }, { screen: 'title' });
+
   ui.registerSelfTest('title【動き】：結成する → gacha →「引き直す」で結果が変わる →「この2人でいく」で year に進む', function (ctx) {
     if (ctx.params.preset) return { ok: true, detail: '見本では動かさない（title だけで確かめる）' };
     var seed = app.seed;
@@ -350,7 +411,14 @@
   ui.registerSelfTest('year：主ボタン（この方針でいく）がいちばん下', function (ctx) {
     var d = q(ctx, '[data-decide]');
     var bottom = 0;
-    qa(ctx, 'button').forEach(function (b) { if (!b.closest('[data-overlay]')) bottom = Math.max(bottom, b.getBoundingClientRect().bottom); });
+    // 中だけが動く箱（.scroll。飲み歩くの札12人）の中のボタンは、箱の下端までを見える位置として数える
+    qa(ctx, 'button').forEach(function (b) {
+      if (b.closest('[data-overlay]')) return;
+      var y = b.getBoundingClientRect().bottom;
+      var box = b.closest('.scroll');
+      if (box) y = Math.min(y, box.getBoundingClientRect().bottom);
+      bottom = Math.max(bottom, y);
+    });
     return (d && d.hasAttribute('data-primary') && Math.abs(d.getBoundingClientRect().bottom - bottom) < 1) || 'いちばん下が決めるボタンでない';
   }, { screen: 'year' });
 
@@ -565,4 +633,75 @@
       restore(ctx);
     }
   }, { screen: 'incident' });
+
+  // ---------------------------------------------------------------------
+  // 0.2.1（D-020）：音を切るボタン・飲み歩くの札・売れっ子の年の選べない方針
+  // ---------------------------------------------------------------------
+  ['title', 'year', 'yearEnd'].forEach(function (scr) {
+    ui.registerSelfTest(scr + '：音を切るボタンがあり、押すと入り切りが変わる（D-020 (9)）', function (ctx) {
+      var b = q(ctx, '[data-sound-toggle]');
+      if (!b) return '音を切るボタンがない';
+      var before = ui.sound.muted();
+      var t0 = text(b);
+      try {
+        b.click();
+        if (ui.sound.muted() === before || text(b) === t0) return '押しても入り切りが変わらない';
+        b.click();
+        if (ui.sound.muted() !== before) return '2回押しても元に戻らない';
+      } finally {
+        ui.sound.setMuted(before);
+      }
+      return { ok: true, detail: '「' + t0 + '」' };
+    }, { screen: scr });
+  });
+
+  ui.registerSelfTest('year：飲み歩くの札に名前・肩書き・どんな人・破天荒の向き・伸びるもの・費用・縁がある（D-020 (11)）', function (ctx) {
+    if (ctx.params.preset !== 'drink') return { ok: true, detail: '飲み歩くの見本だけで見る' };
+    var plan = app.view.yearPlan;
+    var cards = qa(ctx, '[data-pick]');
+    if (cards.length !== 12) return '札が12枚でない：' + cards.length;
+    if (!plan.drinkJudges) return 'view.yearPlan.drinkJudges がない（エンジンの D-020 (6)）';
+    var miss = [];
+    plan.drinkJudges.forEach(function (d) {
+      var c = q(ctx, '[data-pick="' + d.key + '"]');
+      if (!c) return miss.push(d.key + 'の札がない');
+      var t = text(c);
+      [d.name, d.title, d.desc, d.kindLabel, d.costText].forEach(function (x) { if (x && t.indexOf(x) < 0) miss.push(d.key + ':' + x); });
+      if (!c.querySelector('[data-drink-title]')) miss.push(d.key + ':肩書きの枠');
+      if (!c.querySelector('[data-kind="' + d.kind + '"]')) miss.push(d.key + ':向きの印');
+      var effs = c.querySelectorAll('[data-drink-effect]');
+      if (!effs.length || effs.length !== d.effects.length) miss.push(d.key + ':伸びるもの');
+      d.effects.forEach(function (e) { if (t.indexOf(e.label) < 0 || t.indexOf(e.text) < 0) miss.push(d.key + ':' + e.label); });
+      if (t.indexOf('縁') < 0) miss.push(d.key + ':縁');
+    });
+    return miss.length ? miss.slice(0, 6).join('・') : { ok: true, detail: '12枚' };
+  }, { screen: 'year' });
+
+  ui.registerSelfTest('year【動き】：選べない方針（disabled）の札は押せず、理由が出る。売れっ子の年の帯（busy）が出る（D-020 (2)）', function (ctx) {
+    if (ctx.params.preset) return { ok: true, detail: 'ふつうの見本だけで見る' };
+    var saved = app.view;
+    try {
+      // view の写しで、1つ目の方針を選べない形にし、売れっ子の年の帯を足して描き直す（エンジンの文の形のまま）
+      var v = JSON.parse(JSON.stringify(saved));
+      var p0 = v.yearPlan.policies[0];
+      p0.disabled = true;
+      p0.disabledReason = p0.disabledReason || '自己テストの理由';
+      v.yearPlan.busy = v.yearPlan.busy || { text: '自己テストの帯' };
+      app.view = v;
+      app.sel = null;
+      ui.show('year');
+      var b = root().querySelector('[data-policy="' + p0.key + '"]');
+      if (!b) return '札がない';
+      if (!b.disabled) return '選べない札が押せる形';
+      if (text(b).indexOf(p0.disabledReason) < 0) return '理由が出ない';
+      b.click();
+      if (app.sel && app.sel.policy === p0.key) return '押すと選べてしまう';
+      var band = root().querySelector('[data-busy]');
+      if (!band || text(band) !== v.yearPlan.busy.text) return '売れっ子の年の帯が出ない';
+      return { ok: true, detail: p0.label };
+    } finally {
+      app.view = saved;
+      restore(ctx);
+    }
+  }, { screen: 'year' });
 })();

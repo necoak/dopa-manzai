@@ -922,8 +922,14 @@
     for (const key of N.order) {
       if (key === 'winner' && fin && fin.winner === ME) {
         // 自分の優勝（T-414）。決勝の回数は今年を含む
+        // D-020 (1)：連続で優勝したら「◯連覇」、前にも優勝していたら「◯度目の優勝」
         const n = myFinals(state);
-        add(key, n <= 1 ? U().fill(t.winnerFirst, { name: state.combo.name }) : U().fill(t.winner, { name: state.combo.name, n }), null, true);
+        const name = state.combo.name;
+        let text;
+        if ((state.streak || 0) >= 2) text = U().fill(t.winnerStreak, { name, n: state.streak });
+        else if ((state.wins || 0) >= 2) text = U().fill(t.winnerAgain, { name, n: state.wins });
+        else text = n <= 1 ? U().fill(t.winnerFirst, { name }) : U().fill(t.winner, { name, n });
+        add(key, text, null, true);
       } else if (key === 'winner' && fin && fin.winner && finalInfo[fin.winner]) {
         const w = finalInfo[fin.winner];
         add(key, w.finals <= 1 ? U().fill(t.winnerFirst, { name: w.name }) : U().fill(t.winner, { name: w.name, n: w.finals }), fin.winner);

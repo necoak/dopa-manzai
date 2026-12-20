@@ -1,0 +1,125 @@
+/* ドパ漫の絵（D-026。src/ui/art.js が描く SVG の入れ物と、舞台・客席の動き）。
+   外部画像なし。動きは本番の遊び（.live）だけで、見本・自己テスト（.still）と動きを減らす設定では止める。 */
+
+/* ---- コンビの2人 ---- */
+.pp { display: block; height: 100%; aspect-ratio: 3 / 5; flex: none; }
+.pp > svg, .mic-art > svg, .face-art > svg, .icon-art > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.duo-art { display: inline-flex; align-items: flex-end; flex: none; }
+.duo-art .pp + .pp { margin-left: -4px; }
+.duo-art .pp + .pp > svg, .duo-on .pp:last-child > svg { transform: scaleX(-1); }
+.duo-art.mini { height: 40px; }
+.play-head .duo-art.mini { margin-right: -2px; }
+.member-art { grid-row: 1 / span 3; align-self: center; height: 78px; }
+
+/* ---- 舞台 ---- */
+.stage-art {
+  position: relative;
+  flex: 1 1 110px;
+  min-height: 70px;
+  max-height: 200px;
+  overflow: hidden;
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse 46% 70% at 50% 8%, rgba(255, 240, 170, 0.42), rgba(255, 240, 170, 0) 70%),
+    linear-gradient(#2a0f24, #150a1e 70%);
+  isolation: isolate;
+}
+.stage-art > span { position: absolute; pointer-events: none; }
+.stage-art .floor { left: 0; right: 0; bottom: 0; height: 30%; background: linear-gradient(#6a4528, #3a2414); }
+.stage-art .floor::before { content: ''; position: absolute; left: 22%; right: 22%; top: 0; height: 60%; border-radius: 50%; background: radial-gradient(ellipse at 50% 30%, rgba(255, 240, 170, 0.5), rgba(255, 240, 170, 0) 70%); }
+.stage-art .curtain { top: 0; bottom: 0; width: 15%; background: repeating-linear-gradient(90deg, #8e1022 0 5px, #c8203a 5px 10px, #a5152a 10px 14px); box-shadow: inset 0 -10px 16px rgba(0, 0, 0, 0.35); }
+.stage-art .curtain.l { left: 0; border-bottom-right-radius: 60% 18%; }
+.stage-art .curtain.r { right: 0; border-bottom-left-radius: 60% 18%; }
+.stage-art .valance { left: 0; right: 0; top: 0; height: 11%; min-height: 8px; background: repeating-linear-gradient(90deg, #7a0d1d 0 8px, #9c1428 8px 16px); border-bottom: 3px solid #4a0612; }
+.stage-art .beam { top: 0; width: 34%; height: 100%; background: linear-gradient(rgba(255, 240, 170, 0.32), rgba(255, 240, 170, 0)); opacity: 0.8; }
+.stage-art .beam.b1 { left: 24%; clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); transform: skewX(12deg); }
+.stage-art .beam.b2 { right: 24%; clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); transform: skewX(-12deg); }
+.stage-art .duo-on { left: 50%; bottom: 13%; height: 72%; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 2px; }
+.stage-art .mic-art { display: block; height: 66%; aspect-ratio: 1 / 5; flex: none; }
+.stage-art.empty .duo-on .pp { visibility: hidden; }
+
+/* 客席の頭（手前の影） */
+.stage-art .aud { left: 0; right: 0; bottom: 0; height: 24%; display: flex; justify-content: space-between; padding: 0 1%; }
+.stage-art .ah { position: relative; display: block; width: 8.6%; height: 100%; }
+.stage-art .ah::before { content: ''; position: absolute; left: 50%; bottom: 34%; width: 64%; aspect-ratio: 1; border-radius: 50%; background: #06030a; transform: translateX(-50%); }
+.stage-art .ah::after { content: ''; position: absolute; left: 0; right: 0; bottom: -30%; height: 72%; border-radius: 50% 50% 0 0; background: #06030a; }
+.stage-art .ah:nth-child(even)::before { width: 58%; bottom: 28%; }
+.stage-art .aa { display: none; position: absolute; left: 4%; right: 4%; bottom: 40%; height: 90%; }
+.stage-art .aa::before, .stage-art .aa::after { content: ''; position: absolute; bottom: 0; width: 22%; height: 100%; border-radius: 3px; background: #06030a; }
+.stage-art .aa::before { left: 0; transform: rotate(-16deg); transform-origin: 50% 100%; }
+.stage-art .aa::after { right: 0; transform: rotate(16deg); transform-origin: 50% 100%; }
+
+/* 反応ごとの止まった形（見本の見た目。本番ではこの上で動く） */
+.stage-art[data-react="silence"] { filter: saturate(0.6) brightness(0.8); }
+.stage-art[data-react="haha"] .ah:nth-child(odd) { transform: translateY(-6%); }
+.stage-art[data-react="laugh"] .ah { transform: translateY(-10%); }
+.stage-art[data-react="laugh"] .ah:nth-child(3n) .aa,
+.stage-art[data-react="uproar"] .aa { display: block; }
+.stage-art[data-react="uproar"] .ah { transform: translateY(-18%); }
+.stage-art[data-react="uproar"] .beam { opacity: 1; }
+
+/* 動き（本番の遊びだけ） */
+.stage-art.live .duo-on .role-boke { transform-origin: 50% 100%; animation: artBoke 0.55s ease-in-out infinite alternate; }
+.stage-art.live .duo-on .role-tsukkomi .arm { transform-box: view-box; transform-origin: 44px 52px; animation: artTsukkomi 0.9s ease-in infinite; }
+.stage-art.live[data-react="giggle"] .ah:nth-child(3n+1) { animation: artBob 0.5s ease-in-out infinite alternate; }
+.stage-art.live[data-react="haha"] .ah { animation: artBob 0.42s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.09s); }
+.stage-art.live[data-react="laugh"] .ah { animation: artJump 0.36s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.07s); }
+.stage-art.live[data-react="uproar"] .ah { animation: artJumpBig 0.28s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.05s); }
+.stage-art.live[data-react="uproar"] .beam { animation: artBeam 0.5s ease-in-out infinite alternate; }
+.stage-art.live[data-react="uproar"] .duo-on .role-boke { animation-duration: 0.3s; }
+.stage-art.live[data-react="silence"] .duo-on .pp { animation: none; }
+.stage-art.live[data-react="silence"] .duo-on .role-tsukkomi .arm { animation: none; }
+@keyframes artBoke { 0% { transform: translateY(0) rotate(-4deg); } 100% { transform: translateY(-9%) rotate(4deg); } }
+@keyframes artTsukkomi { 0%, 45% { transform: rotate(0deg); } 62% { transform: rotate(115deg); } 100% { transform: rotate(0deg); } }
+@keyframes artBob { 0% { transform: translateY(0); } 100% { transform: translateY(-12%); } }
+@keyframes artJump { 0% { transform: translateY(0); } 100% { transform: translateY(-26%); } }
+@keyframes artJumpBig { 0% { transform: translateY(-6%); } 100% { transform: translateY(-42%); } }
+@keyframes artBeam { 0% { opacity: 0.5; } 100% { opacity: 1; } }
+
+/* タイトルの舞台（大きく。2人は影） */
+.title .stage-art.title-stage { flex: 1 1 auto; min-height: 120px; max-height: 340px; margin: 0 -4px; }
+.title-stage .duo-on { height: 70%; }
+
+/* 大会の画面の舞台（中身が多いので小さめ） */
+.stage .stage-art, .vote .stage-art { flex: 1 1 90px; min-height: 64px; max-height: 170px; }
+.final .stage-art { flex: 1 1 60px; min-height: 48px; max-height: 140px; }
+
+/* ---- 審査員の顔 ---- */
+.face-art { display: inline-block; flex: none; width: 40px; height: 40px; vertical-align: middle; }
+.face-art .e-s, .face-art .m-s { display: none; }
+.face-art.kind .e-s { display: inline; }
+.face-art.kind .e-n { display: none; }
+.face-art.smile .e-s, .hot .face-art .e-s, .face-art.smile .m-s, .hot .face-art .m-s { display: inline; }
+.face-art.smile .e-n, .hot .face-art .e-n, .face-art.smile .m-n, .hot .face-art .m-n { display: none; }
+.jcard .about { display: flow-root; }
+.jcard .about .face-art { float: left; width: 44px; height: 44px; margin: 2px 8px 0 0; }
+.sheet-head .face-art { float: left; width: 56px; height: 56px; margin: 0 10px 0 0; }
+.sc .face-art { width: 20px; height: 20px; }
+.jp .face-art { width: 26px; height: 26px; }
+.pj .face-art, .lj .face-art { width: 22px; height: 22px; margin-right: 3px; }
+
+/* ---- 年表のアイコン ---- */
+.icon-art { display: inline-block; flex: none; width: 16px; height: 16px; margin-right: 4px; vertical-align: -3px; }
+.trow.jackpot .icon-art { width: 20px; height: 20px; vertical-align: -5px; }
+.stage-art.live .ah, .stage-art.live .pp { will-change: transform; }
+
+/* 動きを減らす設定：絵の動きを止める */
+@media (prefers-reduced-motion: reduce) {
+  .stage-art .ah, .stage-art .pp, .stage-art .arm, .stage-art .beam { animation: none !important; }
+}
+
+/* 低い画面・狭い画面では絵を小さく */
+@media (max-height: 600px) {
+  .stage .stage-art, .vote .stage-art { min-height: 52px; }
+  .final .stage-art { min-height: 40px; }
+  .title .stage-art.title-stage { min-height: 56px; flex-basis: 0; }
+}
+@media (max-width: 340px) {
+  .duo-art.mini { height: 32px; }
+}
+
+/* ガチャの1人の札：左に絵 */
+.member { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
+.member > :not(.member-art) { grid-column: 2; }
+.ending-head { display: flex; align-items: center; gap: 8px; }
+.jtop .jbtn { flex: 1 1 auto; min-width: 0; }

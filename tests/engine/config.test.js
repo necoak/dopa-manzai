@@ -10,7 +10,8 @@ const config = loadConfig();
 const labels = (list) => list.map((x) => x.label);
 
 test('版は 0.2。画面が読む title と tournament のキーが残っている', () => {
-  assert.equal(config.version, '0.2');
+  assert.equal(config.version, '1.0'); // D-U9（1.0）
+  assert.match(config.version, /^\d+\.\d+(\.\d+)?$/); // docs/api.md 10.1節
   assert.equal(config.title, 'ドパ漫');
   assert.equal(config.tournament, '笑い納め杯');
   assert.equal(config.years, 10);

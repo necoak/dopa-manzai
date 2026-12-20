@@ -256,3 +256,21 @@ test('見込み（Q-18・D-014 (4)）：能力は7月までの伸びの期待値
   const st = plain(Dopa.sim.stats(rows.smart));
   assert.equal(Object.values(st.outlookPass).reduce((t, o) => t + o.n, 0), rows.smart.reduce((t, r) => t + r.outlooks.length, 0));
 });
+
+test('I13 の不具合（D-021 (2)）：攻めが売れっ子の年に地下ライブを選べず止まっていた（シード 637）。どの遊び方も売れっ子の年に操作を出し、結果に着く', () => {
+  const r = Dopa.sim.playOne({ seed: 637, strategy: 'aggressive' });
+  assert.ok(r.done, '結果に着く');
+  assert.ok(r.endYear >= 1 && r.endYear <= 10);
+  // 売れっ子の年のはじめに、3つの遊び方がどれも出せる操作を返す
+  let s = Dopa.engine.create({ seed: 3 });
+  s = Dopa.engine.apply(s, { type: 'roll' }).state;
+  s = Dopa.engine.apply(s, { type: 'commit' }).state;
+  s = Object.assign(JSON.parse(JSON.stringify(s)), { busy: true, chaos: 70 });
+  for (const year of [1, 2]) {
+    const st = Object.assign({}, s, { year });
+    for (const strategy of ['smart', 'random', 'aggressive']) {
+      const a = Dopa.sim.choose(st, strategy, () => 0);
+      assert.ok(a && a.type === 'policy' && !config.busy.disabled.includes(a.key), strategy + ' ' + year + '年目：' + JSON.stringify(a));
+    }
+  }
+});

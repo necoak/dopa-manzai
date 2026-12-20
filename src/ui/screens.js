@@ -33,9 +33,11 @@
   };
 
   // 見出し：何年目・コンビ名・芸風（右に小さなボタンを足せる）
-  ui.playHead = function (v, sub, tools) {
+  // withDuo なら左に2人の小さな絵（D-026）
+  ui.playHead = function (v, sub, tools, withDuo) {
     var c = v.combo;
     return el('header', { class: 'play-head' }, [
+      withDuo && c && ui.art ? ui.art.duo(c, { cls: 'mini' }) : null,
       el('div', { class: 'who' }, [
         el('p', { class: 'year', 'data-nowrap': true }, [v.yearLabel || '結成']),
         el('p', { class: 'combo' }, [el('span', { class: 'cname', 'data-name': 'clip', text: c ? c.name : '' })]),
@@ -89,6 +91,46 @@
   };
 
   // ---------------------------------------------------------------------
+  // 公開先の見分け（G-10。docs/api.md 9節「公開先の見分け」）。見分けの文字と文言はこの表だけに置く
+  // ---------------------------------------------------------------------
+  var SITE = {
+    series: { suffix: '.pages.dev', text: 'ドパシリーズのほかのゲーム', href: '../' }, // 相対のリンク（http(s):// を入れない）
+    moved: { suffix: '.github.io', text: '新しい場所で遊べます：dopa-games.pages.dev（ここで遊んだ名鑑は引き継がれません）' }, // リンクにしない文
+  };
+  ui.SITE = SITE;
+
+  // hostname → 'series' / 'moved' / null（純粋な関数。途中一致は null）
+  ui.siteKind = function (hostname) {
+    var h = typeof hostname === 'string' ? hostname.toLowerCase() : '';
+    var keys = Object.keys(SITE);
+    for (var i = 0; i < keys.length; i++) {
+      var suf = SITE[keys[i]].suffix;
+      if (h.length > suf.length && h.slice(-suf.length) === suf) return keys[i];
+    }
+    return null;
+  };
+
+  // いまの公開先：見本の上書き（ui.site）があればそれ、なければ location.hostname
+  function currentSite() {
+    if (app.site && SITE[app.site]) return app.site;
+    var host = '';
+    try {
+      host = (globalThis.location && globalThis.location.hostname) || '';
+    } catch (e) {
+      host = '';
+    }
+    return ui.siteKind(host);
+  }
+
+  // タイトルの下のほうの小さな1行（null のときは置かない）
+  function siteLine() {
+    var kind = currentSite();
+    if (kind === 'series') return el('p', { class: 'site-line' }, [el('a', { class: 'series-link', href: SITE.series.href, 'data-series-link': true, text: SITE.series.text })]);
+    if (kind === 'moved') return el('p', { class: 'site-line moved', 'data-moved': true, text: SITE.moved.text });
+    return null;
+  }
+
+  // ---------------------------------------------------------------------
   // title（タイトル・モード・名鑑と審査員の名簿への入口・続きから・結成する）
   // ---------------------------------------------------------------------
   R.title = function (root) {
@@ -126,15 +168,18 @@
           el('p', { class: 'ver', 'data-nowrap': true, 'data-version': true, text: 'ver ' + cfg.version }),
           el('p', { class: 'story', 'data-nowrap': true, text: '結成10年物語' }),
         ]),
+        ui.art.stage(null, { silhouette: true, cls: 'title-stage', react: 'haha' }),
         el('div', { class: 'title-mid' }, [
           el('p', { class: 'label', 'data-nowrap': true, text: 'モード' }),
           el('div', { class: 'modes', role: 'group' }, modes),
           el('div', { class: 'links' }, [
             el('button', { type: 'button', 'data-open': 'book', onclick: function () { ui.openBook(); } }, ['名鑑・図鑑']),
             el('button', { type: 'button', 'data-open': 'judges', onclick: function () { ui.openJudges(); } }, ['審査員の名簿']),
+            ui.soundButton(),
           ]),
         ]),
         el('p', { class: 'disclaimer', text: '実在の大会・団体・人物とは関係ありません' }),
+        siteLine(),
         el('div', { class: 'actions' }, actions),
       ]),
     );
@@ -161,6 +206,7 @@
 
     var members = el('div', { class: 'members scroll' }, c.members.map(function (m) {
       return el('div', { class: 'member', 'data-member': m.index }, [
+        ui.art.duo({ name: c.name, members: [m] }, { cls: 'member-art' }),
         el('p', { class: 'mh' }, [
           el('span', { class: 'mi', 'data-nowrap': true, text: (m.index + 1) + '人目' }),
           el('span', { class: 'role', 'data-nowrap': true, text: m.roleLabel }),
@@ -231,7 +277,7 @@
           ]),
           el('span', { class: 'badge panel-' + c.panel, 'data-nowrap': true, text: c.panelLabel }),
         ]),
-        el('p', { class: 'about', text: c.about }),
+        el('p', { class: 'about' }, [ui.art.face(c.key), c.about]),
         el('div', { class: 'jprefs' }, [pref('好きな芸風', c.likeStyle), pref('苦手', c.dislikeStyle), pref('好きな能力', c.likeAbility)]),
         ui.bondBar(c.bond, c.bondMax),
       ]);

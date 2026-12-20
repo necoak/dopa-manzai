@@ -63,7 +63,7 @@ test('エンディングの表：企画書10節の15種（表の並び）＋足�
   assert.equal(new Set(list.map((e) => e.key)).size, 20);
   assert.equal(new Set(list.map((e) => e.title)).size, 20);
   const condKeys = ['reasons', 'won', 'notWon', 'finalsMin', 'deepMin', 'popularityMin', 'chaosMin', 'ability', 'anyAbility', 'policyYears'];
-  const boostKeys = ['ability', 'popularity', 'popularityLow', 'chaos', 'winEarly', 'finals', 'deep', 'bond', 'bondSum', 'policyYears', 'modest', 'won', 'look', 'trait', 'style'];
+  const boostKeys = ['ability', 'popularity', 'popularityLow', 'chaos', 'winEarly', 'finals', 'deep', 'bond', 'bondSum', 'policyYears', 'modest', 'won', 'look', 'trait', 'style', 'wins', 'money', 'moneyLow'];
   for (const e of list) {
     assert.ok(e.base > 0, e.key);
     assert.ok(e.lines.length >= 3 && e.lines.length <= 4, e.key + ' の文は3〜4行');
@@ -245,6 +245,10 @@ test('称号（Q-14）：10前後。上から当てはまる最初の1つ（優�
   assert.equal(t({ won: true, winYear: 10, finals: 3 }), 'miracle');
   assert.equal(t({ won: true, winYear: 3, finals: 1 }), 'lightning');
   assert.equal(t({ won: true, winYear: 6, finals: 4 }), 'champion');
+  // 連覇（D-020 (1)・D-021 (3)）：連続で優勝した数の最大が2以上なら、ほかの優勝の称号より先に「{n}連覇」。n を差し込む
+  assert.equal(t({ won: true, winYear: 3, finals: 4, wins: 3, bestStreak: 3 }), 'streak');
+  assert.equal(EN.titleOf(ctx({ won: true, winYear: 3, finals: 4, wins: 3, bestStreak: 3 })).label, '3連覇');
+  assert.equal(t({ won: true, winYear: 3, finals: 4, wins: 2, bestStreak: 1 }), 'lightning', '連続でない2回の優勝は連覇ではない');
   assert.equal(t({ best: 'runnerUp', finals: 4 }), 'one_vote');
   assert.equal(t({ reason: 'retire', finals: 3 }), 'scandal');
   assert.equal(t({ finals: 3, best: 'final' }), 'resident');

@@ -407,15 +407,20 @@
     if (place === 'won') crown(state, events);
   }
 
-  // 自分の優勝：王者の年へ（Q-07：次の年から大会に出ない）。持ち味（青）を1つ（Q-08 (2)）
+  // 自分の優勝：次の年は売れっ子の年（D-020 (2)。大会には出る）。優勝の回数と連覇を数える（D-020 (1)）。持ち味（青）を1つ（Q-08 (2)）
   function crown(state, events) {
     const config = C();
     state.champion = true;
-    state.winYear = state.year;
+    if (state.winYear === null || state.winYear === undefined) state.winYear = state.year; // 初めて優勝した年
+    const years = state.winYears || (state.winYears = []);
+    state.streak = years.length && years[years.length - 1] === state.year - 1 ? (state.streak || 0) + 1 : 1;
+    state.bestStreak = Math.max(state.bestStreak || 0, state.streak);
+    years.push(state.year);
+    state.wins = years.length;
     const rng = Dopa.rng.create(state.rng.contest);
     Dopa.career.gainOneOf(state, rng, events, config.traits.filter((t) => t.color === config.traitGain.winColor).map((t) => t.key));
     state.rng.contest = rng.save();
-    events.push({ type: 'crowned', year: state.year, name: state.combo.name, text: U().fill(config.text.voteText.champion, { name: state.combo.name }) });
+    events.push({ type: 'crowned', year: state.year, name: state.combo.name, text: U().fill(config.text.voteText.champion, { name: state.combo.name }), wins: state.wins, streak: state.streak });
   }
 
   // next（final・vote）。年末へ進むときは true（career が年末に入る）
@@ -729,7 +734,19 @@
     if (V) {
       const rank = V.ranking.find((x) => x.id === ME).rank;
       const key = rank === 1 ? 'won' : rank === 2 ? 'runnerUp' : 'third';
-      me = { place: key, placeLabel: vt[key], votes: V.counts[ME], votesLabel: U().fill(vt.votes, { n: V.counts[ME] }) };
+      // winCount・winsText（D-020・画面の優勝の全面の演出）：優勝の回数（今年を含む）と「◯連覇」（連覇中は優先）／「◯回目の優勝」／「初優勝」。優勝していなければ winsText は null
+      // votePerformed のイベントは crown（数を足す）の前に作るので、今年の優勝がまだ数に入っていなければ足して見せる
+      const ys = state.winYears || [];
+      const counted = ys.length > 0 && ys[ys.length - 1] === state.year;
+      let wins = state.wins || 0;
+      let streak = state.streak || 0;
+      if (key === 'won' && !counted) {
+        streak = ys.length && ys[ys.length - 1] === state.year - 1 ? streak + 1 : 1;
+        wins += 1;
+      }
+      let winsText = null;
+      if (key === 'won') winsText = streak >= 2 ? U().fill(vt.winStreak, { n: streak }) : wins >= 2 ? U().fill(vt.winNth, { n: wins }) : vt.winFirst;
+      me = { place: key, placeLabel: vt[key], votes: V.counts[ME], votesLabel: U().fill(vt.votes, { n: V.counts[ME] }), winCount: wins, winsText };
     }
     return {
       year: state.year,

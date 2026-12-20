@@ -21,11 +21,15 @@
 // - CSS: src/styles/order.json の順。order.json がなければ src/styles/ 直下の *.css を名前順
 // - スクリプト: src/engine/order.json → src/ui/order.json の順（各ディレクトリからの相対ファイル名の配列）
 //   order.json がないときは空の配列として扱う。モジュールではなく普通のスクリプトとして埋め込む
+// - 版（G-09。docs/api.md 10.1節）: src/engine/config.js を node:vm で動かして Dopa.config.version を読み、
+//   2枚の <head> の <meta charset="utf-8"> のすぐあとに <meta name="dopa-version" content="（版）"> を1つ差し込む。
+//   版は src/index.html に直書きしない。読めない・形が /^\d+\.\d+(\.\d+)?$/ でないときはビルドを止める
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep, posix } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
+import vm from 'node:vm';
 import { minifyCss, minifyJs, checkJs, MinifyError } from './minify.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,11 +45,41 @@ const SELFTEST_NAME = /^selftest/;
 const MARK_STYLES = '<!-- @@DOPA_STYLES@@ -->';
 const MARK_SCRIPTS = '<!-- @@DOPA_SCRIPTS@@ -->';
 
+// 版（G-09。docs/api.md 10.1節）
+const CONFIG = join(SRC, 'engine', 'config.js');
+export const VERSION_FORM = /^\d+\.\d+(\.\d+)?$/;
+const META_CHARSET = '<meta charset="utf-8">';
+
 const warnings = [];
 
 function fail(message) {
   console.error(`ビルド失敗: ${message}`);
   process.exit(1);
+}
+
+// config.js の文から版を読む。読めない・形が違うときは Error（メッセージは「ビルド失敗: 」のあとに出す文）
+export function readVersion(configText, name = 'src/engine/config.js') {
+  const sandbox = {};
+  sandbox.globalThis = sandbox;
+  let version;
+  try {
+    vm.runInNewContext(configText, sandbox, { filename: name });
+    version = sandbox.Dopa && sandbox.Dopa.config && sandbox.Dopa.config.version;
+  } catch (e) {
+    throw new Error(`${name} を読めません（${e.message}）`);
+  }
+  if (typeof version !== 'string' || !VERSION_FORM.test(version)) {
+    throw new Error(`${name} の Dopa.config.version（${JSON.stringify(version)}）の形が違います（0.2・0.2.1・1.0 の形にしてください）`);
+  }
+  return version;
+}
+
+// <head> の <meta charset="utf-8"> のすぐあとに版の meta を1つ差し込む
+export function injectVersion(html, version) {
+  const parts = html.split(META_CHARSET);
+  if (parts.length !== 2) throw new Error(`src/index.html に ${META_CHARSET} がちょうど1つ必要です（${parts.length - 1}個あります）`);
+  if (/name="dopa-version"/.test(html)) throw new Error('src/index.html に dopa-version の meta を直書きしないでください（版は config.js から入れます）');
+  return parts[0] + META_CHARSET + `\n<meta name="dopa-version" content="${version}">` + parts[1];
 }
 
 function rel(p) {
@@ -185,7 +219,14 @@ function main() {
   for (const a of args) if (a !== '--no-minify') fail(`知らないオプションです: ${a}（使えるのは --no-minify）`);
   const minify = !args.includes('--no-minify');
   if (!existsSync(TEMPLATE)) fail('src/index.html がありません');
-  const template = readText(TEMPLATE);
+  let template = readText(TEMPLATE);
+  let version;
+  try {
+    version = readVersion(readText(CONFIG));
+    template = injectVersion(template, version);
+  } catch (e) {
+    fail(e.message);
+  }
 
   const styles = collect(join(SRC, 'styles'), '.css', { fallbackToAll: true });
   const engine = collect(join(SRC, 'engine'), '.js', { fallbackToAll: false });
@@ -226,6 +267,7 @@ function main() {
   };
 
   console.log(`ビルド完了: ${rel(OUT)}（本番）と ${rel(OUT_TEST)}（検査用）`);
+  console.log(`  版: ${version}（<meta name="dopa-version">）`);
   show('CSS', styles);
   show('エンジン', engine);
   show('UI（両方に入る）', ui.filter((f) => !isSelfTest(f)));
@@ -235,4 +277,5 @@ function main() {
   for (const w of warnings) console.warn(`警告: ${w}`);
 }
 
-main();
+// テストから readVersion・injectVersion を読み込むときは動かさない
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();

@@ -2,6 +2,155 @@
 
 持ち主：PM。M1 の節は D-002（納期優先）により PO が書いた。M2 の節は PM が書いた（2026-12-19）。タスクの状態の列と宿題の行は PO も書いてよい（`CLAUDE.md`）。
 
+## M3「1.0 公開」（D-U9。2026-12-20、PM）
+
+0.2.1（作業ブランチの f78f4e4。D-U8・D-020〜D-027）を **1.0** として main に入れて公開する。あわせてシリーズ共通の依頼 G-09（版の上げ方）と G-10（ランディングページへのリンク）を入れる。期限：2026-12-20 18:30 の前。約束は `docs/api.md` の 9節「公開先の見分け」・9.6節（見本42）・10.1節（版の上げ方）に、この計画で書き足した（T-501 のコミットに入れる）。
+
+### 全部の回に共通（PO が指示文に写す）
+
+- 作業ブランチは `claude/wonderful-gates-asvmrh`。main（0.2、4e24c67）は作業ブランチの祖先なので、取り込みは早送りで済む見込み。main への直接の push はユーザーが止めたので、取り込みはプルリクエスト（T-506）
+- 読むもの：`CLAUDE.md`、`docs/decisions.md` の D-U9（と 0.2.1 の中身 D-U8・D-020〜D-027）、`docs/api.md` の 9節「公開先の見分け」・9.6節・10.1節、このファイルの担当のタスクの行と完了条件
+- **乱数の引く順と、いまある値の意味を変えない。** 見本の足し算は表に2行を足すだけ（ほかの見本の局面を変えない）
+- **見た目が変わるのは次の局面だけ**（e2e が基準画像を足す・更新してよいのもこれだけ）：版の文字「ver 1.0」で変わる `title`・`title:returning`・`result`・`result:win`（タイトルの ver と結果の共有の文面。`result` の基準画像に「ドパ漫 ver 0.2.1」が写っているのを確かめた）、足す `title:series-link`・`title:moved`。基準画像は更新16枚＋新規8枚の見込み（P-12 を PO が決める）
+- e2e が回せないセッションでは、e2e の回を飛ばし、qa が `node tools/shot.mjs` と `--sizes 320x568` の画像で同じことを見る。基準画像は宿題に行を足す（ただし公開の前に作るのが原則。P-13）
+- コミットは PO（または pm）が、qa の合格の行（`docs/qa/log.md`）を確かめてからタスク単位で行い、そのたびに push する（作業ブランチへ）
+
+### タスク
+
+| # | タスク | 担当（持ち主） | 状態 | 依存 | 完了条件 |
+| --- | --- | --- | --- | --- | --- |
+| T-500 | M3 の計画：この節、`docs/api.md` の 9節「公開先の見分け」・9.6節・10.1節 | pm | 済み（PO の確認とコミット待ち） | — | この節と `docs/api.md` の書き足しがある |
+| T-501 | エンジン：`config.version` を `'1.0'` に、見本 `title:series-link`・`title:moved` を足す、エンジンのテスト | dev-engine | 完了 | — | 下の「完了条件」 |
+| T-501d | 文書：`docs/game-design.md` のバージョンの欄と `docs/changelog.md`（新規） | PO（持ち主の表のとおり。`docs/changelog.md` の持ち主は P-11） | 完了 | — | 下の「完了条件」 |
+| T-502 | ビルド：`dist/` の `<head>` に `<meta name="dopa-version">`、ビルドのテスト | dev-ui | 完了 | T-501（版の値） | 下の「完了条件」 |
+| T-503 | 画面：タイトルの公開先の出し分け、見本2つの描き分け、自己テスト | dev-ui | 完了 | T-501（見本2つ） | 下の「完了条件」 |
+| T-504 | e2e：title・title:returning・result・result:win の更新、title:series-link・title:moved の新規、targets.json | e2e | 完了 | T-501〜T-503 | 下の「完了条件」 |
+| T-505 | qa：(a) 下準備（flow のテストの版と見本の数、G-09・G-10 の spec、device-check）と (b) 1.0 の総合検証 | qa | 完了 | (a) なし ／ (b) T-504 | 下の「完了条件」 |
+| T-506 | 公開：作業ブランチの push、プルリクエスト、main への取り込み、公開の確かめ、報告 | PO（ユーザーの操作が要るかは P-14） | 未着手 | T-505 の合格とコミット | 下の「完了条件」 |
+
+### 完了条件
+
+#### T-501 エンジン（dev-engine）
+
+1. `Dopa.config.version === '1.0'`。`view.version` も `'1.0'`。版の形は `/^\d+\.\d+(\.\d+)?$/`。config.js の版のコメントを「1.0（D-U9）」に直す
+2. `src/engine/presets.js` の表の `title:returning` のすぐあとに `title:series-link` と `title:moved` を足す。どちらも `title`（なし）と同じ局面（`seed: null, state: null, profile: 空, run: null`）で、`ui` だけが `{ site: 'series' }`・`{ site: 'moved' }`（`docs/api.md` 9.6節）。`Dopa.presets.list()` が42件で、9.6節の表と同じ並び
+3. `tests/engine/config.test.js`・`view.test.js` の版の確かめを `'1.0'` に、`presets.test.js` の表と数を42に。ほかの見本の局面・シード・乱数の引く順を変えない（`tools/sim.mjs` の I1〜I13 が 13/13 のまま。版の文字は数値に効かないので、回すのは確かめのため1回）
+4. `node --test tests/engine/` が合格。`node tools/gate.mjs --quick --shot` は、qa の T-505a（回1で並行）が終わっていれば `tests/flow/` も合格。終わっていなければ、落ちるのが版（`'0.2.1'`）と見本の数（40）の2件だけであることを報告する
+5. `src/ui/` を触らない（見本2つが画面で描き分けられないのは T-503 まで約束どおり。2つとも、ふつうのタイトルと同じ見た目に出る）
+
+#### T-501d 文書（PO）
+
+1. `docs/game-design.md` 15行目のバージョンの欄を「1.0「結成10年物語」（タイトル画面に「ver 1.0」と出す）」にする。0.2.1 の中身（D-021 の「企画書5・10・15節は PO があとで写す」）が未反映なら、それも写す（PO の判断）
+2. `docs/changelog.md` を新しく作る。中身は下の「changelog の下書き」（PO が直してよい）。新しい順、`## 版（日付）` の下に遊ぶ人に分かる言葉で1〜3行
+3. 2つとも `docs/api.md` 10.1節の決まりと合う（qa が T-505b で見る）
+
+#### T-502 ビルド（dev-ui）
+
+1. `tools/build.mjs` が `src/engine/config.js` から版を読み（`node:vm` で動かして `Dopa.config.version` を読む。正規表現で拾わない）、`dist/index.html` と `dist/index.test.html` の両方の `<head>` に `<meta name="dopa-version" content="1.0">` を**ちょうど1つ**書き入れる。`src/index.html` には版を直書きしない（目印を置くか、`<meta charset>` のあとに差し込む。やり方は自由）
+2. 版が読めない・形が `/^\d+\.\d+(\.\d+)?$/` でないときは、ビルドを止める（`ビルド失敗: …`）
+3. `tests/build/` に確かめを足す：本番の1枚の `<head>` の中に `name="dopa-version"` の meta が1つあり、`content` が `config.version` と一致する。検査用の1枚にも同じ meta がある（`two-files.test.js` の「違いは自己テストの塊だけ」が保たれる）
+4. 出力は毎回同じ（タイムスタンプなし）。`node tools/check.mjs` が合格（`http(s)://` なし）
+5. 見た目は変わらない（meta は描かれない）
+
+#### T-503 画面（dev-ui）
+
+1. 見分けと文言を UI の1か所にまとめる（`docs/api.md` 9節「公開先の見分け」。例：`SITE` の表と `Dopa.ui.siteKind(hostname)`）。`siteKind` は `.pages.dev` で終わる → `'series'`、`.github.io` で終わる → `'moved'`、ほか（`''`・`localhost`・`127.0.0.1`・`necoak.github.io.example` のような途中一致）→ `null`
+2. 見本の `ui.site` があれば、それを `location.hostname` の判定の代わりに使う（`title:series-link`・`title:moved`）。ふつうの `title`・`title:returning` と、プレイ中に戻ったタイトルは `location.hostname` で決める
+3. `'series'`：タイトルの下のほう（「実在の大会・団体・人物とは関係ありません」の行の近く。主ボタンより上）に、小さな字（関係ない旨の行と同じくらい。`--fs-min` 以上）で1行のリンク「ドパシリーズのほかのゲーム」。`<a href="../" data-series-link>`。主ボタン「結成する」より目立たない（太字・主ボタンの色・枠を使わない）。タップの高さは `--tap-min` を満たす
+4. `'moved'`：同じ場所に、リンクにしない文「新しい場所で遊べます：dopa-games.pages.dev（ここで遊んだ名鑑は引き継がれません）」（`data-moved`。`<a>` を含まない）。幅320で折れてよい（`data-nowrap` を付けない）が、はみ出さない
+5. `null`：どちらも出さない（要素を置かない）。e2e と `tools/shot.mjs` の環境（ファイル・手元のサーバー）では、ふつうの `title`・`title:returning` の見た目が版の文字のほかは変わらない
+6. 自己テスト（`registerSelfTest`、`{ screen: 'title' }`）：
+    - `title:series-link`：`[data-series-link]` が1つあり、`<a>` で、`getAttribute('href') === '../'` ちょうど。文が「ドパシリーズのほかのゲーム」。`[data-moved]` がない
+    - `title:moved`：`[data-moved]` が1つあり、文が上の案内と一致し、自分も中身も `<a>` でない（`href` を持たない）。`[data-series-link]` がない
+    - ふつうの `title`（見本なし）と `title:returning`：`[data-series-link]` も `[data-moved]` もない
+    - `siteKind` の表のテスト（上の1の各入力）
+    - 既存の「主ボタンがいちばん下」「名前・ver・大会名…」が、見本2つでも合格する
+7. 見た目を変えるのは `title` の画面だけ（`src/ui/` の title・`src/styles/`。ほかの画面のCSSを動かさない）。`node tools/gate.mjs --quick --shot` が合格。幅320（`node tools/shot.mjs --sizes 320x568`）でも崩れない
+
+#### T-504 e2e（e2e）
+
+1. `npm run e2e:targets` で一覧が42局面になる（`title:series-link`・`title:moved` が増える）
+2. 基準画像の更新は `title`・`title:returning`・`result`・`result:win`（各4環境、16枚）だけ。違いが「ver 0.2.1 → ver 1.0」だけであることを目で見て記録する。新規は `title:series-link`・`title:moved`（各4環境、8枚）で、リンクの1行・案内の文が見え、主ボタンより目立たないことを目で見る。ほかの基準画像が1枚も変わらない
+3. 自己テスト（T-503 の6）が全環境で合格。`npm run e2e` が全部合格
+4. （足してよい）`tests/e2e/prod.e2e.mjs` に、本番の1枚の `meta[name="dopa-version"]` が `config.version` と同じであることの確かめ
+
+#### T-505 qa（a：下準備、b：総合検証）
+
+(a) 回1 で T-501 と並行。**ビルドしない**（`tests/flow/` を回すときは `node --test tests/flow/` だけ）。
+
+1. `tests/flow/spec.test.js` の版の確かめを `'1.0'` に、見本の数を42（`title:series-link`・`title:moved` を足した表）にする
+2. G-09 の spec を企画（この完了条件と `docs/api.md` 10.1節）から書く：版の形、`docs/changelog.md` の先頭の見出しの版が `config.version` と一致、`docs/game-design.md` のバージョンの欄が一致（T-501d ができるまでは落ちてよい。回4 で通す）
+3. `docs/qa/device-check.md` に 0.2.1・1.0 の実機の項目（効果音と笑い声の大きさ、優勝の全面演出、絵の動き、`.pages.dev` でのリンクの押しやすさ）を足す（D-024 で後回しにしたもの）
+
+(b) 回4。
+
+1. `node tools/gate.mjs`（sim を含む全部）が合格し、「回していないもの」「注意」の行がない。e2e の合格を T-504 の報告と自分の実行で確かめる
+2. G-09：`dist/index.html` の `<head>` に `<meta name="dopa-version" content="1.0">` が1つ。`config.version`・企画書の欄・`docs/changelog.md` の先頭が 1.0 でそろう。changelog が新しい順で、各版1〜3行、遊ぶ人に分かる言葉
+3. G-10：`title:series-link` の href がちょうど `"../"`、`title:moved` がリンクでない、ふつうの title にどちらもない（自己テストを読んで判定）。成果物に `http(s)://` がない
+4. 0.2.1 の決定（D-U8・D-020〜D-027）と企画書の突き合わせを1回通す（D-024 で後回しにした qa の通しの検証）。時間がなければ PO と相談し、残りを宿題にする（P-15）
+5. `docs/qa/log.md` に T-501〜T-504 の合格の行
+
+#### T-506 公開（PO）
+
+1. T-501〜T-505 のコミットを作業ブランチに push
+2. 作業ブランチ → main のプルリクエストを作る（題「1.0：ドパ漫を公開版 1.0 に」。本文に changelog の 1.0 の節と qa の合格）。作り方と、取り込む人は P-14
+3. 取り込んだ main の `dist/index.html` に `<meta name="dopa-version" content="1.0">` があることを確かめる（`git show main:dist/index.html`）
+4. ユーザーに「ドパ漫 を 1.0 で公開した」と報告する（ハブの一覧の版を直すため）。あわせて PR の場所と、実機の確認項目（`docs/qa/device-check.md`）を渡す
+
+### changelog の下書き（`docs/changelog.md`。T-501d で PO が置く）
+
+```markdown
+# ドパ漫 変更履歴
+
+## 1.0（2026-12-20）
+
+- 王者も毎年大会に出られて、連覇をねらえるようになりました。優勝の次の年は売れっ子でテレビの仕事に追われ、ネタ作りの暇がありません。所持金も増えたり減ったりします
+- 先輩と飲み歩くと、その人の色に染まります（破天荒な先輩なら破天荒に、真面目な先輩なら真面目に）。誰がどんな人かも札で分かります
+- 舞台・2人・審査員の絵と動き、客席の笑い声、ウケたときの派手な演出と画面いっぱいの「優勝！」が入りました。大会のテンポも速くなりました
+
+## 0.2（2026-12-20）
+
+- 結成ガチャから始まる「結成10年物語」に作り直しました。10年のうちに「笑い納め杯」の優勝をめざします
+- 毎年の方針と1年の流れ、予選から決勝・最終決戦まで、審査員12人との縁、破天荒が過ぎると事件で引退
+- 終わり方で決まる「その後の人生」のエンディングと、名鑑・図鑑
+
+## 0.1（2026-12-19）
+
+- 最初の公開。コンビを組んで、1つの大会（約3分）で予選から決勝・最終決戦まで勝ち上がります
+```
+
+0.2.1 は main に入らなかったので、1.0 にまとめた（D-U9）。タイトルからシリーズのほかのゲームへのリンク（G-10）は遊びの変化ではないので、changelog には書かない（PO が書きたければ 1.0 の3行目に足す）。
+
+### 割り当て表
+
+起動するのは PO だけ（S-02）。検証の回（e2e・qa の b）のあいだは、ほかの誰にも作業ツリーを書かせない（S-07）。同じ回に並べるのは、持ち場が重ならず、ビルドするのが多くても1体の組み合わせだけ（回1：ビルドするのは dev-engine だけ。qa の a はビルドしない、PO は文書だけ）。
+
+| 回 | タスク | 担当 | 並行 | 依存 | 見た目を変える画面 | 指示の要点 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | T-501 | dev-engine | T-505a・T-501d と並行 | — | 変える：`title`・`title:returning`・`result`・`result:win`（版の文字だけ）。足す：`title:series-link`・`title:moved`（この回ではふつうのタイトルと同じ見た目） | 触るのは `src/engine/config.js`・`src/engine/presets.js`・`tests/engine/`。`docs/api.md` 9.6節の表どおりに足す。約10分 |
+| 1 | T-505a | qa | T-501・T-501d と並行（ビルドしない） | — | なし | 触るのは `tests/flow/`・`docs/qa/`。`node tools/gate.mjs` を回さない |
+| 1 | T-501d | PO | 並行（文書だけ） | — | なし | 下書きを `docs/changelog.md` に写す。企画書の欄 |
+| 2 | T-502・T-503 | dev-ui（1回の起動で2つ） | — | 回1 | 回1 と同じ（`title:series-link`・`title:moved` がここで描き分けられる） | 触るのは `tools/build.mjs`・`tests/build/`・`src/ui/`（title と自己テスト）・`src/styles/`（title の行だけ）。最後に `node tools/gate.mjs --quick --shot`。約25分 |
+| 3 | T-501〜T-503 の検証 | e2e | — | 回2 | 回1 と同じ | T-504 の完了条件。更新16枚＋新規8枚のはず。それ以外が変わったら止めて報告。約20分 |
+| 4 | T-501〜T-504 の検証 | qa（T-505b） | — | 回3 | — | T-505b の完了条件。約25分 |
+| 5 | コミット | PO（または pm） | — | 回4 が合格 | — | T-500（`docs/backlog.md`・`docs/api.md`）、T-501（`src/engine/`・`tests/engine/`・`docs/game-design.md`・`docs/changelog.md`）、T-502・T-503（`tools/build.mjs`・`tests/build/`・`src/ui/`・`src/styles/`・`dist/`）、T-504・T-505（`tests/e2e/`・`tests/flow/`・`docs/qa/`）、D-U9 の記録（`docs/decisions.md`）。そのたびに作業ブランチへ push |
+| 6 | T-506 | PO（→ ユーザー） | — | 回5 | — | PR、取り込み、main の meta の確かめ、「ドパ漫 を 1.0 で公開した」の報告 |
+| 7 | 状況 | pmo | 回6 と並行してよい（文書だけ） | 回5 | — | `docs/status.md` を 1.0 公開に |
+
+見込み：起動6回（dev-engine 1、qa 2、dev-ui 1、e2e 1、pmo 1）。直列の回は 回1 → 2 → 3 → 4 → 5 → 6 で、およそ1時間40分。
+
+### PO に決めてほしいこと（M3）
+
+| # | 中身 | PM の案 |
+| --- | --- | --- |
+| P-11 | `docs/changelog.md` の持ち主（`CLAUDE.md` の表にない） | PO（企画書と同じ「遊ぶ人に向けた正の文書」）。表に足すのは PO の持ち場の `CLAUDE.md` |
+| P-12 | ユーザーの文は「見た目を変えるのは title と見本2つだけ」だが、版の文字で `title:returning`・`result`・`result:win` の基準画像も変わる（「ver 0.2.1」が写っている） | 版の文字の違いだけなら更新してよい（e2e が違いを目で見て記録する）。ユーザーへの最後の報告で一言添える |
+| P-13 | e2e が回せないときに公開を待つか | 待つ（G-10 の見本2つは基準画像まで作ってから公開）。回せないなら、qa の shot の目視で公開し、基準画像を宿題にするかを PO が決める |
+| P-14 | プルリクエストの作り方と、取り込む人（`gh` が使えるか。main への直接 push は止められている） | PO が作業ブランチを push → PR を作る手段がなければ `compare` の URL をユーザーに渡し、ユーザーが作って取り込む。早送りで取り込める見込み |
+| P-15 | 0.2.1 の qa の通しの検証（D-024 で後回し）を、1.0 の公開の前にどこまでやるか | 全ゲート・e2e・G-09/G-10 は必ず。D-020〜D-027 の突き合わせは回4 の中で時間の許す範囲、残りは宿題（公開後に） |
+| P-16 | GitHub Pages（`necoak.github.io/dopa-manzai/`、止まっている）の扱い | 触らない。main に入ると `pages.yml` が動く設定のままなので、もし動けば `.github.io` では T-503 の引っ越しの案内が出る（意図どおり）。止めたままにするなら `.github/`（PO の持ち場）で別に判断 |
+| P-17 | T-501 に持ち場の例外は作らない（`tests/flow/` の版と見本の数は qa が T-505a で直す）。回1 に3体を並べてよいか | 並べる（qa はビルドしない、PO は文書だけ） |
+
 ## M2「0.2 結成10年物語」
 
 企画書 `docs/game-design.md`（0.2。D-U6）を全部作る。0.1 の画面・エンジン・flow のテストは片付けて作り直す。約束は `docs/api.md`（0.2 の骨組み。細部はエンジンのタスクが埋める）。企画書の仕組みの未決は `docs/decisions.md` の「M2 の未決事項」（Q-番号）で、PO が決めるまでは現案で進める。

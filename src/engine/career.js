@@ -19,8 +19,11 @@
 // 乱数の流れ 'year'（Dopa.rng.stream(seed, 'year', 年)。policy で作り、分かれ道・事件で止まっても state.rng.year から続きを引く）。
 // 1か月の中で引く順（docs/api.md 3節）：
 //   休みの月：引かない
+//   売れっ子の年（優勝の次の年。D-020 (2)）の活動の月：はじめに テレビの仕事に置き換わるか chance(busy.tvChance)（ほかの年は引かない）
 //   活動の月：分かれ道が出るか chance（その年 maxPerYear 回に達していなければ）→ 出たら どれか weighted → 審査員 int（要るものだけ）
 //             出なければ 月の出来事の段 weighted → grow の項目ごとに（能力 int → 伸び between）× count → 人気 between → 破天荒 between
+//             （先輩と飲み歩くの破天荒は、飲んだ審査員の向きの幅で between。ふつうの人は [0, 0] で引かない。能力の pool 'liked' は1つなので int(1)）
+//             所持金は乱数を引かない（config.money）
 //             → 縁の審査員 int（theater・random のとき）→ 縁 between → 持ち味の抽選 chance →（当たれば）色 weighted → 持ち味 int → 付く人 int（同じ数のとき）
 //   予選の月：出来のリール weighted
 //   分かれ道を選んだ：芸風の抽選 int（style の選択肢）、付く人 int（traitAdd で同じ数のとき）
@@ -80,8 +83,6 @@
   }
   // その月の種類（main で何をするか）
   function monthKind(state, m) {
-    const cal = C().calendar;
-    if (state.champion && m >= cal.championFrom) return 'champion';
     if (state.contest && state.contest.status === 'entered' && isRoundMonth(m)) return 'qualifier';
     if (state.contest && (state.contest.status === 'barred' || state.contest.status === 'out') && m >= firstRoundMonth()) return 'offseason';
     return 'activity';
@@ -127,6 +128,9 @@
       qualifier: null,
       stop: false,
       jackpot: false,
+      money: 0, // その月の所持金の増減（万円。D-020 (5)）
+      moneyText: null,
+      broke: false, // バイト漬けの月か（D-020 (5)）
     };
   }
 
@@ -217,6 +221,31 @@
     return has(state, 'beloved') ? Math.round(amount * C().traitEffects.beloved.bondMult) : amount;
   }
 
+  // 所持金（D-020 (5)）。行の money に増減を足す（行がなければ所持金だけ）
+  function moneyText(n) {
+    return U().fill(C().text.money.amount, { n });
+  }
+  function moneyDeltaText(n) {
+    return U().fill(C().text.money.delta, { sign: n > 0 ? '+' : n < 0 ? '−' : '±', n: Math.abs(n) });
+  }
+  career.moneyText = moneyText;
+  career.moneyDeltaText = moneyDeltaText;
+  function changeMoney(state, row, amount) {
+    if (!amount) return;
+    state.money = (state.money || 0) + amount;
+    if (row) {
+      row.money = (row.money || 0) + amount;
+      row.moneyText = moneyDeltaText(row.money);
+    }
+  }
+  // 1か月の収支：収入 − 生活費
+  function monthMoney(state, row, income) {
+    changeMoney(state, row, income - C().money.living);
+  }
+  function isBroke(state) {
+    return (state.money || 0) < C().money.broke.below;
+  }
+
   // 毎月のクセ（深夜の投稿癖：毎月、破天荒が +2）
   function monthTick(state, row) {
     if (has(state, 'night_post')) changeChaos(state, row, C().traitEffects.night_post.monthlyChaos);
@@ -290,6 +319,7 @@
     const t = C().text;
     const row = newRow(state, 'rest', 'rest', t.rest);
     monthTick(state, row);
+    monthMoney(state, row, 0);
     state.rest -= 1;
     pushRow(state, events, row);
   }
@@ -309,7 +339,18 @@
   function poolOf(state, pool) {
     if (Array.isArray(pool)) return pool.slice();
     if (pool === 'neta') return C().netaAbilities.slice();
+    if (pool === 'liked') return [likedAbility(state)];
     return R().policyOf(state.policy.key).grows.slice();
+  }
+
+  // 先輩と飲み歩くで伸びる能力：飲んだ審査員の好きな能力（好みが明かされていなくても。D-020 (3)）
+  function likedAbility(state) {
+    return state.judges[judgeIndex(state.policy.judge)].likeAbility;
+  }
+  // 破天荒の幅：配列ならそのまま、向きごとの表（飲み歩く）なら飲んだ審査員の向き（D-020 (3)）
+  function chaosRange(state, chaos) {
+    if (Array.isArray(chaos)) return chaos;
+    return chaos[R().judgeOf(state.policy.judge).stance];
   }
 
   function pickBondJudge(state, rng, who) {
@@ -327,21 +368,34 @@
     const tier = drawTier(state, rng, table, fx);
     const row = newRow(state, kind, tier.key, tier.label);
     row.jackpot = !!tier.jackpot;
+    const M = C().money;
+    const broke = isBroke(state); // バイト漬け（D-020 (5)）：月のはじめに所持金がマイナス
+    if (broke) {
+      row.broke = true;
+      row.text.push({ text: C().text.money.broke });
+    }
     for (const g of tier.grow || []) {
       const rest = poolOf(state, g.pool);
       for (let i = 0; i < g.count && rest.length; i += 1) {
         const key = rest.splice(rng.int(rest.length), 1)[0];
-        changeAbility(state, row, key, abilityGain(state, key, rng.between(g.range[0], g.range[1])));
+        let gain = abilityGain(state, key, rng.between(g.range[0], g.range[1]));
+        if (broke && gain > 0) gain = Math.round(gain * M.broke.growMult);
+        changeAbility(state, row, key, gain);
       }
     }
     if (tier.popularity) changePopularity(state, row, popularityGain(state, rng.between(tier.popularity[0], tier.popularity[1]), !!fx.tvWork));
-    if (tier.chaos) changeChaos(state, row, rng.between(tier.chaos[0], tier.chaos[1]));
+    if (tier.chaos) {
+      const cr = chaosRange(state, tier.chaos);
+      changeChaos(state, row, rng.between(cr[0], cr[1]));
+    }
     if (tier.bond) {
       const judge = pickBondJudge(state, rng, tier.bond.who);
       changeBond(state, row, events, judge, bondGain(state, rng.between(tier.bond.range[0], tier.bond.range[1])));
     }
     if (tier.trait) jackpotTrait(state, rng, row, events);
     monthTick(state, row);
+    const table2 = kind === 'activity' ? state.policy.key : kind;
+    monthMoney(state, row, ((M.income[table2] || {})[tier.key] || 0) + (broke ? M.broke.income : 0));
     pushRow(state, events, row);
   }
 
@@ -381,6 +435,7 @@
       perform: { key: tier.key, label: tier.label, delta: tier.delta },
     };
     monthTick(state, row);
+    monthMoney(state, row, config.money.qualifier);
     if (passed) {
       state.contest.round = ri + 1;
       if (ri === config.qualifiers.rounds.length - 1) state.contest.status = 'qualified';
@@ -481,10 +536,6 @@
 
   function entryRow(state, events) {
     const t = C().text;
-    if (state.champion) {
-      pushRow(state, events, newRow(state, 'entry', 'champion', t.entryChampion));
-      return;
-    }
     if (state.contest.status !== 'pending') return; // 活動自粛で出られない年は、出られなくなったときに1行出している
     state.contest.status = 'entered';
     pushRow(state, events, newRow(state, 'entry', 'entry', t.entry));
@@ -509,6 +560,8 @@
             break;
           }
         } else {
+          // 売れっ子の年（D-020 (2)）：活動の月の一部がテレビの仕事に置き換わる
+          if (c.kind === 'activity' && state.busy && rng.chance(config.busy.tvChance)) c.kind = 'champion';
           if (tryFork(state, rng, events, c.kind)) {
             c.step = 'incident';
             break;
@@ -548,7 +601,7 @@
     state.policy = { key: p.key, judge: p.needsJudge ? action.judge : null };
     state.rng.year = Dopa.rng.stream(state.seed, 'year', state.year);
     state.cursor = { month: 1, step: 'main', kind: null };
-    state.contest = { status: state.champion ? 'none' : 'pending', round: 0, reach: null };
+    state.contest = { status: 'pending', round: 0, reach: null }; // D-020 (1)：優勝した組も毎年大会に出る
     state.forks = 0;
     state.incidents = [];
     state.timeline = [];
@@ -658,12 +711,11 @@
 
   function reachOf(state) {
     const c = state.contest;
-    if (!c) return 'champion';
+    if (!c) return 'barred';
     if (c.status === 'out') return c.reach;
     if (c.status === 'final') return c.place || 'final'; // 決勝で4〜10位・最終決戦で3位・準優勝・優勝（T-414）
     if (c.status === 'qualified') return 'qualified';
-    if (c.status === 'barred') return 'barred';
-    return 'champion';
+    return 'barred';
   }
 
   function pushHistory(state, reach) {
@@ -700,7 +752,11 @@
     }
     const reach = reachOf(state);
     pushHistory(state, reach);
-    state.yearEnd = { reach, bonds };
+    // 大会の賞金（D-020 (5)）
+    const before = state.money;
+    const prize = C().money.prize[reach] || 0;
+    changeMoney(state, null, prize);
+    state.yearEnd = { reach, bonds, money: { start: state.yearStart && state.yearStart.money !== undefined ? state.yearStart.money : before, prize, total: state.money } };
     state.phase = 'yearEnd';
     state.stage = null;
     events.push({ type: 'yearEnded', year: state.year, reach, reachLabel: C().text.reach[reach], bonds: U().clone(bonds) });
@@ -709,6 +765,8 @@
   }
 
   career.continueYear = function (state, events) {
+    // 優勝の次の年は売れっ子の年（D-020 (2)）
+    state.busy = !!(state.yearEnd && state.yearEnd.reach === 'won');
     state.year += 1;
     state.phase = 'year';
     state.policy = null;
@@ -720,7 +778,7 @@
     state.stop = null;
     state.yearEnd = null;
     Dopa.contest.resetYear(state);
-    state.yearStart = { abilities: U().clone(state.abilities), chaos: state.chaos, popularity: state.popularity };
+    state.yearStart = { abilities: U().clone(state.abilities), chaos: state.chaos, popularity: state.popularity, money: state.money };
     events.push({ type: 'yearStarted', year: state.year, yearLabel: U().fill(C().text.yearLabel, { n: state.year }) });
   };
 
@@ -742,11 +800,18 @@
   // actions（engine.actions から）
   // =========================================================================
 
+  // 売れっ子の年に選べない方針か（D-020 (2)）
+  function policyDisabled(state, key) {
+    return !!state.busy && C().busy.disabled.indexOf(key) >= 0;
+  }
+  career.policyDisabled = policyDisabled;
+
   career.actions = function (state) {
     const config = C();
     if (state.phase === 'year') {
       const out = [];
       for (const p of config.policies) {
+        if (policyDisabled(state, p.key)) continue; // 売れっ子の年は選べない（D-020 (2)）
         if (p.needsJudge) for (const j of config.judges) out.push({ type: 'policy', key: p.key, judge: j.key });
         else out.push({ type: 'policy', key: p.key });
       }
@@ -829,7 +894,7 @@
     const row = state.timeline.slice().reverse().find((r) => r.kind === 'incident');
     const rest = inc.restMonths.length ? { months: inc.restMonths.slice(), text: U().fill(t.restMonths, { list: inc.restMonths.map(monthLabel).join('・') }) } : null;
     let contestText = null;
-    if (!inc.retire && !state.champion) {
+    if (!inc.retire) {
       if (inc.barred) contestText = t.contestBarred;
       else if (state.contest && (contestLive(state) || state.contest.status === 'qualified')) contestText = t.contestOpen;
       else contestText = t.contestOver;
@@ -885,7 +950,8 @@
       const total = weights.reduce((t, w) => t + w, 0);
       table.forEach((tier, i) => {
         for (const g of tier.grow || []) {
-          const pool = Array.isArray(g.pool) ? g.pool : g.pool === 'neta' ? config.netaAbilities : p.grows;
+          // 'liked'（飲み歩く。審査員の好きな能力）は、好みを明かさないように6つの能力から等しく（D-020 (3)）
+          const pool = Array.isArray(g.pool) ? g.pool : g.pool === 'neta' ? config.netaAbilities : g.pool === 'liked' ? config.abilityKeys : p.grows;
           const share = Math.min(g.count, pool.length) / pool.length;
           const mean = (g.range[0] + g.range[1]) / 2;
           for (const k of pool) gain[k] += (weights[i] / total) * share * mean * growMultOf(state, k);
@@ -941,9 +1007,11 @@
     const config = C();
     const SMART = config.simPlay.smart;
     const chaos = state.chaos;
-    let keys = config.policies.filter((p) => !p.needsJudge).map((p) => p.key);
-    if (chaos >= SMART.chaosHigh) keys = keys.filter((k) => SMART.calm.indexOf(k) >= 0);
-    else if (chaos >= SMART.chaosLow) keys = keys.filter((k) => k !== 'underground');
+    let keys = config.policies.filter((p) => !p.needsJudge && !policyDisabled(state, p.key)).map((p) => p.key);
+    if (chaos >= SMART.chaosHigh) {
+      const calm = keys.filter((k) => SMART.calm.indexOf(k) >= 0);
+      if (calm.length) keys = calm;
+    } else if (chaos >= SMART.chaosLow) keys = keys.filter((k) => k !== 'underground');
     // 地力が育ったら、去年の審査員のうち縁のいちばん低い人と飲み歩いて縁を育てる（D-014 (3)。T-416）
     const PD = SMART.panelDrink;
     if (state.year >= SMART.drinkFromYear && chaos < PD.chaosBelow && state.prevPanel) {
@@ -979,11 +1047,8 @@
   career.yearPlanExtra = function (state) {
     const config = C();
     const t = config.text;
-    let outlook = null;
-    if (!state.champion) {
-      const lv = R().outlookLevel(career.qualifyChance(state));
-      outlook = { key: lv.key, label: lv.label, text: U().fill(t.outlook, { label: lv.label }) };
-    }
+    const lv = R().outlookLevel(career.qualifyChance(state));
+    const outlook = { key: lv.key, label: lv.label, text: U().fill(t.outlook, { label: lv.label }) };
     const g = config.gauges.chaos;
     let warning = null;
     if (state.chaos >= g.retireFrom) warning = { level: 'danger', text: t.warnDanger };
@@ -996,7 +1061,9 @@
       recommendJudge: rec && rec.judge ? rec.judge : null,
       recommendLabel: rec ? t.recommend : null,
       outlook,
-      contestText: state.champion ? t.noContest : null,
+      contestText: null, // D-020 (1)：大会に出ない年は年のはじめにはない（王者の年はなくなった）
+      busy: state.busy ? { text: t.busy } : null, // 売れっ子の年（D-020 (2)）
+      drinkJudges: career.drinkJudges(state), // 飲み歩くの札（D-020 (3)）
       lastYear: state.history.length ? U().clone(state.history[state.history.length - 1]) : null,
       warning,
     };
@@ -1014,13 +1081,73 @@
         bonds: U().clone(state.yearEnd.bonds),
         last: state.year >= C().years,
         notice: yearEndNotice(state),
+        money: yearEndMoney(state), // 所持金（D-020 (5)）
       },
       Dopa.contest.yearEndExtra(state), // rounds・news・panel・panelLabel（T-413）
       { final: Dopa.final.yearEndFinal(state) }, // 決勝の結果（自分が決勝に出た年だけ。T-414）
     );
   };
 
-  // 年末の知らせ（T-415）：10年目 last／優勝した年 champion（王者は次の年から大会に出ない）／ほか choose（続けるか解散するか）
+  function yearEndMoney(state) {
+    const m = state.yearEnd.money || { start: state.money, prize: 0, total: state.money };
+    const t = C().text.money;
+    return {
+      label: t.label,
+      start: m.start,
+      prize: m.prize,
+      prizeLabel: t.prize,
+      prizeText: m.prize ? moneyDeltaText(m.prize) : null,
+      total: m.total,
+      totalText: moneyText(m.total),
+      delta: m.total - m.start,
+      deltaText: moneyDeltaText(m.total - m.start),
+    };
+  }
+
+  // 飲み歩くの札（D-020 (3)。yearPlan.drinkJudges）。12人の並びは config.judges のまま。乱数を引かない
+  career.drinkJudges = function (state) {
+    const config = C();
+    const t = config.text.drink;
+    const table = config.activities.drink;
+    const total = table.reduce((n, tier) => n + tier.prob, 0);
+    // 飲み代の目安：段の重みで平均した1か月の飲み代と生活費（接待の boost は入れない）
+    let spend = 0;
+    for (const tier of table) spend += (tier.prob / total) * ((config.money.income.drink || {})[tier.key] || 0);
+    const cost = Math.round(config.money.living - spend);
+    const costText = U().fill(t.cost, { n: cost });
+    return config.judges.map((j, i) => {
+      const mine = state.judges[i];
+      const kind = config.drinkKinds[j.stance];
+      const stance = R().stanceOf(j.stance);
+      const sign = chaosSignOf(table, j.stance);
+      return {
+        key: j.key,
+        name: j.name,
+        title: j.title,
+        display: R().judgeDisplay(j.key),
+        desc: j.about,
+        kind,
+        kindLabel: stance.label,
+        effects: [
+          { key: 'chaos', label: t.chaos, text: sign > 0 ? t.up : sign < 0 ? t.down : t.flat, sign },
+          // 能力は、好みが明かされていなくても実際の能力名（「その先輩が教えてくれるもの」。D-021 の追加）。judgeBook の好みの明かしは今のまま
+          { key: 'ability', label: R().abilityOf(mine.likeAbility).label, text: t.grow, ability: mine.likeAbility },
+          { key: 'bond', label: t.bond, text: t.grow },
+        ],
+        cost,
+        costText,
+        bond: U().show(mine.bond),
+      };
+    });
+  };
+  // 向きごとの破天荒の幅の向き（表の幅の合計の符号）
+  function chaosSignOf(table, stance) {
+    let sum = 0;
+    for (const tier of table) if (tier.chaos) sum += Array.isArray(tier.chaos) ? tier.chaos[0] + tier.chaos[1] : tier.chaos[stance][0] + tier.chaos[stance][1];
+    return Math.sign(sum);
+  }
+
+  // 年末の知らせ（T-415）：10年目 last／優勝した年 champion（次の年は売れっ子の年。大会には出られる。D-020）／ほか choose（続けるか解散するか）
   function yearEndNotice(state) {
     const n = C().text.yearEndNote;
     let key = 'choose';

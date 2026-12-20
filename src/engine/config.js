@@ -23,7 +23,7 @@
   // =========================================================================
   // 基本（企画書の冒頭・1節・13節）
   // =========================================================================
-  const version = '0.2'; // 企画書の冒頭。タイトル画面に「ver 0.2」と出す
+  const version = '1.0'; // 企画書の冒頭。タイトル画面に「ver 1.0」と出す。1.0（D-U9）。版の上げ方は docs/api.md 10.1節
   const title = 'ドパ漫';
   const tournament = '笑い納め杯'; // 企画書13節「権利」：架空の大会名
   const years = 10; // 企画書1節：最長10年。10年目の大会のあとで必ず終わる
@@ -326,6 +326,8 @@
     { key: 'writing', label: 'ネタ作りにこもる', grows: ['boke', 'structure', 'acting'], growsText: 'ボケ・構成・演技', gaugeText: '破天荒 −、予選の出来 +1段', costText: '人気が下がる。縁が伸びない' },
     { key: 'tv', label: 'テレビで売る', grows: ['adlib'], growsText: '対応・人気', gaugeText: '縁（共演した審査員）中、破天荒 −', costText: 'ネタの能力の伸びが半分' },
     { key: 'underground', label: '地下ライブで尖る', grows: ['boke', 'presence', 'acting'], growsText: 'ボケ・圧・演技（大きく）', gaugeText: '破天荒 ++、人気（通に）小', costText: '事件の確率が上がる' },
+    // 先輩と飲み歩くの grows は月の出来事の表では使わない（伸びるのは飲んだ審査員の好きな能力。D-020 (3)。表の pool 'liked'）。
+    // 札の文は企画書5節の表のまま（0.2.1 の中身に合わせた文は PO が企画書を直してから写す。相手ごとの中身は yearPlan.drinkJudges）
     { key: 'drink', label: '先輩と飲み歩く', grows: ['adlib'], growsText: '対応', gaugeText: '縁（選んだ審査員）大、破天荒 +', costText: 'ネタの能力がほぼ伸びない。事件の確率が上がる', needsJudge: true },
   ];
 
@@ -342,12 +344,11 @@
   // =========================================================================
   // 1年の流れ（企画書5節「年表」・8節「大会」。T-412）
   // 1年は12か月。予選のある年は、1〜7月が活動、7月にエントリー、8〜10月が1〜3回戦（年表の行）、11月から舞台（T-413）。
-  // 大会に出ない年（活動自粛で出られない、王者の年）は1〜12月を年表で流す（Q-06・Q-07）
+  // 大会に出ない年（活動自粛で出られない）は1〜12月を年表で流す（Q-06）。D-020 (1) で王者の年はなくなり、優勝した組も次の年の大会に出る
   // =========================================================================
   const calendar = {
     months: 12,
     entryMonth: 7, // 企画書8節：7月 エントリー（年表の1行）
-    championFrom: 8, // Q-07：王者の年は8〜12月が「王者の仕事」の表
   };
 
   // 予選の1〜3回戦（企画書8節の表。ボーダーは仮）。点数＝地力（芸風の重み）＋出来（出来のリール）。点数 ≥ ボーダーで通過
@@ -498,14 +499,18 @@
       { key: 'wild', label: '噂になった夜', prob: 15, grow: [{ pool: 'grows', count: 3, range: [10, 14] }], chaos: [4, 6], popularity: [1, 2], boost: true },
       { key: 'legend', label: '伝説の地下ライブ', prob: 5, grow: [{ pool: 'grows', count: 3, range: [19, 26] }], chaos: [6, 8], popularity: [2, 3], trait: true, jackpot: true, boost: true },
     ],
+    // 先輩と飲み歩く（D-020 (3)）：能力は飲んだ審査員の好きな能力（pool 'liked'。好みが明かされていなくても、その人の好きな能力）。
+    // 破天荒は飲んだ審査員の向き（judges の stance）で変わる：chaos は向きごとの幅（wild 型破り：上がる／dignity 品格：下がる／neutral ふつう：0）。
+    // 能力の伸びは「ほぼ伸びない」の小ささ（I1：伸びる先が好きな能力になって優勝率が上がりすぎるのを抑えた。D-020 (6)）
     drink: [
-      { key: 'alone', label: '誰もつかまらない', prob: 12, chaos: [1, 1] },
-      { key: 'usual', label: '先輩の話を聞く夜', prob: 40, grow: [{ pool: 'grows', count: 1, range: [3, 6] }], bond: { who: 'chosen', range: [2, 4] }, chaos: [1, 2] },
-      { key: 'deep', label: '朝まで語り合った', prob: 28, grow: [{ pool: 'grows', count: 1, range: [5, 8] }], bond: { who: 'chosen', range: [8, 12] }, chaos: [2, 3] },
-      { key: 'big', label: '大物の席に呼ばれた', prob: 15, grow: [{ pool: 'grows', count: 1, range: [6, 10] }, { pool: 'neta', count: 1, range: [1, 2] }], bond: { who: 'chosen', range: [8, 12] }, popularity: [1, 2], chaos: [2, 3], boost: true },
-      { key: 'legend', label: '運命の一夜', prob: 5, grow: [{ pool: 'grows', count: 1, range: [13, 19] }], bond: { who: 'chosen', range: [12, 15] }, popularity: [2, 4], chaos: [3, 4], trait: true, jackpot: true, boost: true },
+      { key: 'alone', label: '誰もつかまらない', prob: 12, chaos: { wild: [1, 1], dignity: [0, 0], neutral: [0, 0] } },
+      { key: 'usual', label: '先輩の話を聞く夜', prob: 40, grow: [{ pool: 'liked', count: 1, range: [1, 1] }], bond: { who: 'chosen', range: [2, 4] }, chaos: { wild: [1, 2], dignity: [-1, 0], neutral: [0, 0] } },
+      { key: 'deep', label: '朝まで語り合った', prob: 28, grow: [{ pool: 'liked', count: 1, range: [1, 2] }], bond: { who: 'chosen', range: [8, 12] }, chaos: { wild: [2, 3], dignity: [-1, -1], neutral: [0, 0] } },
+      { key: 'big', label: '大物の席に呼ばれた', prob: 15, grow: [{ pool: 'liked', count: 1, range: [1, 2] }, { pool: 'neta', count: 1, range: [1, 2] }], bond: { who: 'chosen', range: [8, 12] }, popularity: [1, 2], chaos: { wild: [2, 3], dignity: [-1, -1], neutral: [0, 0] }, boost: true },
+      { key: 'legend', label: '運命の一夜', prob: 5, grow: [{ pool: 'liked', count: 1, range: [3, 5] }], bond: { who: 'chosen', range: [12, 15] }, popularity: [2, 4], chaos: { wild: [3, 4], dignity: [-2, -1], neutral: [0, 0] }, trait: true, jackpot: true, boost: true },
     ],
-    // 王者の仕事（Q-07：王者の年の8〜12月。人気・縁が伸びやすく、ネタの能力は伸びにくい。テレビの仕事）
+    // テレビの仕事（D-020 (2)：売れっ子の年（優勝の次の年）は、どの方針でも活動の月の一部がこの表に置き換わる（busy.tvChance）。
+    // 人気・所持金が増え、ネタの能力はほとんど伸びない。0.2 の「王者の仕事」の表をそのまま使う。key は champion のまま）
     champion: [
       { key: 'quiet', label: '取材が1本', prob: 15, popularity: [1, 2] },
       { key: 'show', label: '特番に呼ばれた', prob: 40, grow: [{ pool: ['adlib'], count: 1, range: [2, 5] }], popularity: [3, 5] },
@@ -522,7 +527,39 @@
       { key: 'legend', label: '伝説の復帰ライブ', prob: 3, grow: [{ pool: 'grows', count: 3, range: [10, 14] }], popularity: [3, 5], trait: true, jackpot: true, boost: true },
     ],
   };
-  const championPolicyEffects = { tvWork: true }; // 王者の仕事はテレビの仕事
+  const championPolicyEffects = { tvWork: true }; // テレビの仕事（売れっ子の年の置き換わり）は、持ち味「こわもて優しい」が効く
+
+  // 売れっ子の年（D-020 (2)。優勝の次の年）。方針の disabled は選べない（yearPlan.policies[].disabled・disabledReason）。
+  // どの方針でも、活動の月のはじめに tvChance で、その月の出来事がテレビの仕事（activities.champion）に置き換わる
+  const busy = {
+    tvChance: 0.5,
+    disabled: ['writing', 'underground'],
+  };
+
+  // 所持金（万円。D-020 (5)）。乱数を引かない（月の出来事の段・方針・大会の結果で決まる）。
+  //   年表の行が出る月ごとに：その月の収入（income[表][段の key]。ない段は0。ネタ作りにこもるは収入なし。飲み歩くは飲み代でマイナス）− 生活費 living。
+  //   予選の月は qualifier、休みの月は収入なし。分かれ道・事件の行は増減しない。
+  //   月のはじめ（活動の月）に所持金が broke.below 未満なら「バイト漬け」：その月の能力の伸び ×broke.growMult、バイト代 +broke.income。
+  //   年末に、その年の到達で賞金 prize[到達]（ないものは0）
+  const money = {
+    start: 10,
+    living: 2,
+    income: {
+      theater: { none: 2, usual: 4, good: 5, face: 7, legend: 12 },
+      writing: {},
+      tv: { none: 0, small: 4, good: 6, costar: 8, legend: 20 },
+      underground: { empty: 1, usual: 3, hot: 4, wild: 5, legend: 8 },
+      drink: { alone: 0, usual: -4, deep: -6, big: -3, legend: -5 },
+      champion: { quiet: 6, show: 12, costar: 12, crown: 20, legend: 40 },
+      offseason: { quiet: 1, practice: 2, newneta: 2, comeback: 4, legend: 6 },
+    },
+    qualifier: 0,
+    prize: { sf: 10, revival: 10, final: 50, third: 100, runnerUp: 200, won: 1000 },
+    broke: { below: 0, growMult: 0.7, income: 4 },
+  };
+
+  // 飲み歩くの相手の見え方（D-020 (3)。yearPlan.drinkJudges[].kind）。審査員の向き（stance）→ kind
+  const drinkKinds = { wild: 'wild', dignity: 'proper', neutral: 'normal' };
 
   // 分かれ道（企画書5節「分かれ道」。年に0〜2回、平均で年1回の目安）。Q-09：企画書の5つ＋ dev-engine が足したもの。
   // 活動の月（休みと予選の月を除く）のはじめに monthlyChance で出る（その年 maxPerYear 回まで）。出たら、その月は分かれ道の行になる。
@@ -814,7 +851,8 @@
   //   winEarly（優勝した年が早いほど。(years − 優勝の年 + 1) / years。優勝していなければ0）、finals（決勝の年の数 / endingRules.finalsCap。1で頭打ち）、
   //   deep（準決勝以上の年の数 / endingRules.deepCap）、bond（その審査員との縁/100）、bondSum（12人の縁の合計 / endingRules.bondSumCap）、
   //   policyYears（その方針の年の数 / years）、modest（実績が少ないほど。1 − 最高の到達の段 / 段の数）、
-  //   won・look・trait・style（当てはまれば mult 倍）
+  //   won・look・trait・style（当てはまれば mult 倍）、
+  //   wins（優勝の回数。(回数 − 1) / endingRules.winsCap）、money（所持金 / endingRules.moneyCap）、moneyLow（−所持金 / endingRules.moneyLowCap）（D-020）
   // lines はその後の人生の文（3〜4行。{name} コンビ名、{years} 終わった年、{winYear} 優勝の年、{finals} 決勝の回数を差し込む）。
   // hint は図鑑の「？」のときに出す、候補になる条件の短い文。重みと base は仮・T-415（T-416 の I12 で測って動かす）。
   // 文に実在の番組名・サービス名・事務所名・大会名を入れない（企画書13節）
@@ -822,6 +860,9 @@
   const endingRules = {
     finalsCap: 5,
     deepCap: 5,
+    winsCap: 4, // wins の x ＝ (優勝の回数 − 1) / winsCap（1回なら0。D-020 (1)）
+    moneyCap: 1500, // money の x ＝ 所持金 / moneyCap（マイナスは0。D-020 (5)）
+    moneyLowCap: 50, // moneyLow の x ＝ −所持金 / moneyLowCap（プラスは0。D-020 (5)）
     bondSumCap: 300,
     // 最高の到達の段（modest と結果の「最高の到達」）。下から順。ここにない到達（自粛・王者の年・引退）は段に数えない
     reachOrder: ['r1', 'r2', 'r3', 'qf', 'sf', 'revival', 'final', 'third', 'runnerUp', 'won'],
@@ -835,7 +876,7 @@
       title: '漫才の殿堂入り',
       base: 14,
       cond: { won: true, reasons: NOT_RETIRE },
-      boosts: [{ by: 'winEarly', coef: 2 }, { by: 'finals', coef: 1 }],
+      boosts: [{ by: 'winEarly', coef: 2 }, { by: 'finals', coef: 1 }, { by: 'wins', coef: 2 }], // wins：優勝の回数（D-020 (1)）
       hint: '優勝して、10年を終えるか解散する',
       lines: ['{winYear}年目の笑い納め杯で、{name}は頂点に立った。', 'そのあとも劇場に立ち続け、若手が「目標の人」に挙げるコンビになった。', '漫才の歴史を語るとき、{name}の名前は必ず出てくる。'],
     },
@@ -844,7 +885,7 @@
       title: '冠番組の司会者',
       base: 6,
       cond: { popularityMin: 60, reasons: NOT_RETIRE },
-      boosts: [{ by: 'ability', key: 'adlib', coef: 2 }, { by: 'popularity', coef: 2 }, { by: 'won', mult: 1.5 }],
+      boosts: [{ by: 'ability', key: 'adlib', coef: 2 }, { by: 'popularity', coef: 2 }, { by: 'won', mult: 1.5 }, { by: 'money', coef: 0.5 }], // money：所持金（D-020 (5)）
       hint: '人気60以上で終える',
       lines: ['人気に火がついた{name}に、二人の名前が付いた番組が始まった。', 'ゲストの話を拾って笑いに変える腕は、{years}年の舞台で磨いたものだ。', '深夜から始まった番組は、いつのまにか看板番組になった。'],
     },
@@ -943,7 +984,7 @@
       title: '静かに引退、会社員へ',
       base: 5,
       cond: { reasons: ['disband', 'full'] },
-      boosts: [{ by: 'modest', coef: 3 }],
+      boosts: [{ by: 'modest', coef: 3 }, { by: 'moneyLow', coef: 1 }], // moneyLow：所持金のマイナス（D-020 (5)）
       hint: '解散するか、10年を終える',
       lines: ['{name}の二人は、静かに舞台を降りた。', '背広で働く毎日でも、宴会の司会だけは誰にも負けない。', '年末になると、テレビの前で笑い納め杯を見ている。'],
     },
@@ -1022,7 +1063,9 @@
   // cond の項目：won、winYearMin・winYearMax（優勝の年）、bestIn（最高の到達がこのどれか。優勝していないとき）、reasons（終わり方）、
   // finalsMin（決勝の年の数）、clean（事件が1回もない）、yearMax（終わった年がこれ以下）。{} はいつも当てはまる（最後の1つ）。
   // 名前は既存のゲームの能力名・実在の大会の呼び名と重ねない（企画書13節。qa が権利を見る）
+  // streakMin（連続で優勝した数の最大がこれ以上。D-020 (1)）。「{n}連覇」の n には連続で優勝した数の最大を差し込む（D-021 (3)）
   const titles = [
+    { key: 'streak', label: '{n}連覇', note: '2年以上続けて優勝', cond: { won: true, streakMin: 2 } },
     { key: 'miracle', label: '最後の年の奇跡', note: '10年目に優勝', cond: { won: true, winYearMin: 10 } },
     { key: 'lightning', label: '電光石火の王者', note: '4年目までに優勝', cond: { won: true, winYearMax: 4 } },
     { key: 'champion', label: '笑い納めの王者', note: '優勝', cond: { won: true } },
@@ -1061,7 +1104,7 @@
     chanceSteps: 1000, // 割合を pick(n) で引くときの n
     earlyYears: 2, // I3「1〜2年目に決勝に出る率」の年
     finalShareYears: { from: 5, to: 10 }, // I2「5〜10年目、大会に出た年のうち決勝に進んだ年の割合」の年（D-014 (1)）
-    noContestReaches: ['champion', 'barred', 'retired'], // 大会に出なかった年の到達（王者の年・活動自粛・大会の前に引退）
+    noContestReaches: ['barred', 'retired'], // 大会に出なかった年の到達（活動自粛・大会の前に引退。D-020 (1) で王者の年はなくなった）
     qualifierOutReaches: ['r1', 'r2', 'r3'], // 3回戦までに敗退した到達（見込みと実際の答え合わせ。D-014 (4)）
   };
 
@@ -1125,13 +1168,12 @@
       choice: '選んだ',
       incident: '事件',
       rest: '活動自粛',
-      champion: '王者の仕事',
+      champion: 'テレビの仕事', // 売れっ子の年の置き換わり（D-020 (2)。key は champion のまま）
       offseason: '大会のない月',
     },
     rest: '活動自粛中',
     entry: 'エントリー',
     entryBarred: '活動自粛で今年は出場できない', // Q-05
-    entryChampion: '王者は大会に出ない', // Q-07
     pass: '通過',
     miss: '敗退',
     short: 'あと{n}点',
@@ -1160,7 +1202,27 @@
     contestOpen: '今年の大会には出られる',
     contestOver: '今年の大会は終わっている',
     outlook: '3回戦まで通る見込み：{label}',
-    noContest: '今年は大会に出ない',
+    // 売れっ子の年（D-020 (2)）
+    busy: '売れっ子の年：優勝でチヤホヤされ、テレビの仕事で大忙し。ネタ作りの暇はない（大会には出られる）',
+    busyDisabled: '売れっ子の年は、ネタ作りや地下ライブに回す暇がない',
+    // 所持金（D-020 (5)）
+    money: {
+      label: '所持金',
+      amount: '{n}万円',
+      delta: '{sign}{n}万円',
+      broke: 'バイト漬け（伸びが落ちた）',
+      prize: '賞金',
+    },
+    // 飲み歩く（D-020 (3)。yearPlan.drinkJudges）
+    drink: {
+      chaos: '破天荒',
+      up: '上がる',
+      down: '下がる',
+      flat: '変わらない',
+      grow: '伸びる',
+      bond: '縁',
+      cost: '飲み代 1か月 約{n}万円',
+    },
     warnNear: '危険水域が近い。破天荒が{retireFrom}以上になると、引退の事件が起きうる', // {retireFrom} は gauges.chaos.retireFrom（80。D-007 (3)）
     warnDanger: '危険水域。引退の事件が起きうる',
     reach: {
@@ -1169,7 +1231,6 @@
       r3: '3回戦で敗退',
       qualified: '3回戦を通過',
       barred: '活動自粛で出場できず',
-      champion: '王者の年（大会に出ない）',
       retired: '事件で引退',
       // T-413：準々決勝から先（決勝の中の到達は T-414 で足す）
       qf: '準々決勝で敗退',
@@ -1212,6 +1273,8 @@
     },
     newsText: {
       winnerFirst: '{name}が、初の決勝で優勝',
+      winnerStreak: '{name}が{n}連覇（{n}年連続の優勝）', // 自分が連続で優勝した年（D-020 (1)）
+      winnerAgain: '{name}が、{n}度目の優勝', // 自分が前にも優勝していて、連続ではない年
       winner: '{name}が、{n}回目の決勝で悲願の優勝',
       syncFirst: '同期の{name}、初の決勝へ',
       sync: '同期の{name}、{n}回目の決勝へ',
@@ -1261,6 +1324,9 @@
       third: '3位',
       champion: '{name}が優勝',
       tie: '票が並び、決勝の点の高い{name}が優勝',
+      winFirst: '初優勝', // view.vote.me.winsText（D-020）
+      winNth: '{n}回目の優勝',
+      winStreak: '{n}連覇',
     },
     endReasons: {
       full: '10年の満了',
@@ -1269,7 +1335,7 @@
     },
     // ---- T-415：年末の知らせ・エンディング・結果・保存（企画書5節・10節・12節） ----
     yearEndNote: {
-      champion: '王者は次の年から大会に出ない。続けた年は年表だけが流れる',
+      champion: '優勝！ 来年は売れっ子の年。テレビの仕事で忙しく、ネタ作りの暇はない。大会には出られるので、連覇をねらえる',
       last: '10年目の年末。ここで終わり、その後の人生へ',
       choose: '続けるか、解散するか。解散すると、いまの状態でその後の人生へ',
     },
@@ -1285,6 +1351,8 @@
       none: '大会の記録なし',
       finals: '決勝 {n}回',
       finalsNone: '決勝なし',
+      wins: '優勝 {n}回', // D-020 (1)
+      streak: '{n}連覇',
       titleLabel: '称号',
       unlocked: '芸風「{label}」を解放した',
       newEnding: '新しいエンディング「{title}」',
@@ -1371,6 +1439,9 @@
     policyEffects,
     activities,
     championPolicyEffects,
+    busy,
+    money,
+    drinkKinds,
     forks,
     incidents,
     percent,

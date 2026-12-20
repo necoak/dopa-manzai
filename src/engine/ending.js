@@ -65,6 +65,9 @@
       year: end.year || state.year,
       won: state.winYear !== null && state.winYear !== undefined,
       winYear: state.winYear === undefined ? null : state.winYear,
+      wins: state.wins || 0, // 優勝の回数（D-020 (1)）
+      bestStreak: state.bestStreak || 0, // 連続で優勝した数の最大（D-020 (1)）
+      money: state.money === null || state.money === undefined ? C().money.start : state.money, // 所持金（D-020 (5)）
       finals: history.filter((h) => config.finalReaches.indexOf(h.reach) >= 0).length,
       deep: history.filter((h) => er.deepReaches.indexOf(h.reach) >= 0).length,
       best: bi >= 0 ? er.reachOrder[bi] : null,
@@ -138,6 +141,15 @@
       case 'modest':
         x = 1 - Math.max(0, ctx.bestIndex + 1) / er.reachOrder.length;
         break;
+      case 'wins':
+        x = Math.max(0, (ctx.wins || 0) - 1) / er.winsCap;
+        break;
+      case 'money':
+        x = Math.max(0, ctx.money || 0) / er.moneyCap;
+        break;
+      case 'moneyLow':
+        x = Math.max(0, -(ctx.money || 0)) / er.moneyLowCap;
+        break;
       case 'won':
         return ctx.won ? b.mult : 1;
       case 'look':
@@ -184,6 +196,7 @@
     for (const t of C().titles) {
       const c = t.cond;
       if (c.won && !ctx.won) continue;
+      if (c.streakMin !== undefined && !((ctx.bestStreak || 0) >= c.streakMin)) continue;
       if (c.winYearMin !== undefined && !(ctx.won && ctx.winYear >= c.winYearMin)) continue;
       if (c.winYearMax !== undefined && !(ctx.won && ctx.winYear <= c.winYearMax)) continue;
       if (c.bestIn && (ctx.won || c.bestIn.indexOf(ctx.best) < 0)) continue;
@@ -191,7 +204,7 @@
       if (c.finalsMin !== undefined && ctx.finals < c.finalsMin) continue;
       if (c.clean && !ctx.clean) continue;
       if (c.yearMax !== undefined && ctx.year > c.yearMax) continue;
-      return t;
+      return c.streakMin !== undefined ? Object.assign({}, t, { label: U().fill(t.label, { n: ctx.bestStreak }) }) : t; // 「{n}連覇」（D-021 (3)）
     }
     return C().titles[C().titles.length - 1];
   };
@@ -322,6 +335,13 @@
       best: ctx.won ? 'won' : ctx.best,
       bestLabel: ctx.won ? t.reach.won : ctx.best ? t.reach[ctx.best] : null,
       achievement,
+      // 優勝の回数・連覇・所持金（D-020 (1)・(5)）
+      wins: ctx.wins,
+      winsText: ctx.wins > 0 ? U().fill(t.result.wins, { n: ctx.wins }) : null,
+      bestStreak: ctx.bestStreak,
+      streakText: ctx.bestStreak >= 2 ? U().fill(t.result.streak, { n: ctx.bestStreak }) : null,
+      money: ctx.money,
+      moneyText: Dopa.career.moneyText(ctx.money),
       finals: ctx.finals,
       finalsLabel: finals,
       title: { key: title.key, label: title.label, note: title.note, heading: t.result.titleLabel },

@@ -451,23 +451,53 @@ test('自分が優勝したら：state.champion・winYear、到達「優勝」�
   assert.equal(ye.final.winner.me, true);
   // 優勝した組（自分）以外のライバルに won は付かない
   assert.ok(s.rivals.every((r) => r.won === null));
-  // 次の年：王者の年
+  assert.equal(s.wins, 1);
+  assert.equal(s.streak, 1);
+  assert.deepEqual(plain(s.winYears), [1]);
+  assert.equal(typed(w.events, 'crowned')[0].wins, 1);
+  const vp1 = typed(w.events, 'votePerformed').pop();
+  assert.equal(vp1.vote.me.winCount, 1);
+  assert.equal(vp1.vote.me.winsText, '初優勝');
+  // 次の年：売れっ子の年（D-020 (1)・(2)）。大会には出る
   s = act(Dopa, s, { type: 'continue' }).state;
+  assert.equal(s.busy, true);
   const yv = plain(E.view(s)).yearPlan;
-  assert.equal(yv.contestText, '今年は大会に出ない');
-  assert.equal(yv.outlook, null);
+  assert.equal(yv.contestText, null);
+  assert.ok(yv.outlook && yv.outlook.key, '見込みは出る');
+  assert.ok(yv.busy && yv.busy.text);
   const r = runTo(s, []);
-  assert.equal(r.state.phase, 'yearEnd');
-  assert.equal(r.state.yearEnd.reach, 'champion');
+  assert.ok(['yearEnd', 'ending'].includes(r.state.phase));
   const rows = plain(r.state.timeline);
-  assert.ok(rows.some((x) => x.kind === 'entry' && x.key === 'champion'));
-  assert.ok(rows.filter((x) => x.month >= 8).every((x) => ['champion', 'fork', 'choice', 'incident', 'rest'].includes(x.kind)));
-  assert.ok(!r.events.some((e) => e.type === 'stageOpened' || e.type === 'lineupOpened'), '大会に出ない');
-  assert.equal(typed(r.events, 'panelAnnounced')[0].at, 'yearEnd', '審査員の発表は年末（Q-21）');
-  const fin = r.state.season.final;
-  assert.ok(fin && fin.winner && fin.winner !== 'me' && !fin.finalists.includes('me'), 'ライバルの決勝は進む');
-  assert.equal(plain(E.view(r.state)).yearEnd.final, null);
-  assert.equal(plain(E.view(r.state)).yearEnd.news[0].key, 'winner');
+  assert.ok(!rows.some((x) => x.kind === 'entry' && x.key === 'champion'), '「王者は大会に出ない」の行はない');
+  if (r.state.phase === 'yearEnd' && r.state.yearEnd.reach !== 'barred') assert.ok(rows.some((x) => x.kind === 'qualifier'), '予選に出る');
+  assert.notEqual(r.state.yearEnd && r.state.yearEnd.reach, 'champion');
+  // 次の年はもう売れっ子の年ではない（もう一度優勝しなければ）
+  if (r.state.phase === 'yearEnd' && r.state.yearEnd.reach !== 'won' && r.state.year < config.years) assert.equal(act(Dopa, r.state, { type: 'continue' }).state.busy, false);
+});
+
+test('連覇（D-020 (1)）：2年続けて優勝すると streak 2・wins 2・bestStreak 2、年末のニュースが「{name}が2連覇」', () => {
+  let found = null;
+  for (let seed = 1; seed <= 150 && !found; seed += 1) {
+    const r1 = runTo(strong(seed, 100), []);
+    if (r1.state.phase !== 'yearEnd' || r1.state.yearEnd.reach !== 'won') continue;
+    const t = edit(act(Dopa, r1.state, { type: 'continue' }).state, (x) => { for (const k of config.abilityKeys) x.abilities[k] = 100; });
+    const r2 = runTo(t, [], { key: 'tv' });
+    if (r2.state.phase === 'yearEnd' && r2.state.yearEnd.reach === 'won') {
+      const vp = r2.events.filter((e) => e.type === 'votePerformed').pop();
+      found = Object.assign({ voteMe: vp ? vp.vote.me : null }, r2);
+    }
+  }
+  assert.ok(found, '2年続けて優勝するシードが見つかる');
+  assert.equal(found.state.wins, 2);
+  assert.equal(found.state.streak, 2);
+  assert.equal(found.state.bestStreak, 2);
+  assert.equal(found.state.winYear, 1, 'winYear は初めて優勝した年');
+  assert.deepEqual(plain(found.state.winYears), [1, 2]);
+  assert.equal(plain(E.view(found.state)).yearEnd.news[0].text, found.state.combo.name + 'が2連覇（2年連続の優勝）');
+  // 優勝の全面の演出（view.vote.me）：連覇中は「◯連覇」を優先
+  assert.ok(found.voteMe, '最終決戦のあとの view.vote.me');
+  assert.equal(found.voteMe.winCount, 2);
+  assert.equal(found.voteMe.winsText, '2連覇');
 });
 
 test('ライバルが優勝・準優勝したら：won（次の年から出ない）・runnerUp（次の年の二つ名「前年の準優勝」）。年末のニュースの先頭はその組の優勝', () => {
@@ -551,7 +581,9 @@ function decade(seed, opts) {
   let s = strong(seed, opts.value, opts.more);
   const ends = [];
   for (let y = 1; y <= 10; y += 1) {
-    const r = act(Dopa, s, Object.assign({ type: 'policy' }, opts.policy(y)));
+    let pol = opts.policy(y);
+    if (s.busy && config.busy.disabled.includes(pol.key)) pol = { key: 'tv' }; // 売れっ子の年は選べない（D-020 (2)）
+    const r = act(Dopa, s, Object.assign({ type: 'policy' }, pol));
     s = playUntil(Dopa, r.state, END, opts.choose).state;
     if (s.phase !== 'yearEnd') break;
     ends.push({ year: y, rivals: plain(s.rivals), winner: s.season.final.winner, formed: s.season.formed });

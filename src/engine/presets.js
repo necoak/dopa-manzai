@@ -112,7 +112,7 @@
   }
 
   // =========================================================================
-  // 39の局面（docs/api.md 9.6節の表の順＝この並び）
+  // 42の局面（docs/api.md 9.6節の表の順＝この並び）
   // =========================================================================
 
   const isPhase = (p) => (s) => s.phase === p;
@@ -129,6 +129,9 @@
         return f && { seed: f.seed, state: null, events: [], profile: sampleProfile(), run: Dopa.save.suspend(f.state) };
       },
     },
+    // 公開先の見分けの上書き（G-10・T-501。docs/api.md 9節「公開先の見分け」）。局面は title（なし）と同じで、ui.site だけが違う
+    { screen: 'title', preset: 'series-link', make: () => ({ seed: null, state: null, events: [], profile: Dopa.save.empty(), run: null, ui: { site: 'series' } }) },
+    { screen: 'title', preset: 'moved', make: () => ({ seed: null, state: null, events: [], profile: Dopa.save.empty(), run: null, ui: { site: 'moved' } }) },
     { screen: 'book', preset: null, make: () => ({ seed: null, state: null, events: [], profile: Dopa.save.empty() }) },
     { screen: 'book', preset: 'some', make: () => ({ seed: null, state: null, events: [], profile: sampleProfile() }) },
     { screen: 'book', preset: 'endings', make: () => ({ seed: null, state: null, events: [], profile: sampleProfile(), ui: { tab: 'endings' } }) },
@@ -198,6 +201,8 @@
       stop: (s) => s.phase === 'year' && s.year >= 2 && s.judges.some((j) => j.bond >= Dopa.config.judgePrefs.revealBond),
       ui: (s) => ({ popup: s.judges.filter((j) => j.bond >= Dopa.config.judgePrefs.revealBond).sort((a, b) => b.bond - a.bond)[0].key }),
     },
+    // 売れっ子の年のはじめ（D-021 (5)）：ネタ作り・地下が選べない札
+    { screen: 'year', preset: 'busy', from: 1, stop: (s) => s.phase === 'year' && s.busy },
     // ---- timeline ----
     { screen: 'timeline', preset: null, from: 1, stop: (s) => s.phase === 'timeline' && s.stop.reason === 'qualified' && s.timeline.every((r) => r.kind !== 'rest') },
     {
@@ -210,7 +215,8 @@
         return !!q && q.diff <= -1 && q.diff >= -3;
       },
     },
-    { screen: 'timeline', preset: 'champ', from: 1, stop: (s) => s.phase === 'timeline' && s.champion && s.stop.reason === 'yearDone' && s.year === s.winYear + 1 },
+    // 売れっ子の年（優勝の次の年。D-020 (2)）：テレビの仕事の行がある年表（名前は 0.2 の「王者の年」のまま）
+    { screen: 'timeline', preset: 'champ', from: 1, stop: (s) => s.phase === 'timeline' && s.busy && !!s.stop && s.timeline.some((r) => r.kind === 'champion') },
     // ---- fork・incident ----
     { screen: 'fork', preset: null, from: 1, stop: (s) => s.phase === 'fork' && !s.fork.judge && Dopa.rules.forkOf(s.fork.key).options.length === 2 },
     { screen: 'fork', preset: 'judge', from: 1, stop: (s) => s.phase === 'fork' && !!s.fork.judge && Dopa.rules.forkOf(s.fork.key).options.length === 3 },
@@ -315,7 +321,7 @@
   // 見本を作る。知らない見本は null。返す：{ seed, state, events, view, profile, run, runInfo, book, judgeBook, ui }
   //   state・view：その局面（title・book は null）。profile：その画面で使う保存の形（プレイ中の画面は空の profile）
   //   run・runInfo：続きから（title:returning だけ）。book：Dopa.save.book(profile)。judgeBook：審査員12人の補足（state がなければ名簿の形）
-  //   ui：画面の選びかけの状態の目安（judges:popup・year:popup の popup、year:drink の policy、book の tab・record）。なければ null
+  //   ui：画面の選びかけの状態の目安（judges:popup・year:popup の popup、year:drink の policy、book の tab・record、title:series-link・title:moved の site）。なければ null
   const cache = {};
   presets.make = function (screen, preset) {
     const id = screen + ':' + (preset === undefined || preset === null ? '' : preset);

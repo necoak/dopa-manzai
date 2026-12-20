@@ -78,6 +78,7 @@
       finals: ctx.finals,
       ending: state.end.ending,
       title: E.titleOf(ctx).key,
+      streak: ctx.bestStreak, // 連続で優勝した数の最大（称号「{n}連覇」の n。D-021 (3)）
       traits: keysIn(C().traits, state.traitLog), // config の並び
       history: recordHistory(state.history),
     };
@@ -156,6 +157,7 @@
       finals: num(r.finals) || 0,
       ending: r.ending,
       title: config.titles.some((t) => t.key === r.title) ? r.title : config.titles[config.titles.length - 1].key,
+      streak: num(r.streak) || 0,
       traits: keysIn(config.traits, r.traits),
       history: r.history.filter((h) => isObj(h) && num(h.y) !== null && config.policies.some((p) => p.key === h.p) && reaches.indexOf(h.r) >= 0).map((h) => ({ y: h.y, p: h.p, r: h.r })),
     };
@@ -385,7 +387,7 @@
       ending: r.ending,
       endingTitle: e.title,
       title: r.title,
-      titleLabel: title ? title.label : null,
+      titleLabel: title ? U().fill(title.label, { n: r.streak }) : null,
       history: historyView(r.history),
     };
   }
