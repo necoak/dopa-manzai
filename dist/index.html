@@ -8,10 +8,10 @@
 <title>ドパ漫</title>
 <style>
 /* ---- src/styles/base.css ---- */
-:root{--bg:#0a1228;--canvas:#111c3d;--panel:#1a2852;--panel-2:#22346a;--ink:#f4f6fc;--ink-weak:#b9c4e2;--line:#3a4d86;--spot:#ffe45c;--spot-ink:#14162a;--spot-weak:#fff3a8;--accent:#ffe45c;--win:#8ff0b8;--lose:#c9b8ff;--fs-min:12px;--fs-label:13px;--fs-body:15px;--fs-head:20px;--tap-min:44px;--app-max:430px}*{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;font-size:var(--fs-body);line-height:1.5;-webkit-text-size-adjust:100%}body{overflow-x:hidden}#app{max-width:var(--app-max);margin:0 auto;min-height:100vh;background:var(--canvas);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}.noscript{margin:24px 16px;font-size:var(--fs-body)}@media (prefers-reduced-motion:reduce){*{animation-duration:0.001ms !important;animation-iteration-count:1 !important;transition-duration:0.001ms !important}}
+:root{--bg:#0a1228;--canvas:#111c3d;--panel:#1a2852;--panel-2:#22346a;--ink:#f4f6fc;--ink-weak:#b9c4e2;--line:#3a4d86;--spot:#ffe45c;--spot-ink:#14162a;--spot-weak:#fff3a8;--accent:#ffe45c;--win:#8ff0b8;--lose:#c9b8ff;--trait-red:#ff7a72;--fs-min:12px;--fs-label:13px;--fs-body:15px;--fs-head:20px;--tap-min:44px;--app-max:430px}*{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;font-size:var(--fs-body);line-height:1.5;-webkit-text-size-adjust:100%}body{overflow-x:hidden}#app{max-width:var(--app-max);margin:0 auto;min-height:100vh;background:var(--canvas);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}.noscript{margin:24px 16px;font-size:var(--fs-body)}@media (prefers-reduced-motion:reduce){*{animation-duration:0.001ms !important;animation-iteration-count:1 !important;transition-duration:0.001ms !important}}
 
 /* ---- src/styles/screens.css ---- */
-.screen{position:relative;display:flex;flex-direction:column;height:100vh;height:100dvh;padding:10px 14px 12px;gap:8px;overflow:hidden}.actions{margin-top:auto;display:flex;flex-direction:column;gap:8px;flex:none}.screen button{min-height:var(--tap-min);min-width:var(--tap-min);padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:inherit;font-size:var(--fs-body);cursor:pointer}.screen button:disabled{cursor:default}.screen button.primary{background:var(--spot);border-color:var(--spot);color:var(--spot-ink);font-weight:800;font-size:17px;min-height:52px;box-shadow:0 0 18px rgba(255,228,92,0.35)}.screen button.primary:active{transform:translateY(1px)}.title{text-align:center}.spot{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 60% 45% at 50% 18%,rgba(255,228,92,0.22),rgba(255,228,92,0) 70%)}.title > *{position:relative}.title-head{margin-top:8vh}.title-head .cup{margin:0;color:var(--spot);font-weight:800;letter-spacing:0.2em;font-size:var(--fs-body);white-space:nowrap}.title-head h1{margin:2px 0 0;font-size:48px;line-height:1.15;letter-spacing:0.08em;color:var(--ink);text-shadow:0 0 24px rgba(255,228,92,0.45);white-space:nowrap}.title-head .sub{margin:2px 0;color:var(--ink-weak);font-size:var(--fs-label);white-space:nowrap}.title-head .story{margin:10px 0 0;color:var(--spot-weak);font-weight:800;font-size:var(--fs-head);letter-spacing:0.12em;white-space:nowrap}.wip{margin:auto 0;padding:14px 16px;border:1px dashed var(--line);border-radius:14px;background:var(--panel)}.wip-head{margin:0 0 6px;color:var(--spot);font-weight:800;font-size:var(--fs-body);white-space:nowrap}.wip-body{margin:0;color:var(--ink-weak);font-size:var(--fs-label);line-height:1.6}.disclaimer{margin:0;font-size:var(--fs-min);color:var(--ink-weak);flex:none}
+.screen{position:relative;display:flex;flex-direction:column;height:100vh;height:100dvh;padding:10px 14px 12px;gap:8px;overflow:hidden}.screen > *{flex:none}.screen p{margin:0}.scroll{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.hide{visibility:hidden}.scroll{--fade:17,28,61}.scroll[data-more]::after{content:'下に続く \25BE';position:sticky;bottom:0;display:block;flex:none;height:30px;margin-top:-30px;padding-top:14px;font-size:var(--fs-min);line-height:16px;font-weight:700;text-align:center;color:var(--spot-weak);background:linear-gradient(to bottom,rgba(var(--fade),0),rgba(var(--fade),0.92) 50%,rgb(var(--fade)));pointer-events:none}.tline,.field,.rank-box,.lineup-list,.order-box{--fade:13,22,49}.sheet-body{--fade:26,40,82}.actions{margin-top:auto;display:flex;flex-direction:column;gap:8px;flex:none}.screen button,.overlay button{min-height:var(--tap-min);min-width:var(--tap-min);padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:inherit;font-size:var(--fs-body);line-height:1.3;cursor:pointer}.screen button:disabled{cursor:default;opacity:0.55}.screen button.primary,.overlay button.primary{background:var(--spot);border-color:var(--spot);color:var(--spot-ink);font-weight:800;font-size:17px;min-height:52px;box-shadow:0 0 18px rgba(255,228,92,0.35)}.screen button.primary:disabled{box-shadow:none}.screen button.primary:active{transform:translateY(1px)}.screen button.confirm{background:transparent;border-style:dashed;color:var(--ink-weak)}.screen button.confirm[data-armed]{border-style:solid;border-color:var(--lose);color:var(--ink)}.screen button.tool{padding:4px 10px;font-size:var(--fs-label);border-radius:10px}.jname{color:var(--spot-weak);text-decoration:underline;text-decoration-color:rgba(255,243,168,0.5);text-underline-offset:3px;cursor:pointer;padding:6px 0;margin:-6px 0}.badge{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid var(--line);font-size:var(--fs-min);color:var(--ink-weak);white-space:nowrap}.badge.panel-in{border-color:var(--spot);color:var(--spot)}.none{color:var(--ink-weak);font-size:var(--fs-label)}.play-head{display:flex;align-items:center;gap:8px;min-width:0}.play-head .who{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:baseline}.play-head .year{color:var(--spot);font-weight:800;font-size:18px;white-space:nowrap}.play-head .combo{min-width:0;font-weight:700}.play-head .cname,.play-head .sub{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.play-head .sub{grid-column:1 / -1;color:var(--ink-weak);font-size:var(--fs-label)}.play-head .tools{display:flex;gap:6px;flex:none}.plain-head h2{margin:0;font-size:var(--fs-head)}.plain-head .sub{color:var(--ink-weak);font-size:var(--fs-label)}.abil{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.abil .ab{display:flex;align-items:baseline;gap:4px;padding:2px 6px;border-radius:8px;background:var(--panel);font-size:var(--fs-label);min-width:0}.abil .k{color:var(--ink-weak);white-space:nowrap}.abil .r{font-weight:800;color:var(--ink);white-space:nowrap}.abil .r.rank-S,.abil .r.rank-A{color:var(--spot)}.abil .n{white-space:nowrap}.abil .d{font-size:var(--fs-min);white-space:nowrap;margin-left:auto}.d.up,.dc.up{color:var(--win)}.d.down,.dc.down{color:var(--lose)}.gauges{display:flex;gap:6px;font-size:var(--fs-label)}.gauge{display:flex;align-items:baseline;column-gap:5px;padding:3px 8px;border-radius:8px;background:var(--panel);white-space:nowrap}.gauge.chaos{flex:1;min-width:0;flex-wrap:wrap;column-gap:5px;row-gap:0}.gauge .k{color:var(--ink-weak)}.gauge .n{font-weight:800}.gauge .band{color:var(--ink-weak)}.gauge .rate{margin-left:auto;color:var(--spot-weak)}.gauge.band-risky .band,.gauge.band-danger .band{color:var(--spot);font-weight:700}.gauge.band-danger{box-shadow:inset 0 0 0 1px var(--spot)}.bond{display:flex;align-items:center;gap:8px;font-size:var(--fs-label)}.bond .k{color:var(--ink-weak)}.bond .bar{flex:1;height:6px;border-radius:3px;background:var(--canvas);border:1px solid var(--line);overflow:hidden}.bond .fill,.jp .jb .fill{display:block;height:100%;background:var(--spot)}.bond .v{color:var(--ink-weak);white-space:nowrap}.traits{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.trait{display:grid;grid-template-columns:10px minmax(0,1fr);column-gap:6px;align-items:baseline}.trait .dot{width:10px;height:10px;border-radius:50%;background:var(--ink-weak);align-self:center}.trait.color-gold .dot{background:var(--spot);box-shadow:0 0 6px var(--spot)}.trait.color-blue .dot{background:#7fc4ff}.trait.color-red .dot{background:var(--trait-red)}.trait .tl{display:flex;gap:6px;align-items:baseline;min-width:0}.trait .tc{font-size:var(--fs-min);color:var(--ink-weak)}.trait .tn{font-weight:700;font-size:var(--fs-body)}.trait .te{grid-column:2;font-size:var(--fs-min);color:var(--ink-weak);line-height:1.4}.overlay{position:fixed;top:0;bottom:0;left:50%;width:100%;max-width:var(--app-max);transform:translateX(-50%);background:rgba(5,9,22,0.72);display:flex;align-items:flex-end;z-index:10}.sheet{width:100%;max-height:100%;display:flex;flex-direction:column;gap:8px;padding:14px 14px 12px;background:var(--panel);border-top:2px solid var(--spot);border-radius:16px 16px 0 0}.sheet > *{flex:none}.sheet-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px}.sheet-body > *{flex:none}.sheet-head .kana{color:var(--ink-weak);font-size:var(--fs-min);margin:0}.sheet-head h2{margin:0 0 4px;font-size:var(--fs-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sheet-head .sub{color:var(--ink-weak);font-size:var(--fs-label);margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sheet .about{margin:0;line-height:1.6}.sheet .facts,.sheet .prefs{display:flex;flex-direction:column;gap:3px;font-size:var(--fs-label)}.sheet .fact,.sheet .pref{display:flex;gap:8px}.sheet .k{color:var(--ink-weak);white-space:nowrap;min-width:6.5em}.sheet .v.unknown,.jp .v.unknown{color:var(--spot-weak)}.sheet .hint{margin:0;font-size:var(--fs-min);color:var(--ink-weak)}.sheet .finals .k{margin:0 0 4px;font-size:var(--fs-label)}.chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px}.chips li{padding:1px 8px;border-radius:8px;background:var(--canvas);font-size:var(--fs-label)}.sheet .none{margin:0}.hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.hrow{padding:6px 8px;border-radius:8px;background:var(--canvas)}.hrow .hl{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;font-size:var(--fs-label)}.hrow .hy{color:var(--spot);font-weight:800}.hrow .hr{margin-left:auto;font-weight:700}.hrow.reach-won .hr{color:var(--win)}.hrow .hh{margin:2px 0 0;font-size:var(--fs-min);color:var(--ink-weak)}.title{text-align:center}.spot{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 60% 45% at 50% 16%,rgba(255,228,92,0.22),rgba(255,228,92,0) 70%)}.title > *{position:relative}.title-head{margin-top:4vh}.title-head .cup{color:var(--spot);font-weight:800;letter-spacing:0.2em;white-space:nowrap}.title-head h1{margin:0;font-size:48px;line-height:1.15;letter-spacing:0.08em;text-shadow:0 0 24px rgba(255,228,92,0.45);white-space:nowrap}.title-head .ver{color:var(--ink-weak);font-size:var(--fs-label);white-space:nowrap}.title-head .story{margin-top:6px;color:var(--spot-weak);font-weight:800;font-size:var(--fs-head);letter-spacing:0.12em;white-space:nowrap}.title-mid{margin:auto 0;display:flex;flex-direction:column;gap:8px}.title-mid .label{color:var(--ink-weak);font-size:var(--fs-label)}.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.screen button.mode{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 8px}.screen button.mode .ml{font-weight:800}.screen button.mode .mn{font-size:var(--fs-min);color:var(--ink-weak);line-height:1.35}.screen button.mode.on{border-color:var(--spot);box-shadow:inset 0 0 0 1px var(--spot)}.screen button.mode.on .ml{color:var(--spot)}.links{display:grid;grid-template-columns:1fr 1fr;gap:8px}.disclaimer{font-size:var(--fs-min);color:var(--ink-weak)}.title .actions{margin-top:0}.screen button.primary .pl{display:block}.screen button.primary .ps{display:block;font-size:var(--fs-min);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gacha-head{display:flex;align-items:baseline;justify-content:space-between}.gacha-head h2{margin:0;font-size:var(--fs-head);color:var(--spot)}.gacha-head .rolls{color:var(--ink-weak);font-size:var(--fs-label)}.reels{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:6px}.rbox{display:flex;flex-direction:column;align-items:center;padding:4px 6px 6px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line);min-width:0}.rbox .rk{font-size:var(--fs-min);color:var(--ink-weak)}.rbox .reel{font-weight:800;font-size:17px;white-space:nowrap}.rbox .rname{display:flex;gap:0;white-space:nowrap}.reel.spinning{color:var(--ink-weak)}.reel.stopped{animation:reel-stop 0.25s ease-out}@keyframes reel-stop{from{transform:translateY(-6px);color:var(--spot)}to{transform:none}}.gacha-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px}.gacha-body > *{flex:none}.gacha-body .stars{font-size:var(--fs-label)}.gacha-body .stars .k{color:var(--ink-weak)}.gacha-body .stars .st{color:var(--spot);font-size:18px;letter-spacing:2px}.gacha-body .feature{font-size:var(--fs-label);color:var(--ink-weak)}.members{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px}.member{flex:none;padding:6px 8px;border-radius:10px;background:var(--panel)}.member .mh{display:flex;gap:8px;align-items:baseline;margin-bottom:3px;font-size:var(--fs-label)}.member .mi{color:var(--ink-weak)}.member .role{font-weight:800;color:var(--spot-weak)}.member .look{color:var(--ink-weak)}.jlist{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px}.jcard{flex:none;padding:6px 10px 8px;border-radius:12px;background:var(--panel);display:flex;flex-direction:column;gap:4px}.jcard.panel-in{box-shadow:inset 3px 0 0 var(--spot)}.jtop{display:flex;align-items:center;gap:8px}.screen button.jbtn{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;padding:6px 10px;text-align:left;background:var(--panel-2)}.jbtn .jn{font-weight:800;color:var(--spot-weak);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}.jbtn .jt{font-size:var(--fs-label);color:var(--ink-weak);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1 1 auto}.jcard .about{font-size:var(--fs-label);color:var(--ink-weak);line-height:1.5}.jprefs{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:var(--fs-label)}.jprefs .jp .k{color:var(--ink-weak);margin-right:4px}.year .stats{display:flex;flex-direction:column;gap:4px}.warn{padding:4px 8px;border-radius:8px;font-size:var(--fs-label);border:1px solid var(--spot);color:var(--spot-weak)}.warn.level-danger{background:rgba(255,228,92,0.12);font-weight:700}.year .info{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-label)}.year .info .k{color:var(--ink-weak)}.outlook{color:var(--spot-weak)}.outlook.o-high{color:var(--win)}.outlook.o-hard{color:var(--lose)}.policies{display:grid;grid-template-columns:1fr 1fr;gap:6px}.screen button.pol{padding:6px 8px;font-size:var(--fs-label);font-weight:700}.policies .pol:last-child{grid-column:1 / -1}.screen button.pol,.screen button.jp{position:relative}.recmark{position:absolute;top:-6px;right:6px;padding:0 5px;border-radius:6px;background:var(--spot);color:var(--spot-ink);font-size:var(--fs-min);font-weight:800;line-height:12px;white-space:nowrap;pointer-events:none}.jp .recmark{right:3px}.screen button.pol.on,.pol-chosen .pol{border-color:var(--spot);color:var(--spot);box-shadow:inset 0 0 0 1px var(--spot)}.pol-chosen{display:flex;align-items:center;gap:8px}.pol-chosen .pol{flex:1;padding:10px 12px;border:1px solid var(--spot);border-radius:12px;font-weight:800;font-size:var(--fs-label)}.pol-detail{margin:0;padding:6px 10px;border-radius:10px;background:var(--panel);display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 10px;font-size:var(--fs-label)}.pol-detail dt{color:var(--ink-weak);white-space:nowrap;align-self:start}.pol-detail dd{margin:0}.pol-detail.empty{display:block;color:var(--ink-weak)}.jpick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.screen button.jp{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:3px 6px 4px;min-width:0;text-align:left;border-radius:10px}.jp .jn,.jp .jt{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jp .jn{font-size:var(--fs-label);font-weight:700}.jp .jt{font-size:var(--fs-min);color:var(--ink-weak)}.jp .jb{display:block;height:3px;margin-top:2px;border-radius:2px;background:var(--canvas);overflow:hidden}.screen button.jp.on{border-color:var(--spot);box-shadow:inset 0 0 0 1px var(--spot)}.jchosen{display:flex;gap:10px;align-items:baseline;font-size:var(--fs-label);min-width:0}.jchosen .jname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.jchosen .b{color:var(--ink-weak);white-space:nowrap}.jchosen.empty{color:var(--ink-weak)}.tline{flex:1 1 auto;min-height:64px;border-radius:10px;background:rgba(10,18,40,0.55);border:1px solid var(--line)}.tl-rows{list-style:none;margin:0;padding:4px 8px;display:flex;flex-direction:column}.trow{display:grid;grid-template-columns:2.6em minmax(0,1fr);column-gap:6px;padding:3px 0;border-bottom:1px solid rgba(58,77,134,0.5);font-size:var(--fs-label);line-height:1.45}.trow:last-child{border-bottom:0}.trow .tm{color:var(--ink-weak);white-space:nowrap;align-self:start}.trow .tb{min-width:0}.trow .tmain{font-weight:700}.trow .tsub{display:flex;flex-wrap:wrap;gap:0 8px;font-size:var(--fs-min)}.trow .dl{display:contents}.trow .dc{white-space:nowrap}.trow .dc.wide,.card .dc.wide{white-space:normal}.trow .q{display:flex;flex-wrap:wrap;gap:0 6px}.trow .qs{font-weight:800}.trow .qb,.trow .qp{color:var(--ink-weak)}.trow.pass .qr,.trow.pass .qd{color:var(--win);font-weight:700}.trow.miss .qr,.trow.miss .qd{color:var(--lose);font-weight:700}.trow .note{font-size:var(--fs-min);color:var(--spot-weak)}.trow .note.color-red{color:var(--lose)}.tag{display:inline-block;margin-right:6px;padding:0 6px;border-radius:6px;font-size:var(--fs-min);font-weight:800;background:var(--panel-2);color:var(--ink)}.tag.jp{background:var(--spot);color:var(--spot-ink)}.tag.k-incident{background:var(--lose);color:var(--spot-ink)}.trow.jackpot{background:rgba(255,228,92,0.08)}.trow.k-incident .tmain{color:var(--lose)}.trow.k-entry .tmain,.trow.k-rest .tmain,.trow.k-offseason .tmain{color:var(--ink-weak);font-weight:600}.stopline{padding:6px 10px;border-radius:10px;text-align:center;font-weight:800;background:var(--panel-2);white-space:nowrap}.stopline.s-qualified{color:var(--win)}.stopline.s-miss{color:var(--lose)}.jackpot-card{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);padding:12px 22px;border-radius:14px;background:var(--spot);color:var(--spot-ink);text-align:center;box-shadow:0 0 30px rgba(255,228,92,0.6);animation:jackpot-in 0.25s ease-out;pointer-events:none;z-index:5}.jackpot-card .jk{font-weight:900;font-size:22px;letter-spacing:0.2em}.jackpot-card .jn{font-weight:700}@keyframes jackpot-in{from{transform:translate(-50%,-50%) scale(0.7);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}.card{padding:8px 12px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line);display:flex;flex-direction:column;gap:4px}.card .ck{display:flex;gap:8px;align-items:baseline;font-size:var(--fs-label);color:var(--spot);font-weight:800}.card .ct{font-size:var(--fs-body);line-height:1.5}.card .dl{display:flex;flex-wrap:wrap;gap:0 10px;font-size:var(--fs-label)}.card .notes .note{font-size:var(--fs-label);color:var(--lose)}.card .facts{list-style:none;margin:0;padding:0;font-size:var(--fs-label);color:var(--ink-weak)}.screen button.opt{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:6px 12px;text-align:left}.screen button.opt .ol{font-weight:800}.screen button.opt .on{font-size:var(--fs-min);color:var(--ink-weak);line-height:1.35}.screen button.opt.primary{min-height:52px}.screen button.opt.primary .on{color:var(--spot-ink)}.incident.sev-flame .incident-card,.incident.sev-retire .incident-card{border-color:var(--lose)}.incident-card .sev{color:var(--lose);font-size:var(--fs-body)}.incident.sev-retire .incident-card .sev{font-size:var(--fs-head)}.incident-card .m{color:var(--ink-weak)}.bh{font-size:var(--fs-label);color:var(--ink-weak);font-weight:700;margin:4px 0 2px}.preel{display:inline-block;min-width:4.5em;padding:2px 10px;border-radius:8px;background:var(--canvas);border:1px solid var(--line);text-align:center;font-weight:800;white-space:nowrap}.preel.small{min-width:0;padding:0 6px;font-size:var(--fs-label)}.preel.pr-great,.preel.pr-roar{color:var(--spot);border-color:var(--spot)}.preel.pr-good{color:var(--win)}.preel.pr-flop,.preel.pr-meh{color:var(--lose)}.preel.spinning{color:var(--ink-weak)}.panel-box{padding:6px 10px;border-radius:12px;border:1px solid var(--spot);background:var(--panel)}.panel-box .ph{display:flex;gap:8px;align-items:baseline;font-size:var(--fs-label)}.panel-box .pt{color:var(--spot);font-weight:800}.panel-box .px{color:var(--ink-weak)}.panel-box .pjs{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:2px 12px;font-size:var(--fs-label)}.panel-box .pj{white-space:nowrap}.panel-box .pnew{margin-left:3px;padding:0 4px;border-radius:4px;background:var(--spot);color:var(--spot-ink);font-size:var(--fs-min);font-weight:800}.panel-box .pmove{font-size:var(--fs-min);color:var(--ink-weak);margin-top:2px}.stage-rule{display:flex;align-items:baseline;gap:10px;padding:6px 12px;border-radius:12px;background:var(--panel-2)}.stage-rule .sr{flex:none;font-size:var(--fs-head);font-weight:800;color:var(--spot);white-space:nowrap}.stage-rule .su{flex:1;min-width:0;font-size:var(--fs-label);color:var(--ink);text-wrap:balance}.stage .outlook{font-size:var(--fs-body);font-weight:700}.stage .fh{font-size:var(--fs-label);color:var(--ink-weak)}.field,.rank-box{flex:1 1 auto;min-height:60px;list-style:none;margin:0;padding:2px 8px;border-radius:10px;border:1px solid var(--line);background:rgba(10,18,40,0.55)}.frow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:2px 0;font-size:var(--fs-label);border-bottom:1px solid rgba(58,77,134,0.5)}.frow.me,.rrow.me{color:var(--spot);font-weight:800}.frow .fn,.rrow .rn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frow .fy,.frow .fx{color:var(--ink-weak)}.stage-spot{flex:1 1 auto;min-height:40px;display:flex;align-items:center;justify-content:center}.stage-spot .mic{width:70px;height:70px;border-radius:50%;background:radial-gradient(circle,rgba(255,228,92,0.55),rgba(255,228,92,0) 70%)}.sresult{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px;row-gap:2px;padding:8px 12px;border-radius:12px;background:var(--panel)}.sresult .pl{grid-column:1 / -1;display:flex;gap:8px;align-items:center;font-size:var(--fs-label)}.sresult .pl .k{color:var(--ink-weak)}.sscore{grid-row:span 2;display:flex;align-items:baseline;gap:2px}.sscore .n{font-size:40px;font-weight:800;line-height:1}.sscore .u{font-size:var(--fs-label);color:var(--ink-weak)}.sdetail{display:flex;flex-wrap:wrap;gap:0 10px;font-size:var(--fs-label);color:var(--ink-weak)}.verdict{font-size:var(--fs-head);font-weight:800}.verdict.ok{color:var(--win)}.verdict.ng{color:var(--lose)}.ranking{list-style:none;margin:0;padding:0}.rrow{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto auto 3.4em;gap:6px;padding:1px 0;font-size:var(--fs-label);border-bottom:1px solid rgba(58,77,134,0.5)}.ranking:not(.r-revival) .rrow{grid-template-columns:2.6em minmax(0,1fr) auto 3.4em}.rrow .rr,.rrow .rv{color:var(--ink-weak)}.rrow .rm{color:var(--ink-weak);font-size:var(--fs-min);text-align:right}.rrow.m-final .rm{color:var(--win);font-weight:700}.ltext{font-size:var(--fs-label);color:var(--ink-weak)}.lineup-list{flex:1 1 auto;min-height:80px;border-radius:10px;border:1px solid var(--line);background:rgba(10,18,40,0.55);padding:2px 8px 8px}.lrows{list-style:none;margin:0;padding:0}.lrow{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;column-gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid rgba(58,77,134,0.5)}.lrow .lm{display:flex;flex-direction:column;align-items:center;line-height:1.1}.lrow .mk{font-size:18px;font-weight:800;color:var(--spot)}.lrow .ml{font-size:var(--fs-min);color:var(--ink-weak)}.lrow .lb{min-width:0}.lrow .ln{display:flex;gap:4px;min-width:0;font-weight:700}.lrow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.lrow .meL{color:var(--spot);font-size:var(--fs-label)}.lrow .ls{display:flex;flex-wrap:wrap;gap:0 8px;font-size:var(--fs-min);color:var(--ink-weak)}.lrow .ls .rv{color:var(--win)}.lrow .nick{font-size:var(--fs-min);padding:1px 6px;border-radius:6px;background:var(--panel-2);color:var(--spot-weak)}.lrow.me{background:rgba(255,228,92,0.08)}.lrow.hidden .nm{color:var(--ink-weak)}.lineup-list .lh{font-size:var(--fs-label);color:var(--ink-weak);margin:8px 0 4px}.ljs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.lj{display:flex;flex-wrap:wrap;gap:0 8px;padding:4px 8px;min-height:var(--tap-min);border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:var(--fs-min);cursor:pointer;align-content:center}.lj .jn{flex-basis:100%;font-size:var(--fs-label);font-weight:700;color:var(--spot-weak);text-decoration:underline;text-underline-offset:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lj .jl,.lj .jb{color:var(--ink-weak)}.lj.a-like{border-color:var(--win)}.lj.a-like .ja{color:var(--win);font-weight:700}.lj.a-dislike{border-color:var(--lose)}.lj.a-dislike .ja{color:var(--lose);font-weight:700}.standings{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.standings .st{display:flex;flex-direction:column;padding:3px 6px;border-radius:8px;background:var(--panel);border:1px solid var(--line);min-width:0;line-height:1.3}.standings .st .sk{font-size:var(--fs-min);color:var(--spot);font-weight:800}.standings .st .sn{font-size:var(--fs-label);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.standings .st .sp{font-size:var(--fs-label);color:var(--ink-weak)}.standings .st.me{border-color:var(--spot)}.standings .st.empty .sn{color:var(--ink-weak)}.standings.swap .st{animation:swapIn 0.35s ease-out}@keyframes swapIn{from{transform:translateY(-4px);opacity:0.4}to{transform:none;opacity:1}}.order-box{flex:1 1 auto;min-height:60px;border-radius:10px;border:1px solid var(--line);background:rgba(10,18,40,0.55);padding:0 8px}.orows{list-style:none;margin:0;padding:0}.orow{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto 3.4em 2.4em;gap:6px;padding:1px 0;font-size:var(--fs-label);line-height:1.45;border-bottom:1px solid rgba(58,77,134,0.5)}.orow .os,.orow .op,.orow .or{color:var(--ink-weak)}.orow .on{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.orow .ot{text-align:right;font-weight:700}.orow .or{text-align:right}.orow.top .ot,.orow.top .or{color:var(--spot)}.orow.me{color:var(--spot);font-weight:800}.orow.cur{background:rgba(255,228,92,0.12)}.now{padding:6px 8px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}.now.mine{border-color:var(--spot)}.now .nh{display:flex;align-items:center;gap:6px;font-size:var(--fs-label);min-width:0}.now .ns{color:var(--ink-weak)}.now .nn{flex:1;min-width:0;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.now .nt{font-weight:800;color:var(--spot)}.scores,.vcells{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}.sc,.vc{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:var(--tap-min);padding:2px 0;border-radius:6px;background:var(--canvas);border:1px solid var(--line);cursor:pointer;min-width:0;line-height:1.2}.sc .sj,.vc .sj{font-size:var(--fs-min);color:var(--spot-weak);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sc .sv{font-size:17px;font-weight:800}.sc .sv.wait{color:var(--ink-weak)}.sc .sv.stopped{animation:swapIn 0.2s ease-out}.sc .sx{font-size:var(--fs-min);color:var(--ink-weak)}.sc.a-like{border-color:var(--win)}.sc.a-like .sx{color:var(--win)}.sc.a-dislike{border-color:var(--lose)}.sc.a-dislike .sx{color:var(--lose)}.sc .sx.st{display:flex;flex-direction:column;align-items:center;line-height:1.15;white-space:nowrap}.now .cap{margin-top:4px;font-size:var(--fs-label);font-weight:700;color:var(--spot-weak)}.mine-note{font-size:var(--fs-min);color:var(--ink-weak);line-height:1.4}.vgroups{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.vg{padding:4px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}.vg.me{border-color:var(--spot)}.vg.win{background:rgba(143,240,184,0.12);border-color:var(--win)}.vg .vn{display:flex;gap:8px;align-items:baseline;min-width:0}.vg .nm{flex:1;min-width:0;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vg .vt{font-size:var(--fs-head);font-weight:800;color:var(--spot)}.vg .vs{display:flex;flex-wrap:wrap;gap:0 8px;font-size:var(--fs-min);color:var(--ink-weak)}.vg .vp{color:var(--spot-weak);font-weight:700}.vg .pips{display:flex;gap:3px;margin-top:2px}.vg .pip{width:14px;height:6px;border-radius:3px;background:var(--canvas);border:1px solid var(--line)}.vg .pip.on{background:var(--spot);border-color:var(--spot)}.vh{font-size:var(--fs-label);color:var(--ink-weak)}.vc .vv{font-size:var(--fs-min);font-weight:700;max-width:100%;padding:0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vc.me{border-color:var(--spot)}.vc.me .vv{color:var(--spot)}.vote{--g1:#8fd8ff;--g2:#ffb070;--g3:#c9b8ff}.vk{display:inline-block;flex:none;min-width:14px;padding:0 3px;border-radius:4px;font-size:var(--fs-min);font-weight:800;line-height:14px;text-align:center;color:var(--spot-ink)}.vk.g1{background:var(--g1)}.vk.g2{background:var(--g2)}.vk.g3{background:var(--g3)}.vg.g1{border-left:4px solid var(--g1)}.vg.g2{border-left:4px solid var(--g2)}.vg.g3{border-left:4px solid var(--g3)}.vg .vn .vk{align-self:center}.vc.g1{border-color:var(--g1);box-shadow:inset 0 -3px 0 var(--g1)}.vc.g2{border-color:var(--g2);box-shadow:inset 0 -3px 0 var(--g2)}.vc.g3{border-color:var(--g3);box-shadow:inset 0 -3px 0 var(--g3)}.vc .vrow{display:flex;align-items:center;gap:2px;max-width:100%;min-width:0;padding:0 2px}.vc .vrow .vv{flex:1;min-width:0;padding:0}.vresult{display:flex;flex-direction:column;gap:2px;padding:6px 10px;border-radius:10px;background:var(--panel-2);text-align:center}.vresult .vr{font-weight:800}.vresult .vm{font-size:var(--fs-label);color:var(--ink-weak)}.vresult.won{background:var(--spot);color:var(--spot-ink)}.vresult.won .vm{color:var(--spot-ink)}.vneta{font-size:var(--fs-label);color:var(--ink-weak)}.reach{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;padding:6px 12px;border-radius:12px;background:var(--panel-2)}.reach .rk{font-size:var(--fs-label);color:var(--ink-weak)}.reach .rl{font-size:var(--fs-head);font-weight:800}.reach .rf{flex-basis:100%;font-size:var(--fs-label);color:var(--spot-weak)}.reach.r-won .rl{color:var(--spot)}.reach.r-final .rl,.reach.r-third .rl,.reach.r-runnerUp .rl{color:var(--win)}.ye-body{flex:1 1 auto;min-height:60px;display:flex;flex-direction:column;gap:4px}.ye-body > *{flex:none}.rounds{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}.rd{display:grid;grid-template-columns:5.2em 3.2em minmax(0,1fr) auto;gap:6px;font-size:var(--fs-label);padding:1px 0;border-bottom:1px solid rgba(58,77,134,0.5)}.rd .rn{color:var(--ink-weak)}.rd .rs{font-weight:800;text-align:right}.rd .rd2{color:var(--ink-weak)}.rd.ok .rr{color:var(--win)}.rd.ng .rr{color:var(--lose)}.news{margin:0;padding-left:1.1em;font-size:var(--fs-label);line-height:1.5}.news .nw.me{color:var(--spot);font-weight:800}.bonds{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:2px 12px;font-size:var(--fs-label)}.bonds .bd{display:flex;gap:6px}.bonds .bv{color:var(--lose)}.notice{font-size:var(--fs-label);color:var(--spot-weak);line-height:1.45}.ending-card{padding:12px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:4px}.ending-card .eh{font-size:var(--fs-label);color:var(--ink-weak)}.ending-card .et{margin:0;font-size:22px;color:var(--spot)}.ending-card .ew{display:flex;gap:8px;font-size:var(--fs-label);color:var(--ink-weak);min-width:0}.ending-card .en{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-weight:700;color:var(--ink)}.ending-card .el{display:flex;flex-direction:column;gap:4px;margin-top:4px;line-height:1.6}.ending.r-retire .ending-card{border-color:var(--lose)}.ending-sum{flex:1 1 auto;min-height:60px}.res-head{display:flex;flex-direction:column;gap:0}.res-head .rh{font-size:var(--fs-label);color:var(--ink-weak)}.res-head .rn{margin:0;font-size:var(--fs-head);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.res-head .rs{font-size:var(--fs-label);color:var(--ink-weak)}.res-body{flex:1 1 auto;min-height:60px;display:flex;flex-direction:column;gap:6px}.res-body > *{flex:none}.achv{padding:8px 12px;border-radius:12px;background:var(--panel-2)}.achv .ab{font-size:var(--fs-head);font-weight:800}.achv.won .ab{color:var(--spot)}.achv .as{display:flex;flex-wrap:wrap;gap:0 10px;font-size:var(--fs-label);color:var(--ink-weak)}.title-card{padding:6px 12px;border-radius:12px;border:1px solid var(--spot)}.title-card .tk{font-size:var(--fs-min);color:var(--ink-weak)}.title-card .tl{font-size:18px;font-weight:800;color:var(--spot)}.title-card .tn{font-size:var(--fs-label);color:var(--ink-weak)}.ending-line{font-size:var(--fs-body)}.ending-line .k{color:var(--ink-weak);font-size:var(--fs-label)}.res-news{margin:0;padding-left:1.1em;font-size:var(--fs-label);line-height:1.5;color:var(--spot-weak)}.copy,.copy-area{margin:0;padding:8px 10px;border-radius:10px;border:1px dashed var(--line);background:var(--canvas);color:var(--ink);font:inherit;font-size:var(--fs-label);line-height:1.5;white-space:pre-wrap;word-break:break-all;width:100%;box-sizing:border-box}.copy-row{display:flex;align-items:center;gap:10px}.copy-status{font-size:var(--fs-label);color:var(--ink-weak)}.copy-status[data-copy-status="ok"]{color:var(--win)}.copy-status[data-copy-status="ng"]{color:var(--lose)}.tabs{display:grid;grid-template-columns:1fr 1.7fr 1.25fr 1fr;gap:4px}.screen button.tab{padding:4px 2px;font-size:var(--fs-label);border-radius:10px;white-space:nowrap}.screen button.tab.on{background:var(--panel-2);border-color:var(--spot);color:var(--spot);font-weight:800}.book-body{flex:1 1 auto;min-height:80px;display:flex;flex-direction:column;gap:6px}.book-body > *{flex:none}.recs{display:flex;flex-direction:column;gap:4px}.screen button.rec{display:flex;flex-direction:column;align-items:stretch;gap:1px;text-align:left;padding:6px 10px}.screen button.rec.won{border-color:var(--spot)}.rec .r1{display:flex;gap:6px;align-items:baseline;min-width:0}.rec .no{font-size:var(--fs-min);color:var(--ink-weak)}.rec .nm{flex:1;min-width:0;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rec .st{font-size:var(--fs-min);color:var(--ink-weak)}.rec .r2,.rec .r3{font-size:var(--fs-min);color:var(--ink-weak);line-height:1.4}.screen button.rec.won .r2{color:var(--spot)}.styles{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-label)}.sty{display:flex;gap:8px;align-items:baseline}.sty .sl{flex:none;font-weight:700;min-width:6.5em}.sty .sn{min-width:0}.sty .sn{color:var(--ink-weak)}.sty:not(.on) .sl{color:var(--ink-weak)}.legacy .ln,.legacy .ls{font-size:var(--fs-min);color:var(--ink-weak)}.lrecs{list-style:none;margin:2px 0 0;padding:0;font-size:var(--fs-label)}.lr{display:flex;gap:8px;min-width:0}.lr .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-weight:700}.lr .lx{color:var(--ink-weak);font-size:var(--fs-min)}.count{font-size:var(--fs-label);color:var(--spot-weak);font-weight:700}.dex{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}.dx{display:flex;gap:8px;align-items:baseline;padding:3px 0;border-bottom:1px solid rgba(58,77,134,0.5);font-size:var(--fs-label)}.dx .dt{font-weight:700;flex:none}.dx:not(.seen) .dt{color:var(--ink-weak)}.dx .dh{color:var(--ink-weak);font-size:var(--fs-min)}.dx .dc{margin-left:auto;color:var(--spot-weak)}.dex-traits .trait.unseen .tn{color:var(--ink-weak)}.hpick{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center}.hpick .hn{display:flex;flex-direction:column;min-width:0;text-align:center}.hpick .nm{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hpick .hs{font-size:var(--fs-min);color:var(--ink-weak)}
 </style>
 </head>
 <body>
@@ -121,7 +121,7 @@ label: '縁',
 min: 0,
 max: 100,
 start: 0,
-yearlyDecay: 5,
+yearlyDecay: 3,
 },
 };
 
@@ -387,12 +387,13 @@ blockedTo: 12,
 
 const performReel = {
 tiers: [
-{ key: 'flop', label: 'すべった', delta: -12, prob: 8 },
-{ key: 'meh', label: 'いまひとつ', delta: -5, prob: 20 },
+
+{ key: 'flop', label: 'すべった', delta: -18, prob: 8 },
+{ key: 'meh', label: 'いまひとつ', delta: -8, prob: 20 },
 { key: 'ok', label: 'まずまず', delta: 0, prob: 34 },
-{ key: 'good', label: 'ウケた', delta: 5, prob: 24 },
-{ key: 'great', label: '大ウケ', delta: 10, prob: 11 },
-{ key: 'roar', label: '爆笑', delta: 18, prob: 3 },
+{ key: 'good', label: 'ウケた', delta: 8, prob: 24 },
+{ key: 'great', label: '大ウケ', delta: 15, prob: 11 },
+{ key: 'roar', label: '爆笑', delta: 27, prob: 3 },
 ],
 top: ['great', 'roar'],
 bottom: ['flop', 'meh'],
@@ -414,10 +415,12 @@ structure: { center: 50, perPoint: 0.015, min: 0.3, max: 1.5 },
 
 
 
+
+
 const outlook = {
 levels: [
 { key: 'high', label: '高い', min: 0.6 },
-{ key: 'even', label: '五分', min: 0.3 },
+{ key: 'even', label: '五分', min: 0.2 },
 { key: 'hard', label: '厳しい', min: 0 },
 ],
 };
@@ -485,57 +488,59 @@ drink: { incidentMult: 1.3 },
 
 
 
+
+
 const activities = {
 theater: [
 { key: 'none', label: '出番なし', prob: 10 },
-{ key: 'usual', label: 'いつもの出番', prob: 45, grow: [{ pool: 'grows', count: 1, range: [3, 5] }] },
-{ key: 'good', label: '手応えあり', prob: 28, grow: [{ pool: 'grows', count: 2, range: [4, 6] }] },
-{ key: 'face', label: '劇場の顔に', prob: 12, grow: [{ pool: 'grows', count: 3, range: [5, 8] }], bond: { who: 'theater', range: [5, 5] }, boost: true },
-{ key: 'legend', label: '伝説の一日', prob: 5, grow: [{ pool: 'grows', count: 3, range: [10, 14] }], trait: true, jackpot: true, boost: true },
+{ key: 'usual', label: 'いつもの出番', prob: 45, grow: [{ pool: 'grows', count: 1, range: [5, 8] }] },
+{ key: 'good', label: '手応えあり', prob: 28, grow: [{ pool: 'grows', count: 2, range: [6, 10] }] },
+{ key: 'face', label: '劇場の顔に', prob: 12, grow: [{ pool: 'grows', count: 3, range: [8, 13] }], bond: { who: 'theater', range: [5, 5] }, boost: true },
+{ key: 'legend', label: '伝説の一日', prob: 5, grow: [{ pool: 'grows', count: 3, range: [16, 22] }], trait: true, jackpot: true, boost: true },
 ],
 writing: [
 { key: 'stuck', label: '一行も書けない', prob: 10, popularity: [-2, -1] },
-{ key: 'draft', label: '一本書き上げた', prob: 45, grow: [{ pool: 'grows', count: 1, range: [3, 5] }], popularity: [-1, -1] },
-{ key: 'good', label: '手応えのある新ネタ', prob: 28, grow: [{ pool: 'grows', count: 2, range: [4, 6] }], chaos: [-2, -1], popularity: [-1, -1] },
-{ key: 'gem', label: '会心の新ネタ', prob: 12, grow: [{ pool: 'grows', count: 3, range: [5, 8] }], chaos: [-3, -2], popularity: [-1, -1], boost: true },
-{ key: 'legend', label: 'ネタが降りてきた夜', prob: 5, grow: [{ pool: 'grows', count: 3, range: [10, 14] }], chaos: [-3, -2], trait: true, jackpot: true, boost: true },
+{ key: 'draft', label: '一本書き上げた', prob: 45, grow: [{ pool: 'grows', count: 1, range: [5, 8] }], popularity: [-1, -1] },
+{ key: 'good', label: '手応えのある新ネタ', prob: 28, grow: [{ pool: 'grows', count: 2, range: [6, 10] }], chaos: [-2, -1], popularity: [-1, -1] },
+{ key: 'gem', label: '会心の新ネタ', prob: 12, grow: [{ pool: 'grows', count: 3, range: [8, 13] }], chaos: [-3, -2], popularity: [-1, -1], boost: true },
+{ key: 'legend', label: 'ネタが降りてきた夜', prob: 5, grow: [{ pool: 'grows', count: 3, range: [16, 22] }], chaos: [-3, -2], trait: true, jackpot: true, boost: true },
 ],
 tv: [
 { key: 'none', label: 'オーディション落ち', prob: 15 },
-{ key: 'small', label: 'ひな壇の端で一言', prob: 40, grow: [{ pool: 'grows', count: 1, range: [2, 4] }], popularity: [1, 3] },
-{ key: 'good', label: '爪あとを残した', prob: 28, grow: [{ pool: 'grows', count: 1, range: [3, 5] }, { pool: 'neta', count: 1, range: [1, 2] }], popularity: [3, 5], chaos: [-2, -1] },
-{ key: 'costar', label: '審査員と共演', prob: 12, grow: [{ pool: 'grows', count: 1, range: [4, 6] }], popularity: [4, 6], bond: { who: 'random', range: [4, 8] }, chaos: [-2, -1], boost: true },
-{ key: 'legend', label: '番組の伝説回', prob: 5, grow: [{ pool: 'grows', count: 1, range: [8, 12] }, { pool: 'neta', count: 2, range: [2, 4] }], popularity: [10, 14], bond: { who: 'random', range: [4, 8] }, trait: true, jackpot: true, boost: true },
+{ key: 'small', label: 'ひな壇の端で一言', prob: 40, grow: [{ pool: 'grows', count: 1, range: [3, 6] }], popularity: [1, 3] },
+{ key: 'good', label: '爪あとを残した', prob: 28, grow: [{ pool: 'grows', count: 1, range: [5, 8] }, { pool: 'neta', count: 1, range: [2, 3] }], popularity: [3, 5], chaos: [-2, -1] },
+{ key: 'costar', label: '審査員と共演', prob: 12, grow: [{ pool: 'grows', count: 1, range: [6, 10] }], popularity: [4, 6], bond: { who: 'random', range: [4, 8] }, chaos: [-2, -1], boost: true },
+{ key: 'legend', label: '番組の伝説回', prob: 5, grow: [{ pool: 'grows', count: 1, range: [13, 19] }, { pool: 'neta', count: 2, range: [3, 6] }], popularity: [10, 14], bond: { who: 'random', range: [4, 8] }, trait: true, jackpot: true, boost: true },
 ],
 underground: [
 { key: 'empty', label: '客が3人', prob: 12, chaos: [1, 2] },
-{ key: 'usual', label: 'いつもの地下', prob: 40, grow: [{ pool: 'grows', count: 1, range: [4, 6] }], chaos: [2, 3] },
-{ key: 'hot', label: '客席が沸いた', prob: 28, grow: [{ pool: 'grows', count: 2, range: [5, 7] }], chaos: [3, 4], popularity: [1, 1] },
-{ key: 'wild', label: '噂になった夜', prob: 15, grow: [{ pool: 'grows', count: 3, range: [6, 9] }], chaos: [4, 6], popularity: [1, 2], boost: true },
-{ key: 'legend', label: '伝説の地下ライブ', prob: 5, grow: [{ pool: 'grows', count: 3, range: [12, 16] }], chaos: [6, 8], popularity: [2, 3], trait: true, jackpot: true, boost: true },
+{ key: 'usual', label: 'いつもの地下', prob: 40, grow: [{ pool: 'grows', count: 1, range: [6, 10] }], chaos: [2, 3] },
+{ key: 'hot', label: '客席が沸いた', prob: 28, grow: [{ pool: 'grows', count: 2, range: [8, 11] }], chaos: [3, 4], popularity: [1, 1] },
+{ key: 'wild', label: '噂になった夜', prob: 15, grow: [{ pool: 'grows', count: 3, range: [10, 14] }], chaos: [4, 6], popularity: [1, 2], boost: true },
+{ key: 'legend', label: '伝説の地下ライブ', prob: 5, grow: [{ pool: 'grows', count: 3, range: [19, 26] }], chaos: [6, 8], popularity: [2, 3], trait: true, jackpot: true, boost: true },
 ],
 drink: [
 { key: 'alone', label: '誰もつかまらない', prob: 12, chaos: [1, 1] },
-{ key: 'usual', label: '先輩の話を聞く夜', prob: 40, grow: [{ pool: 'grows', count: 1, range: [2, 4] }], bond: { who: 'chosen', range: [2, 4] }, chaos: [1, 2] },
-{ key: 'deep', label: '朝まで語り合った', prob: 28, grow: [{ pool: 'grows', count: 1, range: [3, 5] }], bond: { who: 'chosen', range: [8, 12] }, chaos: [2, 3] },
-{ key: 'big', label: '大物の席に呼ばれた', prob: 15, grow: [{ pool: 'grows', count: 1, range: [4, 6] }, { pool: 'neta', count: 1, range: [1, 2] }], bond: { who: 'chosen', range: [8, 12] }, popularity: [1, 2], chaos: [2, 3], boost: true },
-{ key: 'legend', label: '運命の一夜', prob: 5, grow: [{ pool: 'grows', count: 1, range: [8, 12] }], bond: { who: 'chosen', range: [12, 15] }, popularity: [2, 4], chaos: [3, 4], trait: true, jackpot: true, boost: true },
+{ key: 'usual', label: '先輩の話を聞く夜', prob: 40, grow: [{ pool: 'grows', count: 1, range: [3, 6] }], bond: { who: 'chosen', range: [2, 4] }, chaos: [1, 2] },
+{ key: 'deep', label: '朝まで語り合った', prob: 28, grow: [{ pool: 'grows', count: 1, range: [5, 8] }], bond: { who: 'chosen', range: [8, 12] }, chaos: [2, 3] },
+{ key: 'big', label: '大物の席に呼ばれた', prob: 15, grow: [{ pool: 'grows', count: 1, range: [6, 10] }, { pool: 'neta', count: 1, range: [1, 2] }], bond: { who: 'chosen', range: [8, 12] }, popularity: [1, 2], chaos: [2, 3], boost: true },
+{ key: 'legend', label: '運命の一夜', prob: 5, grow: [{ pool: 'grows', count: 1, range: [13, 19] }], bond: { who: 'chosen', range: [12, 15] }, popularity: [2, 4], chaos: [3, 4], trait: true, jackpot: true, boost: true },
 ],
 
 champion: [
 { key: 'quiet', label: '取材が1本', prob: 15, popularity: [1, 2] },
-{ key: 'show', label: '特番に呼ばれた', prob: 40, grow: [{ pool: ['adlib'], count: 1, range: [1, 3] }], popularity: [3, 5] },
+{ key: 'show', label: '特番に呼ばれた', prob: 40, grow: [{ pool: ['adlib'], count: 1, range: [2, 5] }], popularity: [3, 5] },
 { key: 'costar', label: '審査員と共演', prob: 28, popularity: [3, 5], bond: { who: 'random', range: [4, 8] } },
-{ key: 'crown', label: '冠の企画が決まった', prob: 12, grow: [{ pool: ['adlib'], count: 1, range: [3, 5] }], popularity: [6, 9], bond: { who: 'random', range: [4, 8] }, boost: true },
-{ key: 'legend', label: '王者の伝説回', prob: 5, grow: [{ pool: ['adlib'], count: 1, range: [5, 8] }, { pool: 'neta', count: 1, range: [2, 3] }], popularity: [10, 14], trait: true, jackpot: true, boost: true },
+{ key: 'crown', label: '冠の企画が決まった', prob: 12, grow: [{ pool: ['adlib'], count: 1, range: [5, 8] }], popularity: [6, 9], bond: { who: 'random', range: [4, 8] }, boost: true },
+{ key: 'legend', label: '王者の伝説回', prob: 5, grow: [{ pool: ['adlib'], count: 1, range: [8, 13] }, { pool: 'neta', count: 1, range: [3, 5] }], popularity: [10, 14], trait: true, jackpot: true, boost: true },
 ],
 
 offseason: [
 { key: 'quiet', label: '静かな月', prob: 20, chaos: [-2, -1] },
-{ key: 'practice', label: '来年に向けて稽古', prob: 45, grow: [{ pool: 'grows', count: 1, range: [2, 4] }] },
-{ key: 'newneta', label: '来年のネタができた', prob: 22, grow: [{ pool: 'grows', count: 2, range: [3, 5] }] },
-{ key: 'comeback', label: '復帰の舞台で受けた', prob: 10, grow: [{ pool: 'grows', count: 1, range: [3, 5] }], popularity: [2, 4], boost: true },
-{ key: 'legend', label: '伝説の復帰ライブ', prob: 3, grow: [{ pool: 'grows', count: 3, range: [6, 9] }], popularity: [3, 5], trait: true, jackpot: true, boost: true },
+{ key: 'practice', label: '来年に向けて稽古', prob: 45, grow: [{ pool: 'grows', count: 1, range: [3, 6] }] },
+{ key: 'newneta', label: '来年のネタができた', prob: 22, grow: [{ pool: 'grows', count: 2, range: [5, 8] }] },
+{ key: 'comeback', label: '復帰の舞台で受けた', prob: 10, grow: [{ pool: 'grows', count: 1, range: [5, 8] }], popularity: [2, 4], boost: true },
+{ key: 'legend', label: '伝説の復帰ライブ', prob: 3, grow: [{ pool: 'grows', count: 3, range: [10, 14] }], popularity: [3, 5], trait: true, jackpot: true, boost: true },
 ],
 };
 const championPolicyEffects = { tvWork: true };
@@ -679,7 +684,7 @@ qf: { key: 'qf', label: '準々決勝', month: 11, border: 58 },
 sf: { key: 'sf', label: '準決勝', month: 12, size: 30, finalists: 9 },
 
 
-revival: { key: 'revival', label: '敗者復活戦', month: 12, from: 10, to: 20, popularityCoef: 0.3 },
+revival: { key: 'revival', label: '敗者復活戦', month: 12, from: 10, to: 20, popularityCoef: 0.15 },
 
 fillerScore: [44, 56],
 
@@ -704,15 +709,16 @@ vote: { key: 'vote', label: '最終決戦', month: 12 },
 
 const final = {
 base: 85,
-power: { center: 60, coef: 0.3 },
-performCoef: 0.5,
+power: { center: 85, coef: 0.2 },
+performCoef: 0.12,
 style: { like: 3, dislike: -3 },
-bondMax: 2,
+bondMax: 15,
 chaosFit: { from: 60, min: 1, max: 3, stances: { dignity: -1, neutral: 0, wild: 1 } },
-affinityMax: 5,
+affinityMax: 7,
 slot: { penalties: [-3], adlibDiv: 150, freeTraits: ['leadoff', 'read_room'] },
 wobble: { range: 2, shift: { lenient: 1, harsh: -1 }, spreadMult: { wide: 2 } },
 clamp: { min: 70, max: 99 },
+nicknameSame: 2,
 
 
 filler: { ability: 50, chaos: 40 },
@@ -759,20 +765,21 @@ graduateAt: 10,
 styleWeights: { shabekuri: 24, konto: 22, system: 18, venom: 13, double: 10, kaien: 13 },
 
 growths: [
-{ key: 'S', label: 'S', weight: 10, ability: [8, 11], popularity: [3, 9] },
-{ key: 'A', label: 'A', weight: 25, ability: [7, 9], popularity: [2, 8] },
-{ key: 'B', label: 'B', weight: 45, ability: [6, 8], popularity: [1, 7] },
-{ key: 'C', label: 'C', weight: 20, ability: [4, 7], popularity: [0, 6] },
+
+{ key: 'S', label: 'S', weight: 10, ability: [9, 12], popularity: [3, 9] },
+{ key: 'A', label: 'A', weight: 25, ability: [8, 10], popularity: [2, 8] },
+{ key: 'B', label: 'B', weight: 45, ability: [7, 9], popularity: [1, 7] },
+{ key: 'C', label: 'C', weight: 20, ability: [6, 8], popularity: [0, 6] },
 ],
 rivalGrowths: ['S', 'A'],
 heavyBonus: [0, 2],
 jitter: [-6, 6],
 startBonus: [4, 10],
-chaos: { extra: [-10, 30], yearly: [-6, 8] },
+chaos: { extra: [-10, 30], yearly: [-3, 10] },
 popularity: { start: [0, 8], breakChance: 0.12, breakRange: [8, 16] },
 traitCountWeights: [50, 35, 15],
 
-bonds: { countWeights: [{ n: 1, weight: 60 }, { n: 2, weight: 40 }], perPopularity: 0.25, min: 1 },
+bonds: { countWeights: [{ n: 1, weight: 60 }, { n: 2, weight: 40 }], perPopularity: 0.1, min: 1 },
 initBondYears: 3,
 incidentMonths: 12,
 incidentCauses: ['生放送の発言', '書き込み', '週刊誌の報道'],
@@ -840,6 +847,7 @@ bondSumCap: 300,
 
 reachOrder: ['r1', 'r2', 'r3', 'qf', 'sf', 'revival', 'final', 'third', 'runnerUp', 'won'],
 deepReaches: ['sf', 'revival', 'final', 'third', 'runnerUp', 'won'],
+cleanCounts: ['flame', 'retire'],
 };
 const NOT_RETIRE = ['full', 'disband'];
 const endings = [
@@ -976,13 +984,13 @@ base: 10,
 cond: { reasons: ['retire'] },
 boosts: [{ by: 'popularity', coef: 2 }, { by: 'chaos', coef: 1 }],
 hint: '事件で引退する',
-lines: ['騒ぎのあと、{name}はテレビから姿を消した。', '一年後、二人は自分たちで動画の配信を始めた。', '「反省してます」から始まる配信を、毎回たくさんの人が見ている。'],
+lines: ['騒ぎのあと、{name}はテレビから姿を消した。', '一年後、二人は自分たちで動画の配信を始めた。', '二人が台所で夕飯を作るだけの配信を、毎回たくさんの人が見ている。'],
 },
 
 {
 key: 'champion_exit',
 title: '王者のまま解散',
-base: 10,
+base: 50,
 added: true,
 cond: { won: true, reasons: ['disband'] },
 boosts: [{ by: 'winEarly', coef: 1 }],
@@ -1026,8 +1034,8 @@ base: 8,
 added: true,
 cond: { notWon: true, deepMin: 2, reasons: ['full'] },
 boosts: [{ by: 'deep', coef: 2 }],
-hint: '優勝せずに、準決勝より先へ2回以上進んで10年を終える',
-lines: ['{name}は、とうとう優勝には届かなかった。', 'それでも準決勝の常連として、何度も客席をわかせた。', '「優勝しなかった中で、いちばん面白かった」と言う人は多い。'],
+hint: '優勝せずに、準決勝以上へ2回以上進んで10年を終える',
+lines: ['{name}は、とうとう優勝には届かなかった。', 'それでも準決勝の常連として、何度も客席をわかせた。', 'あの年の準決勝のネタを、今も覚えている客がいる。'],
 },
 ];
 
@@ -1061,7 +1069,21 @@ chaosLow: 40,
 calm: ['writing', 'tv'],
 drinkBondBelow: 60,
 drinkFromYear: 3,
+disbandAfterWin: 0.5,
+
+
+
+
+panelDrink: { powerMin: 85, chaosBelow: 60, bondBelow: 60 },
 },
+random: {
+disbandChance: 0.12,
+},
+chanceSteps: 1000,
+earlyYears: 2,
+finalShareYears: { from: 5, to: 10 },
+noContestReaches: ['champion', 'barred', 'retired'],
+qualifierOutReaches: ['r1', 'r2', 'r3'],
 };
 
 
@@ -1114,6 +1136,7 @@ toVote: '最終決戦へ',
 },
 
 decide: 'この方針でいく',
+recommend: 'おすすめ',
 monthLabel: '{n}月',
 rowKinds: {
 activity: '活動',
@@ -1245,6 +1268,11 @@ topNow: '暫定{top}位の点 {n}点',
 toVote: '最終決戦に進出',
 out: '決勝{n}位',
 revealed: '{name}が、敗者復活から決勝へ',
+
+affinityBond: '縁{n}',
+affinityLike: '好み{n}',
+affinityDislike: '苦手{n}',
+affinityChaos: '破天荒{n}',
 },
 voteText: {
 title: '最終決戦',
@@ -2162,21 +2190,69 @@ return R().stagePower(state.abilities, state.combo.style, playerTraits(state), r
 
 
 
-let poolCache = { key: null, list: null };
+
+
+
+
+
+let poolCache = { key: null, list: null, names: null, slots: null };
 function namePool(state) {
 const N = C().names;
 const own = state.combo ? state.combo.name : '';
 const key = state.seed + '/' + own;
-if (poolCache.key === key) return poolCache.list;
+if (poolCache.key === key) return poolCache;
 const all = [];
-for (const u of N.upper) for (const l of N.lower) if (u + l !== own) all.push(u + l);
+for (let u = 0; u < N.upper.length; u += 1) for (const l of N.lower) if (N.upper[u] + l !== own) all.push({ name: N.upper[u] + l, u });
 const list = Dopa.rng.create(Dopa.rng.stream(state.seed, 'names')).shuffle(all);
-poolCache = { key, list };
-return list;
+
+let ownU = -1;
+for (let u = 0; u < N.upper.length; u += 1) if (own.indexOf(N.upper[u]) === 0 && (ownU < 0 || N.upper[u].length > N.upper[ownU].length)) ownU = u;
+poolCache = { key, list, ownU, names: {}, used: {}, base: [], done: -1 };
+return poolCache;
 }
+
+function slotInfo(slot) {
+const RV = C().rivals;
+if (slot < RV.count) return { formed: 1 - (slot % RV.startYears), k: -1 };
+return { formed: Math.floor(slot / RV.count) + 1, k: slot % RV.count };
+}
+
 function nameAt(state, slot) {
-const list = namePool(state);
-return list[slot % list.length];
+const P = namePool(state);
+const RV = C().rivals;
+const nUpper = C().names.upper.length;
+while (P.done < slot) {
+const s = P.done + 1;
+const info = slotInfo(s);
+if (info.k === 0) {
+
+let alive = 0;
+for (const b of P.base) if (b.formed > info.formed - RV.graduateAt) alive += 1;
+P.newBase = mathMax(RV.minNew, RV.count - alive);
+}
+const counts = [];
+for (let u = 0; u < nUpper; u += 1) counts.push(0);
+if (P.ownU >= 0) counts[P.ownU] += 1;
+for (const b of P.base) if (b.formed > info.formed - RV.graduateAt) counts[b.u] += 1;
+
+if (info.k >= P.newBase) for (let k = P.newBase; k < info.k; k += 1) counts[P.names[s - info.k + k].u] += 1;
+let low = Infinity;
+for (const c of counts) low = mathMin(low, c);
+let pick = null;
+let fallback = null;
+for (let i = 0; i < P.list.length && !pick; i += 1) {
+const e = P.list[(s + i) % P.list.length];
+if (P.used[e.name]) continue;
+if (counts[e.u] === low) pick = e;
+else if (!fallback) fallback = e;
+}
+pick = pick || fallback || P.list[s % P.list.length];
+P.names[s] = pick;
+P.used[pick.name] = true;
+if (info.k < 0 || info.k < P.newBase) P.base.push({ formed: info.formed, u: pick.u });
+P.done = s;
+}
+return P.names[slot].name;
 }
 
 function newSlot(formed, k) {
@@ -2561,11 +2637,12 @@ left: ch.left.map(who),
 
 
 
-contest.nickname = function (state, r) {
+contest.nicknameHits = function (state, r) {
 const config = C();
 const Y = state.year;
 const byKey = {};
 for (const n of config.nicknames) byKey[n.key] = n;
+const hits = [];
 for (const key of config.nicknamePriority) {
 const n = byKey[key];
 let hit = false;
@@ -2578,9 +2655,14 @@ else if (n.cond === 'popularity') hit = r.popularity >= n.min;
 else if (n.cond === 'underground') hit = r.chaos >= n.chaosMin && r.popularity < n.popularityBelow;
 else if (n.cond === 'abilities') hit = n.keys.every((k) => r.abilities[k] >= n.min) && (!n.top || topAbilities(r.abilities, n.keys));
 else if (n.cond === 'revival') hit = r.revival === Y;
-if (hit) return { key: n.key, label: n.label };
+if (hit) hits.push({ key: n.key, label: n.label });
 }
-return null;
+return hits;
+};
+
+
+contest.nickname = function (state, r) {
+return contest.nicknameHits(state, r)[0] || null;
 };
 
 
@@ -3047,8 +3129,10 @@ return out;
 
 function groupOf(state, id) {
 if (id === ME) {
+
+const off = !!(state.sim && state.sim.bondsOff);
 const bonds = {};
-for (const j of state.judges) bonds[j.key] = j.bond;
+for (const j of state.judges) bonds[j.key] = off ? 0 : j.bond;
 return { abilities: state.abilities, style: state.combo.style, chaos: state.chaos, traits: K().playerTraits(state), look: state.combo.look, bonds };
 }
 const r = K().rivalById(state, id);
@@ -3437,6 +3521,30 @@ return false;
 
 
 
+
+
+function finalNicknames(state) {
+const F = state.season.final;
+const limit = C().final.nicknameSame;
+const out = {};
+const count = {};
+for (const id of F.finalists) {
+const r = id === ME ? null : K().rivalById(state, id);
+if (!r) continue;
+let pick = null;
+for (const h of Dopa.contest.nicknameHits(state, r)) {
+if ((count[h.key] || 0) < limit) {
+pick = h;
+break;
+}
+}
+if (pick) count[pick.key] = (count[pick.key] || 0) + 1;
+out[id] = pick;
+}
+return out;
+}
+
+
 function entryOf(state, id) {
 const t = C().text;
 const v = K().entryView(state, id);
@@ -3448,6 +3556,11 @@ const r = K().rivalById(state, id);
 if (r) finals = r.finals;
 }
 if (id === ME) v.name = state.combo.name;
+const nick = finalNicknames(state)[id];
+if (nick !== undefined) {
+v.nickname = nick ? nick.key : null;
+v.nicknameLabel = nick ? nick.label : null;
+}
 return Object.assign(v, {
 finals,
 finalsLabel: finals ? K().finalsLabel(finals) : null,
@@ -3580,6 +3693,24 @@ resultLabel: me ? (toVote ? t.toVote : U().fill(t.out, { n: me.rank })) : null,
 };
 }
 
+function signedInt(n) {
+const v = Math.round(n);
+return (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v);
+}
+
+
+
+function affinityView(parts) {
+const t = C().text.finalText;
+const cut = parts.style + parts.bond + parts.chaos - parts.affinity;
+const bond = parts.bond - cut;
+const items = [];
+if (Math.round(bond) !== 0) items.push({ key: 'bond', value: bond, label: U().fill(t.affinityBond, { n: signedInt(bond) }) });
+if (parts.style !== 0) items.push({ key: 'style', value: parts.style, label: U().fill(parts.style > 0 ? t.affinityLike : t.affinityDislike, { n: signedInt(parts.style) }) });
+if (Math.round(parts.chaos) !== 0) items.push({ key: 'chaos', value: parts.chaos, label: U().fill(t.affinityChaos, { n: signedInt(parts.chaos) }) });
+return { bond, style: parts.style, chaos: parts.chaos, total: parts.affinity, capped: cut > 0, items };
+}
+
 final.finalView = function (state) {
 if (state.phase !== 'final' || !state.season || !state.season.final || !state.season.final.order) return null;
 const config = C();
@@ -3596,6 +3727,11 @@ if (st.length >= top) gapText = U().fill(t.topNow, { top, n: st[top - 1].total }
 else {
 const third = st[top - 1];
 gapText = U().fill(t.toTop, { top, n: third.total - mine.total });
+}
+
+if (mine.scores) {
+const bd = final.breakdown(state, ME);
+mine.scores = mine.scores.map((s, i) => Object.assign({}, s, { affinity: affinityView(bd[i].parts) }));
 }
 return {
 year: state.year,
@@ -3698,6 +3834,10 @@ return panelJudges(state).map((j, i) => Object.assign({ judge: j.key }, R().fina
 };
 final.expectedTotal = expectedTotal;
 
+final.nicknames = function (state) {
+return state.season && state.season.final ? finalNicknames(state) : null;
+};
+
 final.ME = ME;
 Dopa.final = final;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -3776,7 +3916,8 @@ finals: history.filter((h) => config.finalReaches.indexOf(h.reach) >= 0).length,
 deep: history.filter((h) => er.deepReaches.indexOf(h.reach) >= 0).length,
 best: bi >= 0 ? er.reachOrder[bi] : null,
 bestIndex: bi,
-clean: history.every((h) => !h.incidents || h.incidents.length === 0),
+
+clean: history.every((h) => !(h.incidents || []).some((k) => er.cleanCounts.indexOf(k) >= 0)),
 abilities,
 popularity: U().show(state.popularity),
 chaos: U().show(state.chaos),
@@ -4916,14 +5057,117 @@ stop,
 };
 
 
+
+
+
+
+career.expectedAbilities = function (state) {
+const config = C();
+const mode = R().modeOf(state.mode);
+const model = R().chaosBand(state.chaos).key === 'model';
+const gain = {};
+for (const k of config.abilityKeys) gain[k] = 0;
+for (const p of config.policies) {
+const table = config.activities[p.key];
+const fx = config.policyEffects[p.key] || {};
+const weights = table.map((tier, i) => {
+let w = tier.prob;
+if (tier.boost) w *= mode.activityBoost;
+if (model && fx.modelNoneMult !== undefined && i === 0) w *= fx.modelNoneMult;
+return w;
+});
+const total = weights.reduce((t, w) => t + w, 0);
+table.forEach((tier, i) => {
+for (const g of tier.grow || []) {
+const pool = Array.isArray(g.pool) ? g.pool : g.pool === 'neta' ? config.netaAbilities : p.grows;
+const share = Math.min(g.count, pool.length) / pool.length;
+const mean = (g.range[0] + g.range[1]) / 2;
+for (const k of pool) gain[k] += (weights[i] / total) * share * mean * growMultOf(state, k);
+}
+});
+}
+const months = config.calendar.entryMonth;
+const out = {};
+for (const k of config.abilityKeys) out[k] = Math.min(config.abilityRange.max, state.abilities[k] + (gain[k] / config.policies.length) * months);
+return out;
+};
+
+function growMultOf(state, key) {
+let mult = 1;
+const fx = C().traitEffects;
+for (const t of traitsOf(state)) {
+const g = fx[t] && fx[t].growMult;
+if (g && g[key] !== undefined) mult *= g[key];
+}
+return mult;
+}
+
+
 career.qualifyChance = function (state) {
 const config = C();
 const traits = traitsOf(state);
-const power = R().prelimPower(state.abilities, state.combo.style, traits);
-const probs = R().performProbs({ abilities: state.abilities, chaos: state.chaos, mode: state.mode, traits, style: state.combo.style, look: state.combo.look, prelim: true, qualStep: 0 });
+const abilities = career.expectedAbilities(state);
+const power = R().prelimPower(abilities, state.combo.style, traits);
+const probs = R().performProbs({ abilities, chaos: state.chaos, mode: state.mode, traits, style: state.combo.style, look: state.combo.look, prelim: true, qualStep: 0 });
 let p = 1;
 for (const r of config.qualifiers.rounds) p *= R().passProb(power, r.border, probs);
 return p;
+};
+
+
+
+
+
+
+function policyAction(acts, key, judge) {
+return acts.find((a) => a.type === 'policy' && a.key === key && (judge === undefined || a.judge === judge)) || null;
+}
+
+
+function policyValue(state, p) {
+const w = R().weightsOf(state.combo.style, R().comboTraits(state.combo));
+let v = 0;
+for (const k of p.grows) v += w[k] * (100 - state.abilities[k]);
+return v;
+}
+
+career.recommendPolicy = function (state, acts) {
+const config = C();
+const SMART = config.simPlay.smart;
+const chaos = state.chaos;
+let keys = config.policies.filter((p) => !p.needsJudge).map((p) => p.key);
+if (chaos >= SMART.chaosHigh) keys = keys.filter((k) => SMART.calm.indexOf(k) >= 0);
+else if (chaos >= SMART.chaosLow) keys = keys.filter((k) => k !== 'underground');
+
+const PD = SMART.panelDrink;
+if (state.year >= SMART.drinkFromYear && chaos < PD.chaosBelow && state.prevPanel) {
+const power = R().judgePower(state.abilities, state.combo.style, R().comboTraits(state.combo), null);
+if (power >= PD.powerMin) {
+let low = null;
+for (const j of state.judges) {
+if (state.prevPanel.indexOf(j.key) < 0 || j.bond >= PD.bondBelow) continue;
+if (!low || j.bond < low.bond) low = j;
+}
+const a = low && policyAction(acts, 'drink', low.key);
+if (a) return a;
+}
+}
+
+if (state.year >= SMART.drinkFromYear && chaos < SMART.chaosLow) {
+const cards = Dopa.engine.judgeBook(state);
+const fav = cards.filter((c) => c.prefsKnown && c.likeStyle.key === state.combo.style && c.bond < SMART.drinkBondBelow);
+if (fav.length) {
+fav.sort((a, b) => a.bond - b.bond);
+const a = policyAction(acts, 'drink', fav[0].key);
+if (a) return a;
+}
+}
+let best = null;
+for (const k of keys) {
+const v = policyValue(state, R().policyOf(k));
+if (!best || v > best.v) best = { k, v };
+}
+return policyAction(acts, best.k);
 };
 
 career.yearPlanExtra = function (state) {
@@ -4938,8 +5182,13 @@ const g = config.gauges.chaos;
 let warning = null;
 if (state.chaos >= g.retireFrom) warning = { level: 'danger', text: t.warnDanger };
 else if (R().dangerNear(state.chaos)) warning = { level: 'near', text: U().fill(t.warnNear, { retireFrom: g.retireFrom }) };
+
+const rec = state.phase === 'year' ? career.recommendPolicy(state, Dopa.engine.actions(state)) : null;
 return {
 decideLabel: t.decide,
+recommend: rec ? rec.key : null,
+recommendJudge: rec && rec.judge ? rec.judge : null,
+recommendLabel: rec ? t.recommend : null,
 outlook,
 contestText: state.champion ? t.noContest : null,
 lastYear: state.history.length ? U().clone(state.history[state.history.length - 1]) : null,
@@ -5424,7 +5673,7 @@ judges: judgesView(state),
 actions: actionsView(state),
 
 
-checkpoint: state.phase === 'year' || state.phase === 'fork' || (state.phase === 'stage' && !!state.stage && !state.stage.performed) || Dopa.final.checkpoint(state),
+checkpoint: state.phase === 'year' || state.phase === 'fork' || state.phase === 'yearEnd' || (state.phase === 'stage' && !!state.stage && !state.stage.performed) || Dopa.final.checkpoint(state),
 gacha: gachaView(state),
 yearPlan: yearView(state),
 timeline: Dopa.career.timelineView(state),
@@ -5948,6 +6197,9 @@ Dopa.save = save;
 
 
 
+
+
+
 (function (global) {
 const Dopa = (global.Dopa = global.Dopa || {});
 
@@ -5965,36 +6217,8 @@ return acts.find((a) => a.type === 'policy' && a.key === key && (judge === undef
 }
 
 
-function policyValue(state, p) {
-const w = R().weightsOf(state.combo.style, R().comboTraits(state.combo));
-let v = 0;
-for (const k of p.grows) v += w[k] * (100 - state.abilities[k]);
-return v;
-}
-
 function smartPolicy(state, acts) {
-const config = C();
-const SMART = config.simPlay.smart;
-const chaos = state.chaos;
-let keys = config.policies.filter((p) => !p.needsJudge).map((p) => p.key);
-if (chaos >= SMART.chaosHigh) keys = keys.filter((k) => SMART.calm.indexOf(k) >= 0);
-else if (chaos >= SMART.chaosLow) keys = keys.filter((k) => k !== 'underground');
-
-if (state.year >= SMART.drinkFromYear && chaos < SMART.chaosLow) {
-const cards = Dopa.engine.judgeBook(state);
-const fav = cards.filter((c) => c.prefsKnown && c.likeStyle.key === state.combo.style && c.bond < SMART.drinkBondBelow);
-if (fav.length) {
-fav.sort((a, b) => a.bond - b.bond);
-const a = policyAction(acts, 'drink', fav[0].key);
-if (a) return a;
-}
-}
-let best = null;
-for (const k of keys) {
-const v = policyValue(state, R().policyOf(k));
-if (!best || v > best.v) best = { k, v };
-}
-return policyAction(acts, best.k);
+return Dopa.career.recommendPolicy(state, acts);
 }
 
 function aggressivePolicy(state, acts) {
@@ -6014,10 +6238,29 @@ return list[pick(list.length)];
 }
 
 
+function pickChance(pick, p) {
+if (!pick || !(p > 0)) return false;
+const n = C().simPlay.chanceSteps;
+return pick(n) < Math.round(p * n);
+}
+
+
+function yearEndAction(state, strategy, acts, pick) {
+const disband = acts.find((a) => a.type === 'disband');
+const go = acts.find((a) => a.type !== 'disband');
+if (!disband) return go;
+const P = C().simPlay;
+if (strategy === 'random') return pickChance(pick, P.random.disbandChance) ? disband : go;
+if (strategy === 'smart' && state.yearEnd && state.yearEnd.reach === 'won') return pickChance(pick, P.smart.disbandAfterWin) ? disband : go;
+return go;
+}
+
+
 sim.choose = function (state, strategy, pick) {
 const acts = Dopa.engine.actions(state);
 if (!acts.length) return null;
 const plain = acts.filter((a) => !a.confirm);
+if (state.phase === 'yearEnd') return yearEndAction(state, strategy, acts, pick);
 if (strategy === 'random') {
 if (acts[0].type === 'policy') return randomPolicy(acts, pick);
 return acts[pick(acts.length)];
@@ -6025,6 +6268,248 @@ return acts[pick(acts.length)];
 if (acts[0].type === 'policy') return strategy === 'aggressive' ? aggressivePolicy(state, acts) : smartPolicy(state, acts);
 if (state.phase === 'fork' && strategy === 'aggressive') return acts[0];
 return plain[plain.length - 1] || acts[acts.length - 1];
+};
+
+
+
+
+
+const STEP_LIMIT = 5000;
+
+
+function picker(seed, strategy) {
+let x = Dopa.rng.toSeed('sim/' + strategy + '/' + seed) || 1;
+return (n) => {
+x = (Math.imul(x, 1103515245) + 12345) >>> 0;
+return (x >>> 8) % n;
+};
+}
+
+
+function finalSummary(state, seenFinal) {
+const F = state.season && state.season.final;
+if (!F || !F.ranking) return null;
+const cfg = C().final;
+let scores = 0;
+let atMax = 0;
+let atMin = 0;
+for (const id of F.finalists) {
+const sc = F.scores[id];
+if (!sc) continue;
+for (const v of sc.judges) {
+scores += 1;
+if (v >= cfg.clamp.max) atMax += 1;
+if (v <= cfg.clamp.min) atMin += 1;
+}
+}
+const R0 = F.ranking;
+
+const prevSet = seenFinal.byYear[state.year - 1] || null;
+let prev = 0;
+let first = 0;
+const ids = [];
+for (const id of F.finalists) {
+if (id.charAt(0) === 'f') continue;
+ids.push(id);
+if (prevSet && prevSet.indexOf(id) >= 0) prev += 1;
+if (!seenFinal.ever[id]) first += 1;
+}
+for (const id of ids) seenFinal.ever[id] = true;
+seenFinal.byYear[state.year] = ids;
+return {
+year: state.year,
+top1: R0[0].total,
+top3: R0[Math.min(2, R0.length - 1)].total,
+top10: R0[R0.length - 1].total,
+scores,
+atMax,
+atMin,
+prev: prevSet ? prev : null,
+first,
+winner: F.winner,
+mine: !!F.scores.me,
+};
+}
+
+
+sim.playOne = function (opts) {
+const o = opts || {};
+const strategy = o.strategy || 'smart';
+const seed = o.seed === undefined ? 1 : o.seed;
+const pick = picker(seed, strategy);
+const E = Dopa.engine;
+let state = E.create({ seed, mode: o.mode || 'normal' });
+if (o.bondsOff) state.sim = { bondsOff: true };
+state = E.apply(state, { type: 'roll' }).state;
+state = E.apply(state, { type: 'commit' }).state;
+const finals = [];
+const revival = [];
+const seenFinal = { ever: {}, byYear: {} };
+const outlookAt = {};
+let steps = 0;
+for (; steps < STEP_LIMIT; steps += 1) {
+if (state.phase === 'year' && !state.champion && outlookAt[state.year] === undefined) outlookAt[state.year] = Dopa.career.qualifyChance(state);
+const a = sim.choose(state, strategy, pick);
+if (!a) break;
+const before = state.phase;
+const popularity = state.popularity;
+state = E.apply(state, a).state;
+if (before !== 'yearEnd' && state.phase === 'yearEnd') {
+const fs = finalSummary(state, seenFinal);
+if (fs) {
+if (fs.mine) fs.rank = state.contest.finalRank;
+finals.push(fs);
+}
+const F = state.season && state.season.final;
+const reach = state.yearEnd.reach;
+if (reach === 'revival' || (F && F.revival === 'me')) revival.push({ year: state.year, popularity: Dopa.util.show(popularity), won: reach !== 'revival' });
+}
+}
+const history = state.history;
+const end = state.end || null;
+const done = !!end && state.finished && E.actions(state).length === 0;
+const reaches = history.map((h) => h.reach);
+
+const outlooks = [];
+for (const h of history) {
+if (C().simPlay.noContestReaches.indexOf(h.reach) >= 0 || outlookAt[h.year] === undefined) continue;
+const p = outlookAt[h.year];
+outlooks.push({ year: h.year, p, level: R().outlookLevel(p).key, passed: C().simPlay.qualifierOutReaches.indexOf(h.reach) < 0 });
+}
+const finalYears = history.filter((h) => C().finalReaches.indexOf(h.reach) >= 0).map((h) => h.year);
+const r = done ? E.resultOf(state) : null;
+let forks = 0;
+const incidents = { small: 0, flame: 0, retire: 0 };
+for (const h of history) {
+forks += h.forks;
+for (const k of h.incidents) incidents[k] = (incidents[k] || 0) + 1;
+}
+return {
+seed,
+mode: state.mode,
+strategy,
+bondsOff: !!o.bondsOff,
+done,
+steps,
+reason: end ? end.reason : null,
+endYear: end ? end.year : state.year,
+years: history.length,
+winYear: state.winYear,
+won: state.winYear !== null && state.winYear !== undefined,
+finalYears,
+myFinals: finals.filter((f) => f.mine).map((f) => ({ year: f.year, rank: f.rank, won: f.winner === 'me' })),
+retired: !!end && end.reason === 'retire',
+forks,
+incidents,
+reaches,
+outlooks,
+ending: end ? end.ending : null,
+title: r ? r.title.key : null,
+finals: finals.map((f) => ({ year: f.year, top1: f.top1, top3: f.top3, top10: f.top10, scores: f.scores, atMax: f.atMax, atMin: f.atMin, prev: f.prev, first: f.first, mine: f.mine })),
+revival,
+};
+};
+
+
+sim.many = function (opts) {
+const o = opts || {};
+const n = o.n || 0;
+const from = o.seedFrom === undefined ? 1 : o.seedFrom;
+const out = [];
+for (let i = 0; i < n; i += 1) out.push(sim.playOne({ seed: from + i, mode: o.mode, strategy: o.strategy, bondsOff: o.bondsOff }));
+return out;
+};
+
+function median(list) {
+if (!list.length) return null;
+const a = list.slice().sort((x, y) => x - y);
+const m = a.length >> 1;
+return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+}
+function mean(list) {
+if (!list.length) return null;
+let s = 0;
+for (const v of list) s += v;
+return s / list.length;
+}
+
+
+sim.stats = function (rows) {
+const n = rows.length;
+const rate = (f) => (n ? rows.filter(f).length / n : 0);
+const years = rows.reduce((t, r) => t + r.years, 0);
+const forks = rows.reduce((t, r) => t + r.forks, 0);
+const finals = [];
+for (const r of rows) for (const f of r.finals) finals.push(f);
+const lineups = finals.filter((f) => f.prev !== null);
+const myFinals = [];
+for (const r of rows) for (const f of r.myFinals) myFinals.push(f);
+const revival = [];
+for (const r of rows) for (const v of r.revival) revival.push(v);
+const endings = {};
+const titles = {};
+const reasons = {};
+for (const r of rows) {
+if (r.ending) endings[r.ending] = (endings[r.ending] || 0) + 1;
+if (r.title) titles[r.title] = (titles[r.title] || 0) + 1;
+if (r.reason) reasons[r.reason] = (reasons[r.reason] || 0) + 1;
+}
+
+const FY = C().simPlay.finalShareYears;
+let contestYears = 0;
+let contestFinals = 0;
+for (const r of rows) {
+r.reaches.forEach((reach, i) => {
+const y = i + 1;
+if (y < FY.from || y > FY.to || C().simPlay.noContestReaches.indexOf(reach) >= 0) return;
+contestYears += 1;
+if (C().finalReaches.indexOf(reach) >= 0) contestFinals += 1;
+});
+}
+
+const outlookPass = {};
+for (const lv of C().outlook.levels) outlookPass[lv.key] = { n: 0, passed: 0 };
+for (const r of rows) for (const o of r.outlooks) {
+outlookPass[o.level].n += 1;
+if (o.passed) outlookPass[o.level].passed += 1;
+}
+const scoreN = finals.reduce((t, f) => t + f.scores, 0);
+const gaps13 = finals.map((f) => f.top1 - f.top3);
+return {
+n,
+winRate: rate((r) => r.won),
+finalRate: rate((r) => r.finalYears.length > 0),
+contestYears,
+contestFinals,
+finalShare: contestYears ? contestFinals / contestYears : null,
+outlookPass,
+earlyFinalRate: rate((r) => r.finalYears.some((y) => y <= C().simPlay.earlyYears)),
+winYearMedian: median(rows.filter((r) => r.won).map((r) => r.winYear)),
+winYears: rows.filter((r) => r.won).map((r) => r.winYear),
+retireRate: rate((r) => r.retired),
+doneRate: rate((r) => r.done && r.endYear >= 1 && r.endYear <= C().years),
+forksPerYear: years ? forks / years : 0,
+years,
+myFinals: myFinals.length,
+myFinalRank: mean(myFinals.map((f) => f.rank)),
+myFinalWinRate: myFinals.length ? myFinals.filter((f) => f.won).length / myFinals.length : null,
+lineupYears: lineups.length,
+lineupPrev: mean(lineups.map((f) => f.prev)),
+lineupFirst: mean(lineups.map((f) => f.first)),
+finalYears: finals.length,
+atMaxRate: scoreN ? finals.reduce((t, f) => t + f.atMax, 0) / scoreN : 0,
+atMinRate: scoreN ? finals.reduce((t, f) => t + f.atMin, 0) / scoreN : 0,
+gap1to10: mean(finals.map((f) => f.top1 - f.top10)),
+gap1to3: mean(gaps13),
+gap1to3Median: median(gaps13),
+gaps1to3: gaps13,
+revivalTries: revival.length,
+revivalWins: revival.filter((v) => v.won).length,
+revival,
+endings,
+titles,
+reasons,
+};
 };
 
 Dopa.sim = sim;
@@ -6225,6 +6710,14 @@ from: 1,
 opts: { strategy: 'aggressive' },
 stop: (s) => s.phase === 'year' && Dopa.rules.dangerNear(s.chaos),
 },
+{
+screen: 'year',
+preset: 'popup',
+from: 1,
+
+stop: (s) => s.phase === 'year' && s.year >= 2 && s.judges.some((j) => j.bond >= Dopa.config.judgePrefs.revealBond),
+ui: (s) => ({ popup: s.judges.filter((j) => j.bond >= Dopa.config.judgePrefs.revealBond).sort((a, b) => b.bond - a.bond)[0].key }),
+},
 
 { screen: 'timeline', preset: null, from: 1, stop: (s) => s.phase === 'timeline' && s.stop.reason === 'qualified' && s.timeline.every((r) => r.kind !== 'rest') },
 {
@@ -6302,6 +6795,8 @@ return ['qf', 'sf', 'revival'].indexOf(y.reach) >= 0 && y.news.length >= 3 && y.
 
 { screen: 'ending', preset: null, from: 1, stop: (s) => s.phase === 'ending' && s.end.reason === 'full' },
 { screen: 'ending', preset: 'retire', from: 1, opts: { strategy: 'aggressive' }, stop: (s) => s.phase === 'ending' && s.end.reason === 'retire' },
+
+{ screen: 'ending', preset: 'disband', from: 1, opts: { override: disbandAt(4) }, stop: (s) => s.phase === 'ending' && s.end.reason === 'disband' },
 {
 screen: 'result',
 preset: null,
@@ -6310,7 +6805,8 @@ from: 1,
 opts: { override: disbandAt(5, (s) => s.history.some((h) => Dopa.config.finalReaches.indexOf(h.reach) >= 0)) },
 stop: (s) => s.phase === 'result' && s.winYear === null && s.end.reason === 'disband',
 },
-{ screen: 'result', preset: 'win', from: 1, stop: (s) => s.phase === 'result' && s.winYear !== null },
+
+{ screen: 'result', preset: 'win', from: 1, stop: (s) => s.phase === 'result' && s.winYear !== null && s.end.reason === 'full' },
 ];
 
 function find(screen, preset) {
@@ -6459,6 +6955,7 @@ ui.store = store;
 
 
 
+
 (function () {
 'use strict';
 var Dopa = (globalThis.Dopa = globalThis.Dopa || {});
@@ -6466,25 +6963,53 @@ var ui = (Dopa.ui = Dopa.ui || {});
 var doc = globalThis.document;
 
 
-var SCREENS = ['title'];
+var SCREENS = ['title', 'gacha', 'judges', 'year', 'timeline', 'fork', 'incident', 'stage', 'lineup', 'final', 'vote', 'yearEnd', 'ending', 'result', 'book'];
+var PHASE_SCREEN = {
+gacha: 'gacha',
+year: 'year',
+timeline: 'timeline',
+fork: 'fork',
+incident: 'incident',
+stage: 'stage',
+lineup: 'lineup',
+final: 'final',
+vote: 'vote',
+yearEnd: 'yearEnd',
+ending: 'ending',
+result: 'result',
+};
 
-var PRESETS = [];
+
+
+function presetList() {
+var list = [];
+try {
+list = Dopa.presets && typeof Dopa.presets.list === 'function' ? Dopa.presets.list() : [];
+} catch (e) {
+list = [];
+}
+return list.filter(function (p) { return p.preset && SCREENS.indexOf(p.screen) >= 0; });
+}
 
 ui.listScreens = function () {
 return SCREENS.slice();
 };
 ui.listPresets = function () {
-return PRESETS.map(function (p) { return { screen: p.screen, preset: p.preset }; });
+return presetList().map(function (p) { return { screen: p.screen, preset: p.preset }; });
+};
+ui.screenOfPhase = function (phase) {
+return PHASE_SCREEN[phase] || null;
 };
 
 
 var TEMPO = {
 reel: 600,
 reelGap: 250,
-judge: 350,
-vote: 500,
+row: 300,
+jackpot: 900,
 pause: 300,
 tick: 70,
+confirm: 3000,
 reducedScale: 0.2,
 };
 ui.TEMPO = TEMPO;
@@ -6492,6 +7017,18 @@ ui.TEMPO = TEMPO;
 var app = (ui.app = {
 screen: 'title',
 live: false,
+state: null,
+view: null,
+events: [],
+profile: null,
+run: null,
+mode: 'normal',
+seed: null,
+popup: null,
+overlay: null,
+sel: null,
+back: null,
+prevView: null,
 });
 
 
@@ -6522,6 +7059,7 @@ return !!(globalThis.matchMedia && globalThis.matchMedia('(prefers-reduced-motio
 return false;
 }
 }
+ui.reducedMotion = reducedMotion;
 
 
 ui.buzz = function (pattern) {
@@ -6561,7 +7099,7 @@ seq.timers = [];
 seq.steps.forEach(function (s) {
 if (!s.done) {
 s.done = true;
-s.fn();
+s.fn(true);
 }
 });
 seqFinish();
@@ -6578,7 +7116,7 @@ t += s.wait * scale;
 seq.timers.push(setTimeout(function () {
 if (s.done) return;
 s.done = true;
-s.fn();
+s.fn(false);
 if (i === seq.steps.length - 1) seqFinish();
 }, t));
 });
@@ -6620,14 +7158,365 @@ flush: seqFlush,
 };
 
 
+
+function scrollHints() {
+if (!doc || !doc.querySelectorAll) return;
+var list = doc.querySelectorAll('.scroll');
+for (var i = 0; i < list.length; i++) {
+var n = list[i];
+var more = n.scrollHeight - n.clientHeight - n.scrollTop > 2;
+if (more !== n.hasAttribute('data-more')) {
+if (more) n.setAttribute('data-more', '1');
+else n.removeAttribute('data-more');
+}
+}
+}
+ui.scrollHints = scrollHints;
+var hintsWired = false;
+function wireScrollHints() {
+if (hintsWired || !doc || !doc.addEventListener) return;
+hintsWired = true;
+doc.addEventListener('scroll', scrollHints, true);
+try {
+if (globalThis.addEventListener) globalThis.addEventListener('resize', scrollHints);
+
+if (typeof globalThis.MutationObserver === 'function' && doc.body) new globalThis.MutationObserver(scrollHints).observe(doc.body, { childList: true, subtree: true });
+} catch (e) {
+
+}
+}
+
+
 ui.primary = function (fn) {
-return function () {
+return function (ev) {
 if (seq.running) {
 seqFlush();
+if (ev && ev.stopPropagation) ev.stopPropagation();
 return;
 }
-fn();
+fn(ev);
 };
+};
+
+
+ui.confirmButton = function (label, fn) {
+var btn = el('button', { type: 'button', class: 'confirm', 'data-confirm': true }, [label]);
+var timer = null;
+btn.addEventListener('click', function () {
+if (btn.getAttribute('data-armed') === '1') {
+if (timer) clearTimeout(timer);
+fn();
+return;
+}
+btn.setAttribute('data-armed', '1');
+btn.textContent = 'もう一度押すと「' + label + '」';
+timer = setTimeout(function () {
+btn.removeAttribute('data-armed');
+btn.textContent = label;
+}, TEMPO.confirm);
+});
+return btn;
+};
+
+
+function saveApi() {
+return Dopa.save || null;
+}
+function storageKeys() {
+var s = (Dopa.config && Dopa.config.storage) || {};
+return { v2: s.key, v1: s.legacyKey };
+}
+
+
+ui.loadSaved = function () {
+var S = saveApi();
+var keys = storageKeys();
+var r = null;
+try {
+r = S.load(ui.store.read(keys.v2), ui.store.read(keys.v1));
+} catch (e) {
+r = null;
+}
+if (!r) {
+try {
+r = { profile: S.empty(), run: null, changed: false };
+} catch (e2) {
+r = { profile: null, run: null, changed: false };
+}
+}
+app.profile = r.profile;
+app.run = r.run || null;
+if (r.changed) ui.persist();
+return r;
+};
+
+
+ui.persist = function () {
+var S = saveApi();
+if (!S || !app.profile) return false;
+try {
+return ui.store.write(storageKeys().v2, S.serialize({ profile: app.profile, run: app.run }));
+} catch (e) {
+return false;
+}
+};
+
+
+ui.runSummary = function () {
+var S = saveApi();
+if (!S || !app.run) return null;
+try {
+var info = S.runInfo(app.run);
+if (!info) return null;
+if (!S.resume(app.run)) return null;
+return info;
+} catch (e) {
+return null;
+}
+};
+
+function createOptions() {
+var S = saveApi();
+try {
+return S && app.profile ? S.createOptions(app.profile) : {};
+} catch (e) {
+return {};
+}
+}
+
+
+
+function afterStep(view) {
+var S = saveApi();
+if (!S || !app.state) return;
+var changed = false;
+try {
+if (view.phase === 'result') {
+var added = S.add(app.profile, app.state);
+if (added && added.profile) app.profile = added.profile;
+app.run = null;
+changed = true;
+} else if (view.checkpoint) {
+var run = S.suspend(app.state);
+if (run) {
+app.run = run;
+changed = true;
+}
+}
+} catch (e) {
+changed = false;
+}
+if (changed) ui.persist();
+}
+
+
+
+function enter(state, events) {
+var view;
+try {
+view = Dopa.engine.view(state);
+} catch (e) {
+return abandon();
+}
+var screen = ui.screenOfPhase(view.phase);
+if (!screen) return abandon();
+app.prevView = app.view;
+app.state = state;
+app.view = view;
+app.events = events || [];
+app.popup = null;
+app.overlay = null;
+if (view.phase !== 'year') app.sel = null;
+afterStep(view);
+show(screen);
+}
+ui.enter = enter;
+
+
+function abandon() {
+app.run = null;
+app.state = null;
+app.view = null;
+app.events = [];
+app.sel = null;
+ui.persist();
+show('title');
+}
+ui.abandon = abandon;
+
+
+ui.act = function (action) {
+if (!app.state) return;
+var r;
+var left;
+try {
+r = Dopa.engine.apply(app.state, action);
+if ((r.events || []).some(function (ev) { return ev.type === 'rejected'; })) return;
+left = Dopa.engine.actions(r.state);
+} catch (e) {
+return abandon();
+}
+if (!left.length) {
+
+app.state = null;
+app.view = null;
+app.run = null;
+app.sel = null;
+ui.persist();
+show('title');
+return;
+}
+ui.buzz(12);
+enter(r.state, r.events);
+};
+
+
+ui.newGame = function () {
+var seed = app.seed !== null ? app.seed : Math.floor(Math.random() * 2147483646) + 1;
+var r;
+try {
+var state = Dopa.engine.create(Object.assign({ seed: seed, mode: app.mode }, createOptions()));
+r = Dopa.engine.apply(state, { type: 'roll' });
+} catch (e) {
+return abandon();
+}
+app.run = null;
+app.sel = null;
+ui.persist();
+enter(r.state, r.events);
+};
+
+
+ui.resume = function () {
+var S = saveApi();
+var state = null;
+try {
+state = S ? S.resume(app.run) : null;
+if (state) {
+Dopa.engine.view(state);
+Dopa.engine.actions(state);
+}
+} catch (e) {
+state = null;
+}
+if (!state) return abandon();
+app.sel = null;
+enter(state, []);
+};
+
+
+ui.goBack = function () {
+var back = app.back;
+app.back = null;
+if (back === 'play' && app.state) {
+enter(app.state, []);
+return;
+}
+show('title');
+};
+
+ui.openJudges = function () {
+app.back = app.state ? 'play' : 'title';
+show('judges');
+};
+
+ui.openBook = function () {
+app.back = 'title';
+app.state = null;
+app.view = null;
+app.sel = { tab: 'records', record: 0 };
+show('book');
+};
+
+
+ui.judgeCards = function () {
+try {
+return Dopa.engine.judgeBook(app.state || null);
+} catch (e) {
+return [];
+}
+};
+
+ui.openJudge = function (key) {
+var card = ui.judgeCards().filter(function (c) { return c.key === key; })[0];
+if (!card) return false;
+ui.closeOverlay();
+app.popup = key;
+doc.getElementById('app').appendChild(ui.judgePopup(card));
+return true;
+};
+
+ui.closeOverlay = function () {
+app.popup = null;
+app.overlay = null;
+var root = doc.getElementById('app');
+if (!root) return;
+var nodes = root.querySelectorAll('[data-overlay]');
+for (var i = 0; i < nodes.length; i++) nodes[i].parentNode.removeChild(nodes[i]);
+};
+
+
+ui.overlayBox = function (kind, head, body) {
+var close = el('button', { type: 'button', class: 'primary', 'data-primary': true, 'data-close': true, onclick: function (ev) { ev.stopPropagation(); ui.closeOverlay(); } }, ['閉じる']);
+var box = el('div', { class: 'overlay', 'data-overlay': kind, role: 'dialog', 'aria-modal': 'true' }, [
+el('div', { class: 'sheet' }, [head, el('div', { class: 'sheet-body scroll' }, body), el('div', { class: 'actions' }, [close])]),
+]);
+box.addEventListener('click', function (ev) {
+if (ev.target === box) ui.closeOverlay();
+});
+return box;
+};
+
+ui.judgePopup = function (c) {
+var pref = function (label, p) {
+return el('div', { class: 'pref' }, [el('span', { class: 'k', 'data-nowrap': true, text: label }), el('span', { class: p.known ? 'v' : 'v unknown', 'data-nowrap': true, text: p.label })]);
+};
+var head = el('div', { class: 'sheet-head' }, [
+el('p', { class: 'kana', text: c.kana }),
+el('h2', { 'data-name': true, text: c.display }),
+el('p', { class: 'badge panel-' + c.panel, 'data-nowrap': true, text: c.panelLabel }),
+]);
+var body = [
+el('p', { class: 'about', text: c.about }),
+el('div', { class: 'facts' }, [
+el('div', { class: 'fact' }, [el('span', { class: 'k', 'data-nowrap': true, text: '破天荒への向き' }), el('span', { class: 'v', text: c.stance.label + '（' + c.stance.note + '）' })]),
+el('div', { class: 'fact' }, [el('span', { class: 'k', 'data-nowrap': true, text: '採点' }), el('span', { class: 'v', text: c.scoring.label })]),
+]),
+el('div', { class: 'prefs' }, [pref('好きな芸風', c.likeStyle), pref('苦手な芸風', c.dislikeStyle), pref('好きな能力', c.likeAbility)]),
+c.hint ? el('p', { class: 'hint', text: c.hint }) : null,
+ui.bondBar(c.bond, c.bondMax),
+el('div', { class: 'finals' }, [
+el('p', { class: 'k', text: '決勝で自分に付けた点' }),
+c.finals.length
+? el('ul', { class: 'chips' }, c.finals.map(function (f) { return el('li', { 'data-nowrap': true, text: f.yearLabel + ' ' + f.score + '点' }); }))
+: el('p', { class: 'none', text: 'まだない' }),
+]),
+];
+var box = ui.overlayBox('judge', head, body);
+box.setAttribute('data-judge-popup', c.key);
+return box;
+};
+
+
+ui.bondBar = function (bond, max) {
+var pct = max > 0 ? Math.max(0, Math.min(100, (bond / max) * 100)) : 0;
+return el('div', { class: 'bond' }, [
+el('span', { class: 'k', 'data-nowrap': true, text: '縁' }),
+el('span', { class: 'bar', 'aria-hidden': 'true' }, [el('span', { class: 'fill', style: 'width:' + pct + '%' })]),
+el('span', { class: 'v', 'data-nowrap': true, text: bond + ' / ' + max }),
+]);
+};
+
+
+ui.judgeName = function (key, text) {
+return el('span', { class: 'jname', 'data-judge': key, tabindex: '0', role: 'link', text: text });
+};
+
+
+ui.parts = function (parts, cls) {
+return el('span', { class: cls || 'parts' }, (parts || []).map(function (p) {
+return p.judge ? ui.judgeName(p.judge, p.text) : doc.createTextNode(p.text);
+}));
 };
 
 
@@ -6640,6 +7529,10 @@ var root = doc.getElementById('app');
 root.textContent = '';
 root.setAttribute('data-screen', screen);
 root.removeAttribute('data-screen-unknown');
+if (app.state && app.view) root.setAttribute('data-phase', app.view.phase);
+else root.removeAttribute('data-phase');
+var popup = app.popup;
+app.popup = null;
 RENDER[screen](root);
 try {
 if (app.live && globalThis.scrollTo) globalThis.scrollTo(0, 0);
@@ -6647,12 +7540,53 @@ if (app.live && globalThis.scrollTo) globalThis.scrollTo(0, 0);
 
 }
 seqStart();
+if (popup) ui.openJudge(popup);
+wireScrollHints();
+scrollHints();
 }
 ui.show = show;
 
 
+function onRootClick(ev) {
+var t = ev.target && ev.target.closest ? ev.target.closest('[data-judge]') : null;
+if (!t) return;
+ev.stopPropagation();
+ui.openJudge(t.getAttribute('data-judge'));
+}
+function onRootKey(ev) {
+if (ev.key !== 'Enter' && ev.key !== ' ') return;
+var t = ev.target && ev.target.getAttribute ? ev.target.getAttribute('data-judge') : null;
+if (!t) return;
+ev.preventDefault();
+ui.openJudge(t);
+}
+
+
+
+function loadPreset(screen, preset) {
+var m = null;
+try {
+m = Dopa.presets.make(screen, preset || null);
+} catch (e) {
+m = null;
+}
+if (!m) throw new Error('見本が作れない: ' + screen + ':' + (preset || '（なし）'));
+app.state = m.state || null;
+app.view = m.view || null;
+app.events = m.events || [];
+app.profile = m.profile || null;
+app.run = m.run || null;
+var u = m.ui || {};
+app.popup = u.popup || null;
+app.overlay = null;
+app.sel = u.policy ? { policy: u.policy, judge: null } : u.tab ? { tab: u.tab, record: u.record || 0 } : null;
+app.prevView = null;
+app.back = screen === 'judges' ? (app.state ? 'play' : 'title') : null;
+}
+
+
 function knownPreset(screen, preset) {
-return PRESETS.some(function (p) { return p.screen === screen && p.preset === preset; });
+return ui.listPresets().some(function (p) { return p.screen === screen && p.preset === preset; });
 }
 
 
@@ -6674,19 +7608,32 @@ ui.params = { screen: q.get('screen'), preset: q.get('preset'), seed: q.get('see
 var checking = q.has('seed') || q.has('screen') || q.has('preset') || q.has('selftest');
 if (checking) ui.store.disable();
 app.live = !(q.has('screen') || q.has('preset') || q.has('selftest'));
+if (q.has('seed')) {
+var n = parseInt(q.get('seed'), 10);
+app.seed = isFinite(n) ? n : q.get('seed');
+}
+if (!root._dopaWired) {
+root.addEventListener('click', onRootClick);
+root.addEventListener('keydown', onRootKey);
+root._dopaWired = true;
+}
 
-var want = ui.params.screen || 'title';
-var known = SCREENS.indexOf(want) >= 0;
-var screen = known ? want : 'title';
+var want = ui.params.screen || null;
+var known = want === null || SCREENS.indexOf(want) >= 0;
 
 var failure = null;
 try {
-if (ui.params.preset) {
-if (!knownPreset(screen, ui.params.preset)) throw new Error('知らない見本: ' + screen + ':' + ui.params.preset);
-html.setAttribute('data-preset', ui.params.preset);
-}
-show(screen);
+if (want && known) {
+if (ui.params.preset && !knownPreset(want, ui.params.preset)) throw new Error('知らない見本: ' + want + ':' + ui.params.preset);
+if (ui.params.preset) html.setAttribute('data-preset', ui.params.preset);
+loadPreset(want, ui.params.preset);
+show(want);
+} else {
+
+ui.loadSaved();
+show('title');
 if (!known) root.setAttribute('data-screen-unknown', want);
+}
 html.setAttribute('data-ready', '1');
 } catch (e) {
 html.setAttribute('data-ready', 'error');
@@ -6698,11 +7645,599 @@ if (ui.params.selftest && typeof ui.runSelfTest === 'function') ui.runSelfTest()
 if (failure) throw failure;
 }
 ui.render = render;
+
+
+ui.reopen = function (screen, preset) {
+loadPreset(screen, preset);
+show(screen);
+};
 })();
 //# sourceURL=src/ui/app.js
 </script>
 <script>
 /* ---- src/ui/screens.js ---- */
+
+
+
+(function () {
+'use strict';
+var Dopa = globalThis.Dopa;
+var ui = Dopa.ui;
+var el = ui.el;
+var R = ui.screens;
+var app = ui.app;
+
+
+
+
+
+
+ui.primaryButton = function (label, fn) {
+return el('button', { type: 'button', class: 'primary', 'data-primary': true, onclick: ui.primary(fn) }, [label]);
+};
+
+
+
+ui.actionButtons = function (actions) {
+var list = (actions || []).slice();
+var confirm = list.filter(function (a) { return a.confirm; });
+var plain = list.filter(function (a) { return !a.confirm && !a.primary; });
+var primary = list.filter(function (a) { return !a.confirm && a.primary; });
+var out = [];
+confirm.forEach(function (a) { out.push(ui.confirmButton(a.label, function () { ui.act(a); })); });
+plain.forEach(function (a) { out.push(el('button', { type: 'button', onclick: ui.primary(function () { ui.act(a); }) }, [a.label])); });
+primary.forEach(function (a) { out.push(ui.primaryButton(a.label, function () { ui.act(a); })); });
+return out;
+};
+
+
+ui.playHead = function (v, sub, tools) {
+var c = v.combo;
+return el('header', { class: 'play-head' }, [
+el('div', { class: 'who' }, [
+el('p', { class: 'year', 'data-nowrap': true }, [v.yearLabel || '結成']),
+el('p', { class: 'combo' }, [el('span', { class: 'cname', 'data-name': 'clip', text: c ? c.name : '' })]),
+sub ? el('p', { class: 'sub', 'data-name': 'clip', text: sub }) : null,
+]),
+tools && tools.length ? el('div', { class: 'tools' }, tools) : null,
+]);
+};
+
+
+ui.abilityGrid = function (abilities) {
+return el('div', { class: 'abil' }, (abilities || []).map(function (a) {
+var d = a.delta ? el('span', { class: a.delta > 0 ? 'd up' : 'd down', 'data-nowrap': true, text: (a.delta > 0 ? '+' : '−') + Math.abs(a.delta) }) : null;
+return el('div', { class: 'ab', 'data-ability': a.key }, [
+el('span', { class: 'k', 'data-nowrap': true, text: a.label }),
+el('span', { class: 'r rank-' + a.rank, 'data-nowrap': true, text: a.rank }),
+el('span', { class: 'n', 'data-nowrap': true, text: String(a.value) }),
+d,
+]);
+}));
+};
+
+
+ui.gaugeLine = function (g) {
+if (!g) return null;
+var ch = g.chaos;
+return el('div', { class: 'gauges' }, [
+el('div', { class: 'gauge chaos band-' + ch.band, 'data-gauge': 'chaos' }, [
+el('span', { class: 'k', 'data-nowrap': true, text: ch.label }),
+el('span', { class: 'n', 'data-nowrap': true, text: String(ch.value) }),
+el('span', { class: 'band', 'data-nowrap': true, text: ch.bandLabel }),
+el('span', { class: 'rate', 'data-nowrap': true, 'data-rate': true, text: '事件 ' + ch.incidentText + '/月' }),
+]),
+el('div', { class: 'gauge pop', 'data-gauge': 'popularity' }, [
+el('span', { class: 'k', 'data-nowrap': true, text: g.popularity.label }),
+el('span', { class: 'n', 'data-nowrap': true, text: String(g.popularity.value) }),
+]),
+]);
+};
+
+
+ui.traitItem = function (t, withEffect) {
+return el('li', { class: 'trait color-' + t.color, 'data-trait': t.key }, [
+el('span', { class: 'dot', 'aria-hidden': 'true' }),
+el('span', { class: 'tl' }, [
+el('span', { class: 'tc', 'data-nowrap': true, text: t.colorLabel }),
+el('span', { class: 'tn', text: t.label }),
+]),
+withEffect ? el('span', { class: 'te', text: t.effect }) : null,
+]);
+};
+
+
+
+
+R.title = function (root) {
+var cfg = Dopa.config;
+var info = ui.runSummary();
+var modes = (cfg.modes || []).map(function (m) {
+var on = app.mode === m.key;
+return el('button', {
+type: 'button',
+class: on ? 'mode on' : 'mode',
+'data-mode': m.key,
+'aria-pressed': on ? 'true' : 'false',
+onclick: function () {
+app.mode = m.key;
+ui.show('title');
+},
+}, [el('span', { class: 'ml', 'data-nowrap': true, text: m.label }), el('span', { class: 'mn', text: m.note })]);
+});
+var actions = [];
+if (info) {
+actions.push(ui.confirmButton('新しく結成する', function () { ui.newGame(); }));
+actions.push(el('button', { type: 'button', class: 'primary', 'data-primary': true, 'data-continue': true, onclick: ui.primary(function () { ui.resume(); }) }, [
+el('span', { class: 'pl', text: '続きから' }),
+el('span', { class: 'ps', 'data-name': 'clip', text: info.label + '・' + info.phaseLabel }),
+]));
+} else {
+actions.push(el('button', { type: 'button', class: 'primary', 'data-primary': true, 'data-new': true, onclick: ui.primary(function () { ui.newGame(); }) }, ['結成する']));
+}
+root.appendChild(
+el('div', { class: 'screen title' }, [
+el('div', { class: 'spot', 'aria-hidden': 'true', 'data-allow-overflow': true }),
+el('div', { class: 'title-head' }, [
+el('p', { class: 'cup', 'data-nowrap': true, 'data-tournament': true, text: cfg.tournament }),
+el('h1', { 'data-nowrap': true, text: cfg.title }),
+el('p', { class: 'ver', 'data-nowrap': true, 'data-version': true, text: 'ver ' + cfg.version }),
+el('p', { class: 'story', 'data-nowrap': true, text: '結成10年物語' }),
+]),
+el('div', { class: 'title-mid' }, [
+el('p', { class: 'label', 'data-nowrap': true, text: 'モード' }),
+el('div', { class: 'modes', role: 'group' }, modes),
+el('div', { class: 'links' }, [
+el('button', { type: 'button', 'data-open': 'book', onclick: function () { ui.openBook(); } }, ['名鑑・図鑑']),
+el('button', { type: 'button', 'data-open': 'judges', onclick: function () { ui.openJudges(); } }, ['審査員の名簿']),
+]),
+]),
+el('p', { class: 'disclaimer', text: '実在の大会・団体・人物とは関係ありません' }),
+el('div', { class: 'actions' }, actions),
+]),
+);
+};
+
+
+
+
+R.gacha = function (root) {
+var v = app.view;
+var c = v.combo;
+var reels = v.gacha.reels;
+var rolled = (app.events || []).filter(function (e) { return e.type === 'rolled'; })[0];
+var maxStars = Dopa.config.gacha.stars.levels.reduce(function (m, l) { return Math.max(m, l.stars); }, 0);
+var stars = '';
+for (var i = 0; i < maxStars; i++) stars += i < c.stars ? '★' : '☆';
+
+var reelNode = function (name, reel) {
+return el('span', { class: 'reel', 'data-reel': name, 'data-nowrap': true, text: reel.items[reel.index] });
+};
+var rStyle = reelNode('style', reels.style);
+var rUpper = reelNode('upper', reels.upper);
+var rLower = reelNode('lower', reels.lower);
+
+var members = el('div', { class: 'members scroll' }, c.members.map(function (m) {
+return el('div', { class: 'member', 'data-member': m.index }, [
+el('p', { class: 'mh' }, [
+el('span', { class: 'mi', 'data-nowrap': true, text: (m.index + 1) + '人目' }),
+el('span', { class: 'role', 'data-nowrap': true, text: m.roleLabel }),
+el('span', { class: 'look', 'data-nowrap': true, text: '見た目 ' + m.lookLabel }),
+]),
+m.traits.length
+? el('ul', { class: 'traits' }, m.traits.map(function (t) { return ui.traitItem(t, true); }))
+: el('p', { class: 'none', text: '持ち味なし' }),
+]);
+}));
+
+var body = el('div', { class: 'gacha-body' }, [
+el('p', { class: 'stars', 'data-nowrap': true }, [el('span', { class: 'k', text: '素質 ' }), el('span', { class: 'st', 'data-stars': c.stars, text: stars })]),
+el('p', { class: 'feature' }, [c.style.label + '：' + c.style.feature]),
+members,
+ui.abilityGrid(v.abilities),
+ui.gaugeLine(v.gauges),
+]);
+
+root.appendChild(
+el('div', { class: 'screen gacha' }, [
+el('header', { class: 'gacha-head' }, [
+el('h2', { 'data-nowrap': true, text: '結成ガチャ' }),
+el('span', { class: 'rolls', 'data-nowrap': true, text: v.gacha.rolls + '回目' }),
+]),
+el('div', { class: 'reels' }, [
+el('div', { class: 'rbox style' }, [el('span', { class: 'rk', 'data-nowrap': true, text: '芸風' }), rStyle]),
+el('div', { class: 'rbox name' }, [el('span', { class: 'rk', 'data-nowrap': true, text: 'コンビ名' }), el('span', { class: 'rname', 'data-name': true }, [rUpper, rLower])]),
+]),
+body,
+el('div', { class: 'actions' }, ui.actionButtons(v.actions)),
+]),
+);
+
+
+if (rolled && app.live) {
+body.classList.add('hide');
+ui.anim.spin(rStyle, reels.style.items);
+ui.anim.spin(rUpper, reels.upper.items);
+ui.anim.spin(rLower, reels.lower.items);
+ui.anim.add(ui.TEMPO.reel, function () { ui.anim.stop(rStyle, reels.style.items[reels.style.index]); });
+ui.anim.add(ui.TEMPO.reelGap, function () { ui.anim.stop(rUpper, reels.upper.items[reels.upper.index]); });
+ui.anim.add(ui.TEMPO.reelGap, function () {
+ui.anim.stop(rLower, reels.lower.items[reels.lower.index]);
+ui.buzz(20);
+});
+ui.anim.add(ui.TEMPO.pause, function () { body.classList.remove('hide'); });
+ui.anim.after(function () { body.classList.remove('hide'); });
+}
+};
+
+
+
+
+
+R.judges = function (root) {
+var cards = ui.judgeCards();
+var v = app.state ? app.view : null;
+var list = el('div', { class: 'jlist scroll', 'data-allow-scroll': true }, cards.map(function (c) {
+var pref = function (label, p) {
+return el('span', { class: 'jp' }, [el('span', { class: 'k', 'data-nowrap': true, text: label }), el('span', { class: p.known ? 'v' : 'v unknown', 'data-nowrap': true, text: p.label })]);
+};
+return el('div', { class: 'jcard panel-' + c.panel, 'data-judge-row': c.key }, [
+el('div', { class: 'jtop' }, [
+el('button', { type: 'button', class: 'jbtn', 'data-judge': c.key }, [
+el('span', { class: 'jn', 'data-name': 'clip', text: c.name }),
+el('span', { class: 'jt', 'data-name': 'clip', text: c.title }),
+]),
+el('span', { class: 'badge panel-' + c.panel, 'data-nowrap': true, text: c.panelLabel }),
+]),
+el('p', { class: 'about', text: c.about }),
+el('div', { class: 'jprefs' }, [pref('好きな芸風', c.likeStyle), pref('苦手', c.dislikeStyle), pref('好きな能力', c.likeAbility)]),
+ui.bondBar(c.bond, c.bondMax),
+]);
+}));
+root.appendChild(
+el('div', { class: 'screen judges' }, [
+el('header', { class: 'plain-head' }, [
+el('h2', { 'data-nowrap': true, text: '審査員の名簿' }),
+el('p', { class: 'sub', text: (v ? v.yearLabel + '・' : '') + '名前を押すと、くわしく見られる' }),
+]),
+list,
+el('div', { class: 'actions' }, [ui.primaryButton('戻る', function () { ui.goBack(); })]),
+]),
+);
+};
+})();
+//# sourceURL=src/ui/screens.js
+</script>
+<script>
+/* ---- src/ui/screens-year.js ---- */
+
+
+
+(function () {
+'use strict';
+var Dopa = globalThis.Dopa;
+var ui = Dopa.ui;
+var el = ui.el;
+var R = ui.screens;
+var app = ui.app;
+
+
+
+
+ui.historyRows = function (rows) {
+if (!rows || !rows.length) return [el('p', { class: 'none', text: 'まだ記録がない（1年目）' })];
+return [el('ol', { class: 'hist' }, rows.map(function (h) {
+return el('li', { class: 'hrow reach-' + h.reach, 'data-history-year': h.year }, [
+el('div', { class: 'hl' }, [
+el('span', { class: 'hy', 'data-nowrap': true, text: h.yearLabel }),
+el('span', { class: 'hp', text: h.policyLabel + (h.judgeDisplay ? '（' + h.judgeDisplay + '）' : '') }),
+el('span', { class: 'hr', 'data-nowrap': true, text: h.reachLabel }),
+]),
+h.highlights && h.highlights.length ? el('p', { class: 'hh', text: h.highlights.join('／') }) : null,
+]);
+}))];
+};
+
+ui.openHistory = function () {
+var v = app.view;
+ui.closeOverlay();
+app.overlay = 'history';
+var head = el('div', { class: 'sheet-head' }, [el('h2', { 'data-nowrap': true, text: 'これまでの年表' }), el('p', { class: 'sub', 'data-name': 'clip', text: v.combo ? v.combo.name : '' })]);
+document.getElementById('app').appendChild(ui.overlayBox('history', head, ui.historyRows(v.history)));
+};
+
+
+
+
+R.year = function (root) {
+var v = app.view;
+var plan = v.yearPlan;
+var sel = app.sel || { policy: null, judge: null };
+app.sel = sel;
+var policy = plan.policies.filter(function (p) { return p.key === sel.policy; })[0] || null;
+var drink = !!(policy && policy.needsJudge);
+
+
+var action = null;
+if (policy) {
+action = v.actions.filter(function (a) {
+return a.type === 'policy' && a.key === policy.key && (drink ? a.judge === sel.judge : !a.judge);
+})[0] || null;
+}
+
+var tools = [
+el('button', { type: 'button', class: 'tool', 'data-open': 'history', onclick: function () { ui.openHistory(); } }, ['年表']),
+el('button', { type: 'button', class: 'tool', 'data-open': 'judges', onclick: function () { ui.openJudges(); } }, ['審査員']),
+];
+
+var pick = function (key) {
+return function () {
+app.sel = { policy: key, judge: null };
+ui.show('year');
+};
+};
+
+var parts = [ui.playHead(v, '今年の方針を決める', tools)];
+
+if (!drink) {
+parts.push(el('section', { class: 'stats' }, [ui.abilityGrid(v.abilities), ui.gaugeLine(v.gauges)]));
+if (plan.warning) parts.push(el('p', { class: 'warn level-' + plan.warning.level, 'data-warning': plan.warning.level, text: plan.warning.text }));
+var info = [];
+if (plan.lastYear) info.push(el('p', { class: 'last', 'data-last-year': true }, [el('span', { class: 'k', 'data-nowrap': true, text: '去年 ' }), plan.lastYear.policyLabel + ' → ' + plan.lastYear.reachLabel]));
+if (plan.outlook) info.push(el('p', { class: 'outlook o-' + plan.outlook.key, 'data-outlook': plan.outlook.key, text: plan.outlook.text }));
+if (plan.contestText) info.push(el('p', { class: 'outlook', 'data-contest': true, text: plan.contestText }));
+if (info.length) parts.push(el('section', { class: 'info' }, info));
+parts.push(el('div', { class: 'policies', role: 'group' }, plan.policies.map(function (p) {
+var on = sel.policy === p.key;
+
+var rec = plan.recommend === p.key ? el('span', { class: 'recmark', 'data-recommend': p.key, 'data-nowrap': true, text: plan.recommendLabel }) : null;
+return el('button', { type: 'button', class: on ? 'pol on' : 'pol', 'data-policy': p.key, 'aria-pressed': on ? 'true' : 'false', onclick: pick(p.key) }, [p.label, rec]);
+})));
+} else {
+parts.push(el('div', { class: 'pol-chosen' }, [
+el('span', { class: 'pol on', 'data-policy': policy.key, 'data-nowrap': true, text: policy.label }),
+el('button', { type: 'button', class: 'tool', 'data-policy-clear': true, onclick: function () { app.sel = { policy: null, judge: null }; ui.show('year'); } }, ['ほかの方針']),
+]));
+}
+
+
+parts.push(policy
+? el('dl', { class: 'pol-detail', 'data-policy-detail': policy.key }, [
+el('dt', { 'data-nowrap': true, text: 'よく伸びる' }), el('dd', { text: policy.growsText }),
+el('dt', { 'data-nowrap': true, text: 'ゲージ' }), el('dd', { text: policy.gaugeText }),
+el('dt', { 'data-nowrap': true, text: '損' }), el('dd', { text: policy.costText }),
+])
+: el('p', { class: 'pol-detail empty', text: '方針の札を押すと、よく伸びるもの・ゲージ・損が出る' }));
+
+if (drink) {
+
+var judges = v.judges;
+parts.push(el('div', { class: 'jpick', role: 'group' }, judges.map(function (j) {
+var on = sel.judge === j.key;
+var has = v.actions.some(function (a) { return a.type === 'policy' && a.key === policy.key && a.judge === j.key; });
+if (!has) return null;
+return el('button', {
+type: 'button',
+class: on ? 'jp on' : 'jp',
+'data-pick': j.key,
+'aria-pressed': on ? 'true' : 'false',
+onclick: function () {
+app.sel = { policy: policy.key, judge: j.key };
+ui.show('year');
+},
+}, [
+el('span', { class: 'jn', 'data-name': 'clip', text: j.name }),
+el('span', { class: 'jt', 'data-name': 'clip', text: j.title }),
+el('span', { class: 'jb', 'aria-hidden': 'true' }, [el('span', { class: 'fill', style: 'width:' + Math.max(0, Math.min(100, j.bond)) + '%' })]),
+plan.recommend === policy.key && plan.recommendJudge === j.key ? el('span', { class: 'recmark', 'data-recommend': j.key, 'data-nowrap': true, text: plan.recommendLabel }) : null,
+]);
+})));
+var chosen = judges.filter(function (j) { return j.key === sel.judge; })[0];
+parts.push(chosen
+? el('p', { class: 'jchosen', 'data-chosen': chosen.key }, [ui.judgeName(chosen.key, chosen.display), el('span', { class: 'b', 'data-nowrap': true, text: '縁 ' + chosen.bond })])
+: el('p', { class: 'jchosen empty', text: '会に顔を出す審査員を1人選ぶ' }));
+}
+
+var decide = el('button', {
+type: 'button',
+class: 'primary',
+'data-primary': true,
+'data-decide': true,
+disabled: action ? false : true,
+onclick: ui.primary(function () {
+if (action) ui.act(action);
+}),
+}, [plan.decideLabel]);
+parts.push(el('div', { class: 'actions' }, [decide]));
+
+root.appendChild(el('div', { class: drink ? 'screen year drink' : 'screen year' }, parts));
+};
+
+
+
+
+function deltaChips(deltas) {
+if (!deltas || !deltas.length) return null;
+return el('span', { class: 'dl' }, deltas.map(function (d) {
+var who = d.judgeDisplay ? '（' + d.judgeDisplay + '）' : '';
+return el('span', { class: (d.delta > 0 ? 'dc up' : 'dc down') + (who ? ' wide' : ''), 'data-delta': d.key }, [d.label + who + ' ' + d.text]);
+}));
+}
+
+ui.timelineRow = function (r) {
+var q = r.qualifier;
+var cls = 'trow k-' + r.kind + (r.jackpot ? ' jackpot' : '') + (r.stop ? ' stop' : '') + (q ? (q.passed ? ' pass' : ' miss') : '');
+var main = [ui.parts(r.text, 'tt')];
+if (r.jackpot) main.unshift(el('span', { class: 'tag jp', 'data-nowrap': true, text: '大当たり' }));
+else if (r.kind === 'fork' || r.kind === 'incident' || r.kind === 'choice') main.unshift(el('span', { class: 'tag k-' + r.kind, 'data-nowrap': true, text: r.kindLabel }));
+var sub = [];
+if (q) {
+sub.push(el('span', { class: 'q', 'data-qualifier': q.round }, [
+el('span', { class: 'qs', 'data-nowrap': true, text: q.score + '点' }),
+el('span', { class: 'qb', 'data-nowrap': true, text: '（ボーダー ' + q.border + '）' }),
+el('span', { class: 'qr', 'data-nowrap': true, text: q.resultLabel }),
+el('span', { class: 'qd', 'data-nowrap': true, text: q.shortText }),
+el('span', { class: 'qp', 'data-nowrap': true, text: q.perform.label }),
+]));
+}
+var dl = deltaChips(r.deltas);
+if (dl) sub.push(dl);
+var notes = [];
+(r.traits || []).forEach(function (t) { notes.push(el('p', { class: 'note trait-' + t.change + ' color-' + t.color, text: t.text })); });
+(r.reveals || []).forEach(function (t) { notes.push(el('p', { class: 'note reveal' }, [ui.judgeName(t.judge, t.judgeDisplay), t.text.indexOf(t.judgeDisplay) === 0 ? t.text.slice(t.judgeDisplay.length) : '：' + t.text])); });
+if (r.style) notes.push(el('p', { class: 'note style', text: r.style.text }));
+return el('li', { class: cls, 'data-row': r.index }, [
+el('span', { class: 'tm', 'data-nowrap': true, text: r.monthLabel }),
+el('div', { class: 'tb' }, [el('p', { class: 'tmain' }, main), sub.length ? el('p', { class: 'tsub' }, sub) : null].concat(notes)),
+]);
+};
+
+
+
+function timelineList(v, screenNode, onDone) {
+var rows = v.timeline.rows;
+var fresh = (app.events || []).filter(function (e) { return e.type === 'timelineRow'; }).length;
+var start = Math.max(0, rows.length - fresh);
+var list = el('ol', { class: 'tl-rows' });
+var box = el('div', { class: 'tline scroll', 'data-timeline': true }, [list]);
+var toEnd = function () { box.scrollTop = box.scrollHeight; };
+rows.forEach(function (r, i) {
+var node = ui.timelineRow(r);
+if (i < start) {
+list.appendChild(node);
+return;
+}
+ui.anim.add(i === start ? 0 : ui.TEMPO.row, function (skipped) {
+list.appendChild(node);
+toEnd();
+if (r.jackpot && !skipped) showJackpot(screenNode, r);
+});
+if (r.jackpot && app.live) ui.anim.add(ui.TEMPO.jackpot, function () {});
+});
+ui.anim.after(function () {
+toEnd();
+if (onDone) onDone();
+});
+
+screenNode.addEventListener('click', function () {
+if (screenNode.isConnected && ui.anim.running()) ui.anim.flush();
+});
+return box;
+}
+ui.timelineList = timelineList;
+
+
+function showJackpot(screenNode, r) {
+var card = el('div', { class: 'jackpot-card', 'data-jackpot-card': true, 'aria-hidden': 'true', 'data-allow-overflow': true }, [
+el('p', { class: 'jk', text: '大当たり' }),
+el('p', { class: 'jn', text: r.name }),
+]);
+screenNode.appendChild(card);
+ui.buzz([30, 40, 30]);
+setTimeout(function () {
+if (card.parentNode) card.parentNode.removeChild(card);
+}, ui.TEMPO.jackpot * (ui.reducedMotion() ? ui.TEMPO.reducedScale : 1));
+}
+
+
+function timelineHead(v) {
+var p = v.timeline.policy;
+return ui.playHead(v, '方針：' + p.label + (p.judgeDisplay ? '（' + p.judgeDisplay + '）' : ''), null);
+}
+
+
+
+
+R.timeline = function (root) {
+var v = app.view;
+var stop = v.timeline.stop;
+var screen = el('div', { class: 'screen timeline' });
+var banner = stop ? el('p', { class: 'stopline s-' + stop.reason, 'data-stop': stop.reason, 'data-nowrap': true, text: stop.label }) : null;
+var actions = el('div', { class: 'actions' }, ui.actionButtons(v.actions));
+var list = timelineList(v, screen, function () {
+if (banner) banner.classList.remove('hide');
+});
+if (banner && app.live && (app.events || []).some(function (e) { return e.type === 'timelineRow'; })) banner.classList.add('hide');
+[timelineHead(v), ui.gaugeLine(v.gauges), list, banner, actions].forEach(function (n) { if (n) screen.appendChild(n); });
+root.appendChild(screen);
+};
+
+
+
+
+R.fork = function (root) {
+var v = app.view;
+var f = v.fork;
+var screen = el('div', { class: 'screen fork' });
+var byIndex = {};
+v.actions.forEach(function (a) { if (a.type === 'choose') byIndex[a.index] = a; });
+var opts = f.options.map(function (o) {
+var a = byIndex[o.index];
+if (!a) return null;
+var primary = !!a.primary;
+return el('button', {
+type: 'button',
+class: primary ? 'opt primary' : 'opt',
+'data-primary': primary ? true : null,
+'data-option': o.index,
+onclick: ui.primary(function () { ui.act(a); }),
+}, [el('span', { class: 'ol', text: o.label }), el('span', { class: 'on', text: o.note })]);
+});
+var card = el('section', { class: 'card fork-card', 'data-fork': f.key }, [
+el('p', { class: 'ck', 'data-nowrap': true, text: f.monthLabel + '・分かれ道' }),
+el('p', { class: 'ct' }, [ui.parts(f.text)]),
+]);
+var actions = el('div', { class: 'actions' }, opts);
+var hold = app.live && (app.events || []).some(function (e) { return e.type === 'timelineRow'; });
+if (hold) {
+card.classList.add('hide');
+actions.classList.add('hide');
+}
+var list = timelineList(v, screen, function () {
+card.classList.remove('hide');
+actions.classList.remove('hide');
+});
+[timelineHead(v), ui.gaugeLine(v.gauges), list, card, actions].forEach(function (n) { screen.appendChild(n); });
+root.appendChild(screen);
+};
+
+
+
+
+R.incident = function (root) {
+var v = app.view;
+var x = v.incident;
+var screen = el('div', { class: 'screen incident sev-' + x.key });
+var facts = [];
+if (x.rest) facts.push(el('li', { 'data-rest': true, text: x.rest.text }));
+if (x.contest && x.contest.text) facts.push(el('li', { 'data-contest': x.contest.barred ? 'barred' : 'ok', text: x.contest.text }));
+facts.push(el('li', { 'data-rate': true, text: 'この月の事件の確率 ' + x.rateText }));
+var card = el('section', { class: 'card incident-card', 'data-incident': x.key }, [
+el('p', { class: 'ck' }, [el('span', { class: 'sev', 'data-nowrap': true, text: x.label }), el('span', { class: 'm', 'data-nowrap': true, text: x.monthLabel })]),
+el('p', { class: 'ct' }, [ui.parts(x.text)]),
+deltaChips(x.deltas),
+(x.traits || []).length ? el('div', { class: 'notes' }, x.traits.map(function (t) { return el('p', { class: 'note trait-' + t.change + ' color-' + t.color, text: t.text }); })) : null,
+el('ul', { class: 'facts' }, facts),
+]);
+var actions = el('div', { class: 'actions' }, ui.actionButtons(v.actions));
+var hold = app.live && (app.events || []).some(function (e) { return e.type === 'timelineRow'; });
+if (hold) {
+card.classList.add('hide');
+actions.classList.add('hide');
+}
+var list = timelineList(v, screen, function () {
+card.classList.remove('hide');
+actions.classList.remove('hide');
+ui.buzz([60, 40, 60]);
+});
+[timelineHead(v), ui.gaugeLine(v.gauges), list, card, actions].forEach(function (n) { screen.appendChild(n); });
+root.appendChild(screen);
+};
+})();
+//# sourceURL=src/ui/screens-year.js
+</script>
+<script>
+/* ---- src/ui/screens-contest.js ---- */
 
 
 
@@ -6713,30 +8248,933 @@ var Dopa = globalThis.Dopa;
 var ui = Dopa.ui;
 var el = ui.el;
 var R = ui.screens;
+var app = ui.app;
+
+
+var T = {
+reel: 800,
+judgeMine: 380,
+judgeOther: 150,
+total: 300,
+rest: 450,
+vote: 520,
+step: 350,
+};
+
+function judgesTool() {
+return el('button', { type: 'button', class: 'tool', 'data-open': 'judges', onclick: function () { ui.openJudges(); } }, ['審査員']);
+}
+
+
+function judgeName(key) {
+var j = (app.view.judges || []).filter(function (x) { return x.key === key; })[0];
+return j ? j.name : key;
+}
+function judgeShort(key) {
+return judgeName(key).split(' ')[0];
+}
+
+
+function performLabels() {
+try {
+return Dopa.config.performReel.tiers.map(function (t) { return t.label; });
+} catch (e) {
+return [];
+}
+}
+function performReel(perform, cls) {
+return el('span', { class: 'preel ' + (cls || '') + (perform ? ' pr-' + perform.key : ''), 'data-perform': perform ? perform.key : '', 'data-nowrap': true, text: perform ? perform.label : '？' });
+}
+
+function spinPerform(node, perform) {
+ui.anim.spin(node, performLabels());
+ui.anim.add(T.reel, function () {
+ui.anim.stop(node, perform.label);
+ui.buzz(perform.delta > 0 ? 20 : 8);
+});
+}
+
+
+
+function skipOnTap(screenNode) {
+screenNode.addEventListener('click', function () {
+if (screenNode.isConnected && ui.anim.running()) ui.anim.flush();
+});
+}
+
+
+ui.panelBox = function (panel, compact) {
+if (!panel) return null;
+var chips = panel.judges.map(function (j) {
+return el('li', { class: j.isNew ? 'pj new' : 'pj', 'data-panel-judge': j.key }, [
+ui.judgeName(j.key, j.name),
+j.isNew ? el('span', { class: 'pnew', 'data-nowrap': true, text: '新' }) : null,
+]);
+});
+var moves = [];
+if (!compact && panel.joined && panel.joined.length) moves.push(el('p', { class: 'pmove', text: '入った：' + panel.joined.map(function (x) { return x.display; }).join('、') }));
+if (!compact && panel.left && panel.left.length) moves.push(el('p', { class: 'pmove', text: '外れた：' + panel.left.map(function (x) { return x.display; }).join('、') }));
+return el('section', { class: 'panel-box', 'data-panel': panel.at }, [
+el('p', { class: 'ph' }, [el('span', { class: 'pt', 'data-nowrap': true, text: panel.title }), el('span', { class: 'px', text: panel.text })]),
+el('ul', { class: 'pjs' }, chips),
+].concat(moves));
+};
 
 
 
 
-R.title = function (root) {
+function fieldRow(f, extra) {
+return el('li', { class: f.me ? 'frow me' : 'frow', 'data-field': f.id || '' }, [
+el('span', { class: 'fn', 'data-name': 'clip', text: f.name + (f.me ? '（自分）' : '') }),
+el('span', { class: 'fy', 'data-nowrap': true, text: f.yearLabel || '' }),
+extra || null,
+]);
+}
+
+
+function signed(n) {
+return n > 0 ? '+' + n : n < 0 ? '\u2212' + -n : '\u00b10';
+}
+
+function rankingRows(ranking, round) {
+return el('ol', { class: 'ranking r-' + round }, ranking.map(function (r) {
+var mark = r.mark === 'final' ? '決勝' : r.mark === 'revival' ? '復活戦' : r.winner ? '決勝へ' : '';
+return el('li', { class: 'rrow' + (r.me ? ' me' : '') + (r.mark ? ' m-' + r.mark : '') + (r.winner ? ' m-final' : ''), 'data-rank-row': r.rank }, [
+el('span', { class: 'rr', 'data-nowrap': true, text: r.rank + '位' }),
+el('span', { class: 'rn', 'data-name': 'clip', text: r.name + (r.me ? '（自分）' : '') }),
+round === 'revival' ? el('span', { class: 'rv', 'data-nowrap': true, text: r.score + ' ' + signed(r.vote) }) : null,
+el('span', { class: 'rs', 'data-nowrap': true, text: (round === 'revival' ? r.total : r.score) + '点' }),
+el('span', { class: 'rm', 'data-nowrap': true, text: mark }),
+]);
+}));
+}
+
+R.stage = function (root) {
+var v = app.view;
+var s = v.stage;
+var res = s.result;
+var screen = el('div', { class: 'screen stage r-' + s.round + (res ? (res.passed ? ' passed' : ' failed') : '') });
+var head = ui.playHead(v, s.monthLabel + '・' + s.roundLabel, [judgesTool()]);
+var rule = el('section', { class: 'stage-rule' }, [
+el('p', { class: 'sr', 'data-nowrap': true, text: s.roundLabel }),
+el('p', { class: 'su', 'data-rule': true, text: s.rule }),
+]);
+var parts = [head, rule];
+var fresh = (app.events || []).some(function (e) { return e.type === 'stagePerformed'; });
+var anim = app.live && fresh && res;
+
+if (!res) {
+
+if (s.outlook) parts.push(el('p', { class: 'outlook o-' + s.outlook.key, 'data-outlook': s.outlook.key, text: s.outlook.text }));
+if (s.field && s.field.length) {
+parts.push(el('p', { class: 'fh', 'data-nowrap': true, text: '顔ぶれ ' + s.field.length + '組' }));
+parts.push(el('ol', { class: 'field scroll', 'data-field-list': true }, s.field.map(function (f) {
+return fieldRow(f, s.round === 'revival' && f.sfRank ? el('span', { class: 'fx', 'data-nowrap': true, text: '準決勝' + f.sfRank + '位' }) : f.nicknameLabel ? el('span', { class: 'fx', 'data-nowrap': true, text: f.nicknameLabel }) : null);
+})));
+} else {
+parts.push(el('div', { class: 'stage-spot', 'aria-hidden': 'true' }, [el('span', { class: 'mic' })]));
+}
+} else {
+
+var reel = performReel(res.perform);
+var scoreLine = el('p', { class: 'sscore', 'data-score': res.score }, [
+el('span', { class: 'n', 'data-nowrap': true, text: String(res.score) }),
+el('span', { class: 'u', 'data-nowrap': true, text: '点' }),
+]);
+var detail = [];
+if (s.round === 'qf') {
+detail.push(el('span', { class: 'sb', 'data-nowrap': true, text: 'ボーダー ' + res.border }));
+detail.push(el('span', { class: 'sd', text: res.shortText }));
+} else {
+if (res.voteText) detail.push(el('span', { class: 'sb', 'data-nowrap': true, text: res.voteText + '・合計 ' + res.total }));
+detail.push(el('span', { class: 'sd', 'data-nowrap': true, text: res.rankLabel + (res.ranking ? ' / ' + res.ranking.length + '組' : '') }));
+}
+var verdict = el('p', { class: 'verdict ' + (res.passed ? 'ok' : 'ng'), 'data-verdict': res.passed ? 'pass' : 'out', text: res.resultLabel });
+var resultBox = el('section', { class: 'sresult' }, [
+el('p', { class: 'pl' }, [el('span', { class: 'k', 'data-nowrap': true, text: '出来' }), reel]),
+scoreLine,
+el('p', { class: 'sdetail' }, detail),
+verdict,
+]);
+parts.push(resultBox);
+var after = [];
+if (res.ranking) {
+var box = el('div', { class: 'rank-box scroll', 'data-ranking': true }, [rankingRows(res.ranking, s.round)]);
+parts.push(box);
+after.push(box);
+ui.anim.after(function () {
+var me = box.querySelector('.rrow.me');
+if (me) box.scrollTop = Math.max(0, me.offsetTop - box.clientHeight / 2);
+});
+}
+if (s.panel) {
+var pb = ui.panelBox(s.panel, true);
+parts.push(pb);
+after.push(pb);
+}
+if (anim) {
+[scoreLine, detail.length ? resultBox.querySelector('.sdetail') : null, verdict].concat(after).forEach(function (n) { if (n) n.classList.add('hide'); });
+spinPerform(reel, res.perform);
+ui.anim.add(T.step, function () { scoreLine.classList.remove('hide'); });
+ui.anim.add(T.step, function () { resultBox.querySelector('.sdetail').classList.remove('hide'); });
+ui.anim.add(T.step, function () {
+verdict.classList.remove('hide');
+ui.buzz(res.passed ? [30, 40, 30] : 10);
+});
+after.forEach(function (n) { ui.anim.add(T.step, function () { n.classList.remove('hide'); }); });
+ui.anim.after(function () {
+[scoreLine, resultBox.querySelector('.sdetail'), verdict].concat(after).forEach(function (n) { n.classList.remove('hide'); });
+});
+}
+}
+var actions = el('div', { class: 'actions' }, ui.actionButtons(v.actions));
+parts.push(actions);
+parts.forEach(function (n) { if (n) screen.appendChild(n); });
+skipOnTap(screen);
+root.appendChild(screen);
+};
+
+
+
+
+
+
+function affinity(j, myStyle) {
+if (j.likeStyle && j.likeStyle.known && j.likeStyle.key === myStyle) return 'like';
+if (j.dislikeStyle && j.dislikeStyle.known && j.dislikeStyle.key === myStyle) return 'dislike';
+return null;
+}
+var AFF_LABEL = { like: '芸風が好き', dislike: '芸風が苦手' };
+
+R.lineup = function (root) {
+var v = app.view;
+var l = v.lineup;
+var myStyle = v.combo ? v.combo.style.key : null;
+var rows = l.entries.map(function (e) {
+var cls = 'lrow' + (e.me ? ' me' : '') + (e.hidden ? ' hidden' : '') + (e.markKey ? ' mk-' + e.markKey : '');
+return el('li', { class: cls, 'data-entry': e.id || 'revival' }, [
+el('span', { class: 'lm' }, [el('span', { class: 'mk', 'data-nowrap': true, text: e.mark || '　' }), el('span', { class: 'ml', 'data-nowrap': true, text: e.markLabel || '' })]),
+el('div', { class: 'lb' }, [
+el('p', { class: 'ln' }, [
+el('span', { class: 'nm', 'data-name': 'clip', text: e.name }),
+e.meLabel ? el('span', { class: 'meL', 'data-nowrap': true, text: e.meLabel }) : null,
+]),
+e.hidden
+? el('p', { class: 'ls', text: e.note })
+: el('p', { class: 'ls' }, [
+el('span', { 'data-nowrap': true, text: e.styleLabel }),
+el('span', { 'data-nowrap': true, text: e.yearLabel }),
+el('span', { 'data-nowrap': true, text: '決勝' + e.finalsLabel }),
+e.revival ? el('span', { class: 'rv', 'data-nowrap': true, text: '敗者復活' }) : null,
+]),
+]),
+e.nicknameLabel ? el('span', { class: 'nick', 'data-nowrap': true, text: e.nicknameLabel }) : null,
+]);
+});
+var judges = l.judges.map(function (j) {
+var aff = affinity(j, myStyle);
+return el('li', { class: 'lj' + (aff ? ' a-' + aff : ''), 'data-judge': j.key, role: 'link', tabindex: '0' }, [
+el('span', { class: 'jn', 'data-name': 'clip', text: j.name }),
+el('span', { class: 'jl', 'data-nowrap': true, text: '好き ' + j.likeStyle.label }),
+el('span', { class: 'jb', 'data-nowrap': true, text: '縁 ' + j.bond }),
+aff ? el('span', { class: 'ja', 'data-nowrap': true, text: AFF_LABEL[aff] }) : null,
+]);
+});
+var list = el('div', { class: 'lineup-list scroll', 'data-allow-scroll': true }, [
+el('ol', { class: 'lrows' }, rows),
+el('p', { class: 'lh', text: '今年の審査員7人（押すと、くわしく見られる）' }),
+el('ul', { class: 'ljs' }, judges),
+]);
+
+var netaOf = {};
+l.neta.forEach(function (n) { netaOf[n.key] = n; });
+var orders = v.actions.filter(function (a) { return a.type === 'order'; });
+var btns = orders.filter(function (a) { return !a.primary; }).concat(orders.filter(function (a) { return a.primary; })).map(function (a) {
+var n = netaOf[a.first];
+return el('button', {
+type: 'button',
+class: a.primary ? 'opt primary' : 'opt',
+'data-primary': a.primary ? true : null,
+'data-order': a.first,
+onclick: ui.primary(function () { ui.act(a); }),
+}, [el('span', { class: 'ol', text: a.label }), n ? el('span', { class: 'on', text: n.note }) : null]);
+});
 root.appendChild(
-el('div', { class: 'screen title' }, [
-el('div', { class: 'spot', 'aria-hidden': 'true', 'data-allow-overflow': true }),
-el('div', { class: 'title-head' }, [
-el('p', { class: 'cup', 'data-nowrap': true, text: Dopa.config.tournament }),
-el('h1', { 'data-nowrap': true, text: Dopa.config.title }),
-el('p', { class: 'sub', 'data-nowrap': true, text: 'ドーパミン漫才' }),
-el('p', { class: 'story', 'data-nowrap': true, text: '結成10年物語' }),
+el('div', { class: 'screen lineup' }, [
+ui.playHead(v, l.title, [judgesTool()]),
+el('p', { class: 'ltext', text: l.text }),
+list,
+el('div', { class: 'actions' }, btns),
 ]),
-el('div', { class: 'wip', 'data-wip': true }, [
-el('p', { class: 'wip-head', 'data-nowrap': true, text: 'ただいま作り直し中' }),
-el('p', { class: 'wip-body', text: 'ガチャで組んだコンビを、10年かけて育てるゲームに生まれ変わります。遊べるようになるまで、もう少しお待ちください。' }),
+);
+};
+
+
+
+
+function standingsBox(list) {
+var cells = [0, 1, 2].map(function (i) {
+var s = list[i];
+return el('li', { class: 'st' + (s && s.me ? ' me' : '') + (s ? '' : ' empty'), 'data-standing': i + 1 }, [
+el('span', { class: 'sk', 'data-nowrap': true, text: '暫定' + (i + 1) + '位' }),
+el('span', { class: 'sn', 'data-name': 'clip', text: s ? s.name : '―' }),
+el('span', { class: 'sp', 'data-nowrap': true, text: s ? s.total + '点' : '' }),
+]);
+});
+return el('ol', { class: 'standings', 'data-standings': true }, cells);
+}
+function fillStandings(box, list) {
+var fresh = standingsBox(list);
+box.parentNode.replaceChild(fresh, box);
+return fresh;
+}
+
+
+function orderRow(o, shownAsPerformed) {
+var done = shownAsPerformed && o.performed;
+var hidden = o.hidden && !done;
+var row = el('li', { class: 'orow' + (o.me ? ' me' : '') + (done ? ' done' : '') + (done && o.inTop ? ' top' : ''), 'data-slot': o.slot }, [
+el('span', { class: 'os', 'data-nowrap': true, text: o.slotLabel }),
+el('span', { class: 'on', 'data-name': 'clip', text: (hidden ? '敗者復活の1組' : o.name) + (o.me ? '（自分）' : '') }),
+el('span', { class: 'op', 'data-nowrap': true, text: done && o.perform ? o.perform.label : '' }),
+el('span', { class: 'ot', 'data-nowrap': true, text: done ? o.total + '点' : '' }),
+el('span', { class: 'or', 'data-nowrap': true, text: done ? o.rank + '位' : '' }),
+]);
+return row;
+}
+
+
+function styleLabel(label) {
+var m = /^(.*?)([+\-\u2212\u00b1].*)$/.exec(label);
+var kids = m && m[1] ? [el('span', { class: 'k', text: m[1] }), el('span', { class: 'n', text: m[2] })] : [label];
+return el('span', { class: 'sx st', 'data-aff-style': label }, kids);
+}
+
+
+function scoreCells(judges, entry, mine) {
+var cards = {};
+if (mine) ui.judgeCards().forEach(function (c) { cards[c.key] = c; });
+var myStyle = app.view.combo ? app.view.combo.style.key : null;
+var byJudge = {};
+var affBy = {};
+((entry && entry.scores) || []).forEach(function (s) {
+byJudge[s.judge] = s.score;
+if (s.affinity) affBy[s.judge] = s.affinity;
+});
+
+var itemOf = function (a, key) { return a ? a.items.filter(function (x) { return x.key === key; })[0] || null : null; };
+return judges.map(function (j) {
+var c = cards[j.key];
+var aff = c ? affinity(c, myStyle) : null;
+var a = mine ? affBy[j.key] : null;
+var bondItem = itemOf(a, 'bond');
+var styleItem = itemOf(a, 'style');
+var sx = null;
+if (a) sx = el('span', { class: 'sx', 'data-nowrap': true, 'data-aff-bond': bondItem ? bondItem.label : '', text: bondItem ? bondItem.label : '縁±0' });
+else if (mine && c) sx = el('span', { class: 'sx', 'data-nowrap': true, text: '縁' + c.bond + (aff === 'like' ? '♥' : aff === 'dislike' ? '×' : '') });
+return el('li', { class: 'sc' + (aff ? ' a-' + aff : ''), 'data-judge': j.key, 'data-score-judge': j.key, role: 'link', tabindex: '0' }, [
+el('span', { class: 'sj', 'data-name': 'clip', text: judgeShort(j.key) }),
+el('span', { class: 'sv', 'data-nowrap': true, 'data-v': byJudge[j.key] !== undefined ? byJudge[j.key] : '', text: byJudge[j.key] !== undefined ? String(byJudge[j.key]) : '・' }),
+sx,
+styleItem ? styleLabel(styleItem.label) : null,
+]);
+});
+}
+
+
+function nowBox(f, entry, caption) {
+var mine = !!(entry && entry.me);
+var who = entry ? (entry.hidden && !entry.performed ? '敗者復活の1組' : entry.name) + (mine ? '（自分）' : '') : '';
+var box = el('section', { class: 'now' + (mine ? ' mine' : ''), 'data-now': entry ? entry.slot : '' }, [
+el('p', { class: 'nh' }, [
+el('span', { class: 'ns', 'data-nowrap': true, text: entry ? entry.slotLabel : '' }),
+el('span', { class: 'nn', 'data-name': 'clip', text: who }),
+performReel(entry && entry.performed ? entry.perform : null, 'small'),
+el('span', { class: 'nt', 'data-nowrap': true, text: entry && entry.performed ? entry.total + '点' : '' }),
 ]),
-el('p', { class: 'disclaimer', text: '実在の大会・団体・人物とは関係ありません' }),
+el('ol', { class: 'scores' }, scoreCells(f.judges, entry && entry.performed ? entry : null, mine)),
+caption ? el('p', { class: 'cap', 'data-gap': true, text: caption }) : null,
+]);
+return box;
+}
+
+
+var MINE_NOTE = '点に入った縁と、芸風の相性の分。「好み」は芸風が好き、「苦手」は芸風が苦手な審査員';
+
+R.final = function (root) {
+var v = app.view;
+var f = v.final;
+var me = f.me;
+var screen = el('div', { class: 'screen final' });
+var scored = (app.events || []).filter(function (e) { return e.type === 'finalScored'; });
+var anim = app.live && scored.length > 0;
+
+
+var restEntry = null;
+if (me.performed) restEntry = f.order.filter(function (o) { return o.me; })[0];
+else f.order.forEach(function (o) { if (o.performed) restEntry = o; });
+var res = f.result;
+var caption = res ? res.resultLabel + '（' + res.meRankLabel + '）' + (me.gapText ? '・' + me.gapText : '') : me.performed ? me.gapText : '次は自分の番（' + me.slotLabel + '）' + (me.gapText ? '・' + me.gapText : '');
+
+var head = ui.playHead(v, '決勝・1本目 ' + f.neta.first.label + '／2本目 ' + f.neta.second.label, [judgesTool()]);
+var stand = standingsBox(f.standings);
+var list = el('ol', { class: 'orows' }, f.order.map(function (o) { return orderRow(o, true); }));
+var box = el('div', { class: 'order-box scroll', 'data-order-list': true }, [list]);
+var now = nowBox(f, restEntry, caption);
+var note = me.performed ? el('p', { class: 'mine-note', text: MINE_NOTE }) : null;
+var actions = el('div', { class: 'actions' }, ui.actionButtons(v.actions));
+[head, stand, box, now, note, actions].forEach(function (n) { if (n) screen.appendChild(n); });
+skipOnTap(screen);
+root.appendChild(screen);
+
+if (!anim) return;
+
+
+var bySlot = {};
+scored.forEach(function (e) { bySlot[e.entry.slot] = true; });
+
+var rowNodes = {};
+list.textContent = '';
+f.order.forEach(function (o) {
+var n = orderRow(o, !bySlot[o.slot]);
+rowNodes[o.slot] = n;
+list.appendChild(n);
+});
+var prev = app.prevView && app.prevView.phase === 'final' ? app.prevView.final.standings : [];
+stand = fillStandings(stand, prev);
+var curNow = now;
+var setNow = function (entry, cap, showScores) {
+var fresh = nowBox(f, Object.assign({}, entry, { performed: !!showScores }), cap);
+curNow.parentNode.replaceChild(fresh, curNow);
+curNow = fresh;
+return fresh;
+};
+if (note) note.classList.add('hide');
+actions.classList.add('hide');
+setNow(scored[0].entry, '', false);
+
+scored.forEach(function (ev, k) {
+var e = ev.entry;
+var mine = !!e.me;
+var nodeRef = {};
+
+ui.anim.add(k === 0 ? 0 : T.rest, function () {
+var nb = setNow(e, mine ? '自分の番' : '', true);
+
+Array.prototype.forEach.call(nb.querySelectorAll('.sv'), function (s) { s.textContent = '・'; s.classList.add('wait'); });
+nb.querySelector('.nt').textContent = '';
+var pr = nb.querySelector('.preel');
+pr.textContent = '？';
+nodeRef.box = nb;
+nodeRef.reel = pr;
+var row = rowNodes[e.slot];
+if (row) {
+row.classList.add('cur');
+if (box.scrollHeight > box.clientHeight) box.scrollTop = Math.max(0, row.offsetTop - box.clientHeight / 2);
+}
+});
+
+if (mine) {
+ui.anim.add(0, function () {
+ui.anim.spin(nodeRef.reel, performLabels());
+});
+ui.anim.add(T.reel, function () {
+ui.anim.stop(nodeRef.reel, e.perform.label);
+ui.buzz(e.perform.delta > 0 ? 20 : 8);
+});
+} else {
+ui.anim.add(T.judgeOther, function () { if (nodeRef.reel) nodeRef.reel.textContent = e.perform ? e.perform.label : ''; });
+}
+
+(e.scores || []).forEach(function (sc, i) {
+ui.anim.add(mine ? T.judgeMine : T.judgeOther, function () {
+var cell = nodeRef.box && nodeRef.box.querySelectorAll('.sv')[i];
+if (cell) {
+cell.textContent = String(sc.score);
+cell.classList.remove('wait');
+if (app.live) cell.classList.add('stopped');
+}
+if (mine) ui.buzz(6);
+});
+});
+
+ui.anim.add(T.total, function () {
+if (nodeRef.box) nodeRef.box.querySelector('.nt').textContent = e.total + '点';
+var old = rowNodes[e.slot];
+var fresh = orderRow(e, true);
+fresh.classList.add('cur');
+if (old && old.parentNode) old.parentNode.replaceChild(fresh, old);
+Object.keys(rowNodes).forEach(function (s) { if (rowNodes[s] !== old) rowNodes[s].classList.remove('cur'); });
+rowNodes[e.slot] = fresh;
+stand = fillStandings(stand, ev.standings || []);
+if (app.live) stand.classList.add('swap');
+if (mine) ui.buzz(e.inTop ? [30, 40, 30] : 12);
+});
+});
+ui.anim.after(function () {
+
+list.textContent = '';
+f.order.forEach(function (o) { list.appendChild(orderRow(o, true)); });
+stand = fillStandings(stand, f.standings);
+var fresh = nowBox(f, restEntry, caption);
+curNow.parentNode.replaceChild(fresh, curNow);
+curNow = fresh;
+if (note) note.classList.remove('hide');
+actions.classList.remove('hide');
+});
+};
+
+
+
+
+
+function groupNo(vv, id) {
+for (var i = 0; i < vv.groups.length; i++) if (vv.groups[i].id === id) return i + 1;
+return 0;
+}
+function groupTag(n) {
+return el('span', { class: 'vk g' + n, 'data-group-no': n, 'data-nowrap': true, text: String(n) });
+}
+
+function groupCard(g, shownVotes, n) {
+var pips = [];
+for (var i = 0; i < 7; i++) pips.push(el('span', { class: i < shownVotes ? 'pip on' : 'pip', 'aria-hidden': 'true' }));
+return el('li', { class: 'vg g' + n + (g.me ? ' me' : '') + (g.place === 1 && g.performed ? ' win' : ''), 'data-group': g.id }, [
+el('p', { class: 'vn' }, [
+groupTag(n),
+el('span', { class: 'nm', 'data-name': 'clip', text: g.name + (g.me ? '（自分）' : '') }),
+el('span', { class: 'vt', 'data-nowrap': true, 'data-votes': g.votes === null ? '' : g.votes, text: g.performed ? shownVotes + '票' : '' }),
+]),
+el('p', { class: 'vs' }, [
+el('span', { 'data-nowrap': true, text: g.styleLabel }),
+el('span', { 'data-nowrap': true, text: '決勝 ' + g.finalTotal + '点（' + g.finalRank + '位）' }),
+g.performed && g.perform ? el('span', { class: 'vp', 'data-nowrap': true, text: g.perform.label }) : null,
+]),
+el('p', { class: 'pips' }, pips),
+]);
+}
+
+function voteCells(vv, opened) {
+return vv.judges.map(function (j, i) {
+var vote = vv.votes ? vv.votes[i] : null;
+var open = vote && i < opened;
+var n = open ? groupNo(vv, vote.id) : 0;
+return el('li', { class: 'vc' + (open && vote.me ? ' me' : '') + (n ? ' g' + n : ''), 'data-judge': j.key, 'data-vote-judge': j.key, 'data-vote-group': n || '', role: 'link', tabindex: '0' }, [
+el('span', { class: 'sj', 'data-name': 'clip', text: judgeShort(j.key) }),
+open
+? el('span', { class: 'vrow' }, [groupTag(n), el('span', { class: 'vv', 'data-name': 'clip', text: vote.name })])
+: el('span', { class: 'vv', 'data-name': 'clip', text: '・' }),
+]);
+});
+}
+
+R.vote = function (root) {
+var v = app.view;
+var vv = v.vote;
+var screen = el('div', { class: 'screen vote' + (vv.me && vv.me.place === 'won' ? ' won' : '') });
+var fresh = (app.events || []).filter(function (e) { return e.type === 'votePerformed'; })[0];
+var anim = app.live && fresh && vv.votes;
+var countFor = function (g, opened) {
+var n = 0;
+(vv.votes || []).forEach(function (x, i) { if (i < opened && x.id === g.id) n++; });
+return n;
+};
+var groups = el('ol', { class: 'vgroups' }, vv.groups.map(function (g, i) { return groupCard(g, g.performed ? g.votes : 0, i + 1); }));
+var cells = el('ol', { class: 'vcells' }, voteCells(vv, 7));
+var result = vv.resultText
+? el('p', { class: 'vresult' + (vv.me && vv.me.place === 'won' ? ' won' : ''), 'data-vote-result': vv.me ? vv.me.place : '' }, [
+el('span', { class: 'vr', text: vv.resultText }),
+vv.me ? el('span', { class: 'vm', 'data-nowrap': true, text: '自分：' + vv.me.placeLabel + '（' + vv.me.votesLabel + '）' }) : null,
+])
+: el('p', { class: 'vneta', text: '2本目：' + vv.neta.label + '（' + vv.neta.note + '）' });
+var actions = el('div', { class: 'actions' }, ui.actionButtons(v.actions));
+[ui.playHead(v, vv.title + '・7人が1票ずつ', [judgesTool()]), groups, el('p', { class: 'vh', text: '審査員7人の票' }), cells, result, actions].forEach(function (n) { screen.appendChild(n); });
+skipOnTap(screen);
+root.appendChild(screen);
+if (!anim) return;
+
+
+var redraw = function (opened) {
+var g2 = el('ol', { class: 'vgroups' }, vv.groups.map(function (g, i) { return groupCard(g, countFor(g, opened), i + 1); }));
+groups.parentNode.replaceChild(g2, groups);
+groups = g2;
+var c2 = el('ol', { class: 'vcells' }, voteCells(vv, opened));
+cells.parentNode.replaceChild(c2, cells);
+cells = c2;
+};
+redraw(0);
+result.classList.add('hide');
+actions.classList.add('hide');
+var mineCard = groups.querySelector('.vg.me .vp');
+if (mineCard && fresh.perform) {
+mineCard.textContent = '？';
+ui.anim.add(0, function () { ui.anim.spin(groups.querySelector('.vg.me .vp'), performLabels()); });
+ui.anim.add(T.reel, function () {
+var n = groups.querySelector('.vg.me .vp');
+if (n) ui.anim.stop(n, fresh.perform.label);
+});
+}
+vv.votes.forEach(function (x, i) {
+ui.anim.add(T.vote, function () {
+redraw(i + 1);
+ui.buzz(x.me ? 15 : 5);
+});
+});
+ui.anim.add(T.step, function () {
+result.classList.remove('hide');
+if (vv.me && vv.me.place === 'won') ui.buzz([40, 60, 40, 60, 120]);
+});
+ui.anim.after(function () {
+redraw(7);
+result.classList.remove('hide');
+actions.classList.remove('hide');
+});
+};
+})();
+//# sourceURL=src/ui/screens-contest.js
+</script>
+<script>
+/* ---- src/ui/screens-end.js ---- */
+
+
+
+(function () {
+'use strict';
+var Dopa = globalThis.Dopa;
+var ui = Dopa.ui;
+var el = ui.el;
+var R = ui.screens;
+var app = ui.app;
+
+
+
+
+R.yearEnd = function (root) {
+var v = app.view;
+var y = v.yearEnd;
+var tools = [
+el('button', { type: 'button', class: 'tool', 'data-open': 'history', onclick: function () { ui.openHistory(); } }, ['年表']),
+el('button', { type: 'button', class: 'tool', 'data-open': 'judges', onclick: function () { ui.openJudges(); } }, ['審査員']),
+];
+var reach = el('section', { class: 'reach r-' + y.reach, 'data-reach': y.reach }, [
+el('p', { class: 'rk', 'data-nowrap': true, text: y.yearLabel + 'の到達' }),
+el('p', { class: 'rl', text: y.reachLabel }),
+y.final ? el('p', { class: 'rf', 'data-final': y.final.place, text: '決勝 ' + y.final.total + '点・' + y.final.rankLabel + (y.final.votes !== null && y.final.votes !== undefined ? '・最終決戦 ' + y.final.votes + '票' : '') }) : null,
+]);
+var body = [];
+if (y.rounds && y.rounds.length) {
+body.push(el('ol', { class: 'rounds', 'data-rounds': true }, y.rounds.map(function (r) {
+var ok = /通過|進出|優勝/.test(r.resultLabel);
+return el('li', { class: 'rd ' + (ok ? 'ok' : 'ng'), 'data-round': r.round }, [
+el('span', { class: 'rn', 'data-nowrap': true, text: r.roundLabel }),
+el('span', { class: 'rs', 'data-nowrap': true, text: r.score + (r.round === 'vote' ? '票' : '点') }),
+el('span', { class: 'rd2', text: r.detail }),
+el('span', { class: 'rr', text: r.resultLabel }),
+]);
+})));
+}
+if (y.news && y.news.length) {
+body.push(el('p', { class: 'bh', 'data-nowrap': true, text: '年末のニュース' }));
+body.push(el('ul', { class: 'news', 'data-news': true }, y.news.map(function (n) {
+return el('li', { class: 'nw k-' + n.key + (n.me ? ' me' : ''), 'data-news-key': n.key, text: n.text });
+})));
+}
+if (y.bonds && y.bonds.length) {
+body.push(el('p', { class: 'bh', 'data-nowrap': true, text: '縁の変化（会わないと少し離れる）' }));
+body.push(el('ul', { class: 'bonds', 'data-bonds': true }, y.bonds.map(function (b) {
+return el('li', { class: 'bd', 'data-bond-judge': b.judge }, [
+ui.judgeName(b.judge, b.judgeDisplay),
+el('span', { class: 'bv', 'data-nowrap': true, text: b.before + '→' + b.after }),
+]);
+})));
+}
+if (y.panel) body.push(ui.panelBox(y.panel, false));
+var screen = el('div', { class: 'screen yearEnd' + (y.last ? ' last' : '') }, [
+ui.playHead(v, '年末のまとめ', tools),
+reach,
+el('div', { class: 'ye-body scroll' }, body),
+y.notice ? el('p', { class: 'notice n-' + y.notice.key, 'data-notice': y.notice.key, text: y.notice.text }) : null,
+el('div', { class: 'actions' }, ui.actionButtons(v.actions)),
+]);
+root.appendChild(screen);
+};
+
+
+
+
+R.ending = function (root) {
+var v = app.view;
+var e = v.ending;
+var card = el('section', { class: 'ending-card', 'data-ending': e.key }, [
+el('p', { class: 'eh', 'data-nowrap': true, text: e.heading }),
+el('h2', { class: 'et', text: e.title }),
+el('p', { class: 'ew' }, [el('span', { class: 'en', 'data-name': 'clip', text: e.name }), el('span', { class: 'ee', 'data-nowrap': true, text: e.endedText })]),
+el('div', { class: 'el' }, e.lines.map(function (t) { return el('p', { text: t }); })),
+]);
+var summary = el('div', { class: 'ending-sum scroll', 'data-summary': true }, [el('p', { class: 'bh', 'data-nowrap': true, text: e.yearLabel + 'までの年表' })].concat(ui.historyRows(e.summary)));
+root.appendChild(
+el('div', { class: 'screen ending r-' + e.reason, 'data-reason': e.reason }, [
+el('header', { class: 'plain-head' }, [el('p', { class: 'sub', 'data-nowrap': true, text: e.reasonLabel })]),
+card,
+summary,
+el('div', { class: 'actions' }, ui.actionButtons(v.actions)),
+]),
+);
+};
+
+
+
+
+
+function copyText(text, onDone) {
+var fallback = function () {
+var ok = false;
+try {
+var ta = document.createElement('textarea');
+ta.value = text;
+ta.setAttribute('readonly', '');
+ta.style.position = 'fixed';
+ta.style.opacity = '0';
+document.body.appendChild(ta);
+ta.select();
+ok = !!(document.execCommand && document.execCommand('copy'));
+document.body.removeChild(ta);
+} catch (e) {
+ok = false;
+}
+onDone(ok);
+};
+try {
+if (globalThis.navigator && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+navigator.clipboard.writeText(text).then(function () { onDone(true); }, fallback);
+return;
+}
+} catch (e) {
+
+}
+fallback();
+}
+ui.copyText = copyText;
+
+R.result = function (root) {
+var v = app.view;
+var r = v.result;
+var copyBox = el('pre', { class: 'copy', 'data-copy-text': true, text: r.copyText });
+var status = el('p', { class: 'copy-status', 'data-copy-status': '', text: '' });
+var copyBtn = el('button', {
+type: 'button',
+class: 'copy-btn',
+'data-copy': true,
+onclick: function () {
+ui.copyText(r.copyText, function (ok) {
+status.setAttribute('data-copy-status', ok ? 'ok' : 'ng');
+if (ok) {
+status.textContent = 'コピーした';
+return;
+}
+
+status.textContent = 'コピーできなかった。下の文面を選んでコピーしてください';
+var ta = el('textarea', { class: 'copy-area', readonly: true, rows: '5', 'data-copy-area': true });
+ta.value = r.copyText;
+if (copyBox.parentNode) copyBox.parentNode.replaceChild(ta, copyBox);
+try {
+ta.focus();
+ta.select();
+} catch (e) {
+
+}
+});
+},
+}, ['文面をコピー']);
+var news = [];
+(r.unlocked || []).forEach(function (u) { news.push(el('li', { class: 'nw unlock', 'data-unlocked': u.key, text: u.text + '（' + u.note + '）' })); });
+(r.newEndings || []).forEach(function (x) { news.push(el('li', { class: 'nw ending', 'data-new-ending': x.key, text: x.text })); });
+(r.newTraits || []).forEach(function (x) { news.push(el('li', { class: 'nw newtrait color-' + x.color, 'data-new-trait': x.key, text: x.text })); });
+var body = el('div', { class: 'res-body scroll' }, [
+el('section', { class: 'achv' + (r.won ? ' won' : ''), 'data-achievement': true }, [
+el('p', { class: 'ab', text: r.achievement }),
+el('p', { class: 'as' }, [
+el('span', { 'data-nowrap': true, text: r.finalsLabel }),
+el('span', { 'data-nowrap': true, text: r.reasonLabel }),
+el('span', { 'data-nowrap': true, text: r.yearLabel + 'まで' }),
+]),
+]),
+el('section', { class: 'title-card', 'data-title': r.title.key }, [
+el('p', { class: 'tk', 'data-nowrap': true, text: r.title.heading }),
+el('p', { class: 'tl', text: r.title.label }),
+el('p', { class: 'tn', text: r.title.note }),
+]),
+el('p', { class: 'ending-line', 'data-ending-title': r.ending.key }, [el('span', { class: 'k', 'data-nowrap': true, text: 'その後 ' }), r.ending.title]),
+news.length ? el('ul', { class: 'res-news', 'data-res-news': true }, news) : null,
+copyBox,
+]);
+root.appendChild(
+el('div', { class: 'screen result' + (r.won ? ' won' : '') }, [
+el('header', { class: 'res-head' }, [
+el('p', { class: 'rh', 'data-nowrap': true, text: r.heading }),
+el('h2', { class: 'rn', 'data-name': true, text: r.name }),
+el('p', { class: 'rs', 'data-nowrap': true, text: r.styleLabel + '・' + r.modeLabel }),
+]),
+body,
+
+el('div', { class: 'copy-row' }, [copyBtn, status]),
+el('div', { class: 'actions' }, ui.actionButtons(v.actions)),
+]),
+);
+};
+
+
+
+
+var TABS = [
+{ key: 'records', label: '名鑑' },
+{ key: 'endings', label: 'エンディング' },
+{ key: 'traits', label: '持ち味' },
+{ key: 'history', label: '年表' },
+];
+
+function bookOf() {
+try {
+return app.profile ? Dopa.save.book(app.profile) : Dopa.save.book(Dopa.save.empty());
+} catch (e) {
+return null;
+}
+}
+
+function recordCard(rec, i) {
+return el('button', {
+type: 'button',
+class: 'rec' + (rec.won ? ' won' : ''),
+'data-record': i,
+onclick: function () {
+app.sel = { tab: 'history', record: i };
+ui.show('book');
+},
+}, [
+el('span', { class: 'r1' }, [
+el('span', { class: 'no', 'data-nowrap': true, text: 'No.' + rec.no }),
+el('span', { class: 'nm', 'data-name': 'clip', text: rec.name }),
+el('span', { class: 'st', 'data-nowrap': true, text: rec.styleLabel + '・' + rec.modeLabel }),
+]),
+el('span', { class: 'r2', text: rec.achievement + '／' + rec.finalsLabel + '／' + rec.reasonLabel + '（' + rec.yearLabel + '）' }),
+el('span', { class: 'r3', text: '称号 ' + rec.titleLabel + '・その後 ' + rec.endingTitle }),
+]);
+}
+
+function recordsTab(bk) {
+var out = [];
+if (!bk.records.length) out.push(el('p', { class: 'none', text: 'まだ記録がない。結成して10年を走ると、ここに残る' }));
+else out.push(el('div', { class: 'recs' }, bk.records.map(recordCard)));
+out.push(el('p', { class: 'bh', 'data-nowrap': true, text: '芸風' }));
+out.push(el('ul', { class: 'styles' }, bk.styles.map(function (s) {
+return el('li', { class: s.unlocked ? 'sty on' : 'sty', 'data-style': s.key }, [
+el('span', { class: 'sl', 'data-nowrap': true, text: s.unlocked ? s.label : '？' }),
+el('span', { class: 'sn', text: s.unlocked ? s.note : '解放の条件：' + s.note }),
+]);
+})));
+if (bk.legacy) {
+var lg = bk.legacy;
+out.push(el('section', { class: 'legacy', 'data-legacy': true }, [
+el('p', { class: 'bh', 'data-nowrap': true, text: lg.title }),
+el('p', { class: 'ln', text: lg.note }),
+el('p', { class: 'ls', text: lg.played + '組・優勝 ' + lg.wins + '回・決勝 ' + lg.finals + '回' }),
+el('ul', { class: 'lrecs' }, lg.records.map(function (x) {
+return el('li', { class: x.won ? 'lr won' : 'lr' }, [
+el('span', { class: 'nm', 'data-name': 'clip', text: x.name }),
+el('span', { class: 'lx', text: x.comboLabel + '・' + x.modeLabel + '・' + x.reachedLabel }),
+]);
+})),
+]));
+}
+return out;
+}
+
+function endingsTab(bk) {
+return [
+el('p', { class: 'count', 'data-nowrap': true, text: '見たもの ' + bk.endingsSeen + ' / ' + bk.endingsTotal }),
+el('ul', { class: 'dex' }, bk.endings.map(function (e) {
+return el('li', { class: e.seen ? 'dx seen' : 'dx', 'data-ending-key': e.key }, [
+el('span', { class: 'dt', text: e.title }),
+e.seen ? el('span', { class: 'dc', 'data-nowrap': true, text: e.count + '回' }) : el('span', { class: 'dh', text: e.hint || '' }),
+]);
+})),
+];
+}
+
+function traitsTab(bk) {
+return [
+el('p', { class: 'count', 'data-nowrap': true, text: '持ったもの ' + bk.traitsSeen + ' / ' + bk.traitsTotal }),
+el('ul', { class: 'traits dex-traits' }, bk.traits.map(function (t) {
+return el('li', { class: 'trait color-' + t.color + (t.seen ? ' seen' : ' unseen'), 'data-trait': t.key }, [
+el('span', { class: 'dot', 'aria-hidden': 'true' }),
+el('span', { class: 'tl' }, [el('span', { class: 'tc', 'data-nowrap': true, text: t.colorLabel }), el('span', { class: 'tn', text: t.label })]),
+t.effect ? el('span', { class: 'te', text: t.effect }) : null,
+]);
+})),
+];
+}
+
+function historyTab(bk, idx) {
+if (!bk.records.length) return [el('p', { class: 'none', text: 'まだ記録がない' })];
+var i = Math.max(0, Math.min(bk.records.length - 1, idx || 0));
+var rec = bk.records[i];
+var pick = function (to) {
+return function () {
+app.sel = { tab: 'history', record: to };
+ui.show('book');
+};
+};
+return [
+el('div', { class: 'hpick' }, [
+el('button', { type: 'button', class: 'tool', 'data-prev': true, disabled: i <= 0, onclick: pick(i - 1) }, ['前の組']),
+el('p', { class: 'hn' }, [el('span', { class: 'nm', 'data-name': 'clip', text: 'No.' + rec.no + ' ' + rec.name }), el('span', { class: 'hs', 'data-nowrap': true, text: rec.reasonLabel + '（' + rec.yearLabel + '）' })]),
+el('button', { type: 'button', class: 'tool', 'data-next': true, disabled: i >= bk.records.length - 1, onclick: pick(i + 1) }, ['次の組']),
+]),
+el('div', { class: 'hbox', 'data-history-record': rec.id }, ui.historyRows(rec.history)),
+];
+}
+
+R.book = function (root) {
+var bk = bookOf();
+var sel = app.sel && app.sel.tab ? app.sel : { tab: 'records', record: 0 };
+var head = el('header', { class: 'plain-head' }, [
+el('h2', { 'data-nowrap': true, text: '名鑑・図鑑' }),
+bk ? el('p', { class: 'sub', 'data-stats': true, text: bk.stats.playedLabel + '・' + bk.stats.winsLabel + '・' + bk.stats.fastestLabel }) : null,
+]);
+var tabs = el('div', { class: 'tabs', role: 'tablist' }, TABS.map(function (t) {
+var on = sel.tab === t.key;
+return el('button', {
+type: 'button',
+role: 'tab',
+class: on ? 'tab on' : 'tab',
+'data-tab': t.key,
+'aria-selected': on ? 'true' : 'false',
+onclick: function () {
+app.sel = { tab: t.key, record: sel.record || 0 };
+ui.show('book');
+},
+}, [t.label]);
+}));
+var content = !bk
+? [el('p', { class: 'none', text: '名鑑を読めなかった' })]
+: sel.tab === 'endings'
+? endingsTab(bk)
+: sel.tab === 'traits'
+? traitsTab(bk)
+: sel.tab === 'history'
+? historyTab(bk, sel.record)
+: recordsTab(bk);
+root.appendChild(
+el('div', { class: 'screen book', 'data-book-tab': sel.tab }, [
+head,
+tabs,
+el('div', { class: 'book-body scroll', 'data-allow-scroll': true }, content),
+el('div', { class: 'actions' }, [ui.primaryButton('戻る', function () { ui.goBack(); })]),
 ]),
 );
 };
 })();
-//# sourceURL=src/ui/screens.js
+//# sourceURL=src/ui/screens-end.js
 </script>
 <script>
 /* ---- src/ui/boot.js ---- */

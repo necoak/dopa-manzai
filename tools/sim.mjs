@@ -379,7 +379,7 @@ function yearStats(plays) {
 // （決勝の乱数は組ごとの流れなので、年末で決まったものと同じ値になる。自分が出ない年は、年末に発表した7人を写して決める）
 // ---------------------------------------------------------------------------
 function newFinalStats() {
-  return { years: 0, sum1: 0, sum3: 0, sum10: 0, scores: 0, at99: 0, at70: 0, mine: 0, mineWon: 0, mineTop: 0, slot1Pen: 0, slot1Rank: 0, slot1Top: 0, slot1Won: 0, affMax: 0, affRawMax: 0, affSum: 0, affN: 0, capped: 0, nick: {}, nickN: 0, favWon: 0, marks: 0, fillers: 0 };
+  return { years: 0, sum1: 0, sum3: 0, sum10: 0, scores: 0, at99: 0, at70: 0, mine: 0, mineWon: 0, mineTop: 0, slot1Pen: 0, slot1Rank: 0, slot1Top: 0, slot1Won: 0, affMax: 0, affRawMax: 0, affSum: 0, affN: 0, capped: 0, nick: {}, nickN: 0, sameUpper: 0, favWon: 0, marks: 0, fillers: 0 };
 }
 function countFinal(fs, prev, after) {
   const c = JSON.parse(JSON.stringify(prev));
@@ -413,13 +413,24 @@ function countFinal(fs, prev, after) {
     }
     if (id.charAt(0) === 'f') fs.fillers += 1;
     if (id.charAt(0) === 'r') {
-      const r = c.rivals.find((x) => x.id === id);
-      const n = Dopa.contest.nickname(c, r);
+      // 決勝の10組で同じ二つ名を2組までにしたあとの二つ名（D-016 の追加 (b)）
+      const n = Dopa.final.nicknames(c)[id];
       const k = n ? n.label : '（なし）';
       fs.nick[k] = (fs.nick[k] || 0) + 1;
       fs.nickN += 1;
     }
   }
+  // 決勝の10組（自分を含む）で、上の語がほかの組と同じ組の数（D-016 の追加 (a)）
+  const ups = Dopa.config.names.upper;
+  const upperOf = (name) => {
+    let best = '';
+    for (const u of ups) if (name.indexOf(u) === 0 && u.length > best.length) best = u;
+    return best;
+  };
+  const uc = {};
+  const uppers = F.order.filter((id) => id.charAt(0) !== 'f').map((id) => upperOf(id === 'me' ? c.combo.name : c.rivals.find((x) => x.id === id).name));
+  for (const u of uppers) uc[u] = (uc[u] || 0) + 1;
+  for (const u of uppers) if (uc[u] > 1) fs.sameUpper += 1;
   const first = F.order[0];
   fs.slot1Pen += Dopa.final.breakdown(c, first).reduce((n, b) => n + b.parts.slot, 0);
   const rank1 = F.ranking.find((x) => x.id === first).rank;
@@ -607,6 +618,7 @@ if (fz.years) {
   frows.push(['縁と相性', '上限で切った割合', pct(fz.capped / fz.affN)]);
   frows.push(['前評判', '目安の1位（◎）が優勝した率', pct(fz.favWon / fz.marks)]);
   frows.push(['顔ぶれ', '名前のない組が決勝に残った数（1年あたり）', (fz.fillers / fz.years).toFixed(2) + '組']);
+  frows.push(['顔ぶれ', '決勝の10組で、上の語がほかの組と同じ組の数（1年あたり。D-016 の追加 (a)）', (fz.sameUpper / fz.years).toFixed(2) + '組']);
   for (const [k, v] of Object.entries(fz.nick).sort((a, b) => b[1] - a[1])) frows.push(['二つ名（決勝のライバル）', k, pct(v / fz.nickN)]);
   process.stdout.write('## 参考：決勝（' + fz.years + '年。方針と分かれ道はでたらめ）\n\n' + table(frows, ['項目', '値', '数']) + '\n\n');
 }

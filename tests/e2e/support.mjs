@@ -13,9 +13,9 @@ export const SHOT = { threshold: 0.1, maxDiffPixels: 0 };
 
 // 高さ560でも1画面に収める約束の画面（企画書 0.2 の14節「画面の決まり（シリーズ共通）」。プレイ中の画面）。
 // 360×640 の環境で、360×560 でも自己テストと比較を回す。画面を足すのは dev-ui と相談して、タスクの中で行う。
-// M2 の移行のあいだ（T-401〜T-416）は画面が title（仮）だけなので空。足す予定（docs/backlog.md の M2）：
-// year・timeline・fork・incident（T-422）、stage・final・vote（T-423）、yearEnd（T-424）
-export const SHORT_SCREENS = [];
+// 0.2（T-421〜T-424。D-005・D-017）：1年の流れ（year・timeline・fork・incident）、大会（stage・final・vote）、年末（yearEnd）。
+// lineup・judges・book は一覧の枠だけ縦スクロールを許すので入れない（Q-17）
+export const SHORT_SCREENS = ['year', 'timeline', 'fork', 'incident', 'stage', 'final', 'vote', 'yearEnd'];
 export const SHORT_VIEWPORT = { width: 360, height: 560 };
 
 // listScreens() と listPresets() から、撮る対象の一覧を作る（画面ごとに、画面そのもの → 見本の順）

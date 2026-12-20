@@ -920,6 +920,62 @@
     return p;
   };
 
+  // =========================================================================
+  // 方針のおすすめ（D-016 (1)）：かしこい遊び方（Dopa.sim.choose(state, 'smart')）の方針の選び方。
+  // acts は actions(state)（year の policy の操作）。返すのはその1つ。state を読むだけで、乱数を引かない
+  // =========================================================================
+
+  function policyAction(acts, key, judge) {
+    return acts.find((a) => a.type === 'policy' && a.key === key && (judge === undefined || a.judge === judge)) || null;
+  }
+
+  // 方針の値打ち：伸ばす能力の 重み ×（100 − 今の値）の合計
+  function policyValue(state, p) {
+    const w = R().weightsOf(state.combo.style, R().comboTraits(state.combo));
+    let v = 0;
+    for (const k of p.grows) v += w[k] * (100 - state.abilities[k]);
+    return v;
+  }
+
+  career.recommendPolicy = function (state, acts) {
+    const config = C();
+    const SMART = config.simPlay.smart;
+    const chaos = state.chaos;
+    let keys = config.policies.filter((p) => !p.needsJudge).map((p) => p.key);
+    if (chaos >= SMART.chaosHigh) keys = keys.filter((k) => SMART.calm.indexOf(k) >= 0);
+    else if (chaos >= SMART.chaosLow) keys = keys.filter((k) => k !== 'underground');
+    // 地力が育ったら、去年の審査員のうち縁のいちばん低い人と飲み歩いて縁を育てる（D-014 (3)。T-416）
+    const PD = SMART.panelDrink;
+    if (state.year >= SMART.drinkFromYear && chaos < PD.chaosBelow && state.prevPanel) {
+      const power = R().judgePower(state.abilities, state.combo.style, R().comboTraits(state.combo), null);
+      if (power >= PD.powerMin) {
+        let low = null;
+        for (const j of state.judges) {
+          if (state.prevPanel.indexOf(j.key) < 0 || j.bond >= PD.bondBelow) continue;
+          if (!low || j.bond < low.bond) low = j;
+        }
+        const a = low && policyAction(acts, 'drink', low.key);
+        if (a) return a;
+      }
+    }
+    // 好みの分かった審査員が自分の芸風を好きで、縁がまだ低い：その人と飲み歩く（破天荒が低いときだけ）
+    if (state.year >= SMART.drinkFromYear && chaos < SMART.chaosLow) {
+      const cards = Dopa.engine.judgeBook(state);
+      const fav = cards.filter((c) => c.prefsKnown && c.likeStyle.key === state.combo.style && c.bond < SMART.drinkBondBelow);
+      if (fav.length) {
+        fav.sort((a, b) => a.bond - b.bond);
+        const a = policyAction(acts, 'drink', fav[0].key);
+        if (a) return a;
+      }
+    }
+    let best = null;
+    for (const k of keys) {
+      const v = policyValue(state, R().policyOf(k));
+      if (!best || v > best.v) best = { k, v };
+    }
+    return policyAction(acts, best.k);
+  };
+
   career.yearPlanExtra = function (state) {
     const config = C();
     const t = config.text;
@@ -932,8 +988,13 @@
     let warning = null;
     if (state.chaos >= g.retireFrom) warning = { level: 'danger', text: t.warnDanger };
     else if (R().dangerNear(state.chaos)) warning = { level: 'near', text: U().fill(t.warnNear, { retireFrom: g.retireFrom }) };
+    // おすすめ（D-016 (1)）：かしこい遊び方の選び方と同じ。飲み歩くなら審査員の key も
+    const rec = state.phase === 'year' ? career.recommendPolicy(state, Dopa.engine.actions(state)) : null;
     return {
       decideLabel: t.decide,
+      recommend: rec ? rec.key : null,
+      recommendJudge: rec && rec.judge ? rec.judge : null,
+      recommendLabel: rec ? t.recommend : null,
       outlook,
       contestText: state.champion ? t.noContest : null,
       lastYear: state.history.length ? U().clone(state.history[state.history.length - 1]) : null,

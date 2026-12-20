@@ -697,6 +697,7 @@
     slot: { penalties: [-3], adlibDiv: 150, freeTraits: ['leadoff', 'read_room'] },
     wobble: { range: 2, shift: { lenient: 1, harsh: -1 }, spreadMult: { wide: 2 } },
     clamp: { min: 70, max: 99 },
+    nicknameSame: 2, // 決勝の10組で同じ二つ名を付けるのは、この組数まで。超えた組は nicknamePriority の次に当てはまるもの（D-016 の追加 (b)）
     // 名前のない組（準決勝が30組に足りないときに埋めた組）が決勝に残ったときの形（仮・T-414）：能力はどれも ability、芸風なし、破天荒 chaos、
     // 持ち味・縁なし。出来のリールはライバルと同じ（通常のモード）
     filler: { ability: 50, chaos: 40 },
@@ -1114,6 +1115,7 @@
     },
     // ---- T-412：1年の流れ（企画書5節・6節・8節） ----
     decide: 'この方針でいく', // year：札（と審査員）を選んだあとに押す主ボタン（UI が持つ選びかけの状態を決める）
+    recommend: 'おすすめ', // year：方針の札と、飲み歩く審査員の札に付ける小さな印（D-016 (1)）
     monthLabel: '{n}月',
     rowKinds: {
       activity: '活動',
@@ -1245,6 +1247,11 @@
       toVote: '最終決戦に進出',
       out: '決勝{n}位',
       revealed: '{name}が、敗者復活から決勝へ',
+      // 自分の組の審査員ごとの縁と相性の内訳（D-016 (2)。数は四捨五入した整数に符号。7人の枠が狭いので空白を入れない）
+      affinityBond: '縁{n}',
+      affinityLike: '好み{n}',
+      affinityDislike: '苦手{n}',
+      affinityChaos: '破天荒{n}',
     },
     voteText: {
       title: '最終決戦',

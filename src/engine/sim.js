@@ -30,51 +30,9 @@
     return acts.find((a) => a.type === 'policy' && a.key === key && (judge === undefined || a.judge === judge)) || null;
   }
 
-  // 方針の値打ち：伸ばす能力の 重み ×（100 − 今の値）の合計
-  function policyValue(state, p) {
-    const w = R().weightsOf(state.combo.style, R().comboTraits(state.combo));
-    let v = 0;
-    for (const k of p.grows) v += w[k] * (100 - state.abilities[k]);
-    return v;
-  }
-
+  // かしこいの方針の選び方は career.recommendPolicy（view.yearPlan.recommend と同じ。D-016 (1)）
   function smartPolicy(state, acts) {
-    const config = C();
-    const SMART = config.simPlay.smart;
-    const chaos = state.chaos;
-    let keys = config.policies.filter((p) => !p.needsJudge).map((p) => p.key);
-    if (chaos >= SMART.chaosHigh) keys = keys.filter((k) => SMART.calm.indexOf(k) >= 0);
-    else if (chaos >= SMART.chaosLow) keys = keys.filter((k) => k !== 'underground');
-    // 地力が育ったら、去年の審査員のうち縁のいちばん低い人と飲み歩いて縁を育てる（D-014 (3)。T-416）
-    const PD = SMART.panelDrink;
-    if (state.year >= SMART.drinkFromYear && chaos < PD.chaosBelow && state.prevPanel) {
-      const power = R().judgePower(state.abilities, state.combo.style, R().comboTraits(state.combo), null);
-      if (power >= PD.powerMin) {
-        let low = null;
-        for (const j of state.judges) {
-          if (state.prevPanel.indexOf(j.key) < 0 || j.bond >= PD.bondBelow) continue;
-          if (!low || j.bond < low.bond) low = j;
-        }
-        const a = low && policyAction(acts, 'drink', low.key);
-        if (a) return a;
-      }
-    }
-    // 好みの分かった審査員が自分の芸風を好きで、縁がまだ低い：その人と飲み歩く（破天荒が低いときだけ）
-    if (state.year >= SMART.drinkFromYear && chaos < SMART.chaosLow) {
-      const cards = Dopa.engine.judgeBook(state);
-      const fav = cards.filter((c) => c.prefsKnown && c.likeStyle.key === state.combo.style && c.bond < SMART.drinkBondBelow);
-      if (fav.length) {
-        fav.sort((a, b) => a.bond - b.bond);
-        const a = policyAction(acts, 'drink', fav[0].key);
-        if (a) return a;
-      }
-    }
-    let best = null;
-    for (const k of keys) {
-      const v = policyValue(state, R().policyOf(k));
-      if (!best || v > best.v) best = { k, v };
-    }
-    return policyAction(acts, best.k);
+    return Dopa.career.recommendPolicy(state, acts);
   }
 
   function aggressivePolicy(state, acts) {

@@ -33,10 +33,10 @@
 | T-416 | エンジン(6) sim の3つの遊び方と I1〜I13、バランス調整（config だけ、3回まで） | dev-engine | 完了 | 下の「完了条件」 |
 | T-417 | 企画書 0.2 から flow のテストを書く（spec・通しプレイ・権利） | qa | 未着手 | 下の「完了条件」 |
 | T-418 | （予備）T-417 が見つけたエンジンの不具合を直す。引く順を変えない | dev-engine | 必要なときだけ | T-417 の差し戻しの再現がすべて通る。`node tools/gate.mjs --shot` 合格 |
-| T-421 | 画面(1) 画面の土台・保存・title・gacha・judges と補足ウィンドウ | dev-ui | 未着手 | 下の「完了条件」 |
-| T-422 | 画面(2) 1年の流れ：year・timeline・fork・incident | dev-ui | 未着手 | 下の「完了条件」 |
-| T-423 | 画面(3) 大会：stage・lineup・final・vote | dev-ui | 未着手 | 下の「完了条件」 |
-| T-424 | 画面(4) yearEnd・ending・result・book。作成中の表示を消し、通しで遊べる | dev-ui | 未着手 | 下の「完了条件」 |
+| T-421 | 画面(1) 画面の土台・保存・title・gacha・judges と補足ウィンドウ | dev-ui | 完了 | 下の「完了条件」 |
+| T-422 | 画面(2) 1年の流れ：year・timeline・fork・incident | dev-ui | 完了 | 下の「完了条件」 |
+| T-423 | 画面(3) 大会：stage・lineup・final・vote | dev-ui | 完了 | 下の「完了条件」 |
+| T-424 | 画面(4) yearEnd・ending・result・book。作成中の表示を消し、通しで遊べる | dev-ui | 完了 | 下の「完了条件」 |
 | T-431 | 総合検証（ゲート全部、企画書 0.2 との突き合わせ、権利、通しプレイ、保存の引き継ぎ） | qa | 未着手 | 下の「完了条件」 |
 
 ### 完了条件

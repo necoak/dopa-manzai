@@ -129,23 +129,71 @@
   // =========================================================================
 
   // 名前の並び（D-009 (4)。T-414）：上の語＋下の語の全部から自分の名前を除き、流れ 'names' で shuffle した並び。
-  // 組を作った枠（slot）の番目の名前を付ける：はじめの組は 0〜39、結成 n 年目（n ≥ 2）の k 組目は count ×（n − 1）＋ k。
-  // 枠ごとに決まるので、ほかの組が残る・外れるで名前がずれず、組どうしでも自分とも重ならない。乱数の続きは持たない（毎回作り直す。同じ並び）
-  let poolCache = { key: null, list: null };
+  // 組を作った枠（slot）ごとに名前が1つに決まる（はじめの組は 0〜39、結成 f 年目（f ≥ 2）の k 組目は count ×（f − 1）＋ k）。
+  // 枠だけで決まるので、自分の選択や優勝で、ほかの組の名前は変わらない（D-009 (4)）。乱数の続きは持たない（毎回同じ並びを作り直す）。
+  //
+  // 上の語の重なりを減らす（D-016 の追加 (a)）：枠の順に、並びの「枠の番目」から順に見て、まだどの枠も使っていない名前のうち、
+  // 上の語が「その時にいるはずの組と自分」でいちばん使われていないものの最初の1つを選ぶ。
+  // 「いるはずの組」は枠の数だけで決める（優勝・引退で外れることは数えず、結成10年目の卒業だけで外れ、新結成は卒業で減った分を
+  // 足して count 組に戻す（最低 minNew 組）と見なした組）。実際の組と少しずれるが、自分の選択で名前が変わらないようにするため
+  let poolCache = { key: null, list: null, names: null, slots: null };
   function namePool(state) {
     const N = C().names;
     const own = state.combo ? state.combo.name : '';
     const key = state.seed + '/' + own;
-    if (poolCache.key === key) return poolCache.list;
+    if (poolCache.key === key) return poolCache;
     const all = [];
-    for (const u of N.upper) for (const l of N.lower) if (u + l !== own) all.push(u + l);
+    for (let u = 0; u < N.upper.length; u += 1) for (const l of N.lower) if (N.upper[u] + l !== own) all.push({ name: N.upper[u] + l, u });
     const list = Dopa.rng.create(Dopa.rng.stream(state.seed, 'names')).shuffle(all);
-    poolCache = { key, list };
-    return list;
+    // 自分の上の語（いちばん長く一致するもの）
+    let ownU = -1;
+    for (let u = 0; u < N.upper.length; u += 1) if (own.indexOf(N.upper[u]) === 0 && (ownU < 0 || N.upper[u].length > N.upper[ownU].length)) ownU = u;
+    poolCache = { key, list, ownU, names: {}, used: {}, base: [], done: -1 };
+    return poolCache;
   }
+  // 枠 slot の結成の年と、何組目か（はじめの組は k = −1）
+  function slotInfo(slot) {
+    const RV = C().rivals;
+    if (slot < RV.count) return { formed: 1 - (slot % RV.startYears), k: -1 };
+    return { formed: Math.floor(slot / RV.count) + 1, k: slot % RV.count };
+  }
+  // 枠 slot の名前を、枠の順に決めていく
   function nameAt(state, slot) {
-    const list = namePool(state);
-    return list[slot % list.length];
+    const P = namePool(state);
+    const RV = C().rivals;
+    const nUpper = C().names.upper.length;
+    while (P.done < slot) {
+      const s = P.done + 1;
+      const info = slotInfo(s);
+      if (info.k === 0) {
+        // 結成 f 年目のはじめ：いるはずの組の数から、いるはずの新結成の数を決める
+        let alive = 0;
+        for (const b of P.base) if (b.formed > info.formed - RV.graduateAt) alive += 1;
+        P.newBase = mathMax(RV.minNew, RV.count - alive);
+      }
+      const counts = [];
+      for (let u = 0; u < nUpper; u += 1) counts.push(0);
+      if (P.ownU >= 0) counts[P.ownU] += 1;
+      for (const b of P.base) if (b.formed > info.formed - RV.graduateAt) counts[b.u] += 1;
+      // 同じ年の、いるはずの数を超えた枠（優勝・引退で外れた分の新結成）は、その年の自分より前の枠を数える
+      if (info.k >= P.newBase) for (let k = P.newBase; k < info.k; k += 1) counts[P.names[s - info.k + k].u] += 1;
+      let low = Infinity;
+      for (const c of counts) low = mathMin(low, c);
+      let pick = null;
+      let fallback = null;
+      for (let i = 0; i < P.list.length && !pick; i += 1) {
+        const e = P.list[(s + i) % P.list.length];
+        if (P.used[e.name]) continue;
+        if (counts[e.u] === low) pick = e;
+        else if (!fallback) fallback = e;
+      }
+      pick = pick || fallback || P.list[s % P.list.length];
+      P.names[s] = pick;
+      P.used[pick.name] = true;
+      if (info.k < 0 || info.k < P.newBase) P.base.push({ formed: info.formed, u: pick.u });
+      P.done = s;
+    }
+    return P.names[slot].name;
   }
   // 新しく結成する組の枠と id（結成の年 formed ≥ 2 の k 組目。0から）
   function newSlot(formed, k) {
@@ -529,12 +577,13 @@
   // 二つ名（企画書9節。乱数を引かない）
   // =========================================================================
 
-  // 当てはまるもののうち、config.nicknamePriority の順で最初の1つ（D-009 (2)。T-414）
-  contest.nickname = function (state, r) {
+  // 当てはまるものを全部、config.nicknamePriority の順で（D-016 の追加 (b)。決勝の10組で同じ二つ名を2組までにするのに使う）
+  contest.nicknameHits = function (state, r) {
     const config = C();
     const Y = state.year;
     const byKey = {};
     for (const n of config.nicknames) byKey[n.key] = n;
+    const hits = [];
     for (const key of config.nicknamePriority) {
       const n = byKey[key];
       let hit = false;
@@ -547,9 +596,14 @@
       else if (n.cond === 'underground') hit = r.chaos >= n.chaosMin && r.popularity < n.popularityBelow;
       else if (n.cond === 'abilities') hit = n.keys.every((k) => r.abilities[k] >= n.min) && (!n.top || topAbilities(r.abilities, n.keys));
       else if (n.cond === 'revival') hit = r.revival === Y;
-      if (hit) return { key: n.key, label: n.label };
+      if (hit) hits.push({ key: n.key, label: n.label });
     }
-    return null;
+    return hits;
+  };
+
+  // 当てはまるもののうち、config.nicknamePriority の順で最初の1つ（D-009 (2)。T-414）
+  contest.nickname = function (state, r) {
+    return contest.nicknameHits(state, r)[0] || null;
   };
 
   // keys の能力が、その組のほかのどの能力よりも低くない（その組の得意な能力が keys）

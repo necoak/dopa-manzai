@@ -2,5 +2,157 @@
  {
   "screen": "title",
   "preset": null
+ },
+ {
+  "screen": "title",
+  "preset": "returning"
+ },
+ {
+  "screen": "gacha",
+  "preset": null
+ },
+ {
+  "screen": "gacha",
+  "preset": "rich"
+ },
+ {
+  "screen": "judges",
+  "preset": null
+ },
+ {
+  "screen": "judges",
+  "preset": "popup"
+ },
+ {
+  "screen": "year",
+  "preset": null
+ },
+ {
+  "screen": "year",
+  "preset": "drink"
+ },
+ {
+  "screen": "year",
+  "preset": "danger"
+ },
+ {
+  "screen": "year",
+  "preset": "popup"
+ },
+ {
+  "screen": "timeline",
+  "preset": null
+ },
+ {
+  "screen": "timeline",
+  "preset": "miss"
+ },
+ {
+  "screen": "timeline",
+  "preset": "champ"
+ },
+ {
+  "screen": "fork",
+  "preset": null
+ },
+ {
+  "screen": "fork",
+  "preset": "judge"
+ },
+ {
+  "screen": "incident",
+  "preset": null
+ },
+ {
+  "screen": "incident",
+  "preset": "retire"
+ },
+ {
+  "screen": "stage",
+  "preset": null
+ },
+ {
+  "screen": "stage",
+  "preset": "qf"
+ },
+ {
+  "screen": "stage",
+  "preset": "semi"
+ },
+ {
+  "screen": "stage",
+  "preset": "revival"
+ },
+ {
+  "screen": "lineup",
+  "preset": null
+ },
+ {
+  "screen": "final",
+  "preset": null
+ },
+ {
+  "screen": "final",
+  "preset": "scored"
+ },
+ {
+  "screen": "final",
+  "preset": "out"
+ },
+ {
+  "screen": "vote",
+  "preset": null
+ },
+ {
+  "screen": "vote",
+  "preset": "win"
+ },
+ {
+  "screen": "yearEnd",
+  "preset": null
+ },
+ {
+  "screen": "yearEnd",
+  "preset": "champion"
+ },
+ {
+  "screen": "yearEnd",
+  "preset": "last"
+ },
+ {
+  "screen": "ending",
+  "preset": null
+ },
+ {
+  "screen": "ending",
+  "preset": "retire"
+ },
+ {
+  "screen": "ending",
+  "preset": "disband"
+ },
+ {
+  "screen": "result",
+  "preset": null
+ },
+ {
+  "screen": "result",
+  "preset": "win"
+ },
+ {
+  "screen": "book",
+  "preset": null
+ },
+ {
+  "screen": "book",
+  "preset": "some"
+ },
+ {
+  "screen": "book",
+  "preset": "endings"
+ },
+ {
+  "screen": "book",
+  "preset": "history"
  }
 ]

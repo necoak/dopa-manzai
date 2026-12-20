@@ -2,8 +2,8 @@
 // ?seed・?screen・?preset・?selftest で開いたときは、本物の保存を読み書きしない（docs/api.md 9節「URL の引数」）。
 // ここは文字列の出し入れだけ。保存の形（キーと中身）はエンジンが決める（docs/api.md 8節）。
 //
-// M2 の移行のあいだ（T-401〜T-416）は、画面は保存を読み書きしない（0.1 の保存も読まず、消さない）。
-// 0.2 の保存（続きから・名鑑）を画面につなぐのは T-421。
+// 保存の形（dopamanzai.v2 の中身、続きから、v1 の名鑑の引き継ぎ）は Dopa.save（docs/api.md 8節）。それを読み書きする流れは
+// src/ui/app.js の ui.loadSaved・ui.persist（起動のとき v2 と v1 を読む。v1 は読むだけで書かない・消さない。T-421）。
 (function () {
   'use strict';
   var Dopa = (globalThis.Dopa = globalThis.Dopa || {});

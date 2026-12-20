@@ -5813,3 +5813,494 @@ test('通る見込みの段（企画書14節・D-014 (4)）：通る確率 0.6 �
   assert.equal(level(0.1999), '厳しい');
   assert.equal(level(0), '厳しい');
 });
+
+// ======================================================================================
+// T-421〜T-424（画面）と D-016・D-017 の確かめ（qa。画面の約束のうち、エンジン・view・保存の流れで確かめられるもの）。
+// ブラウザでの見た目（余白・色・重なり・演出のテンポ）は e2e の担当。ここは「画面が読む形」と「画面の保存の流れ」だけを見る。
+// 期待は企画書（5節・7節・8節・9節・12節・13節・14節）と decisions.md（Q-12・Q-13・D-015・D-016・D-017）から先に書いた。
+// ======================================================================================
+
+const smartPick = (st) => Dopa.sim.choose(st, 'smart', () => 0);
+
+// かしこい遊び方で最後まで進めながら、通った state を visit に渡す（false を返すと止める）
+function walkSmart(seed, visit, mode) {
+  let s = startYear(Dopa, { seed, mode: mode || 'normal' });
+  for (let i = 0; i < 3000; i += 1) {
+    if (visit(s) === false) return s;
+    const a = smartPick(s);
+    if (!a) return s;
+    s = act(Dopa, s, a).state;
+  }
+  return s;
+}
+
+// ---- D-016 (1) おすすめ ---------------------------------------------------------------------
+test('おすすめ（D-016 (1)）：year だけに出る。方針5つのうちの1つ（企画書5節の表の名前）で、飲み歩くなら審査員12人のうちの1人。毎回同じ年なら同じ。見ても state が変わらない。おすすめを出しても方針の札は5枚のまま（従うかは自由）', () => {
+  const specNames = rows(section('### 今年の方針')).map((r) => r[0]);
+  assert.equal(specNames.length, 5);
+  const judgeKeys = new Set(config.judges.map((j) => j.key));
+  assert.equal(judgeKeys.size, 12, '審査員は12人（企画書7節）');
+  const picked = new Map();
+  let years = 0;
+  for (let seed = 1; seed <= 30; seed += 1) {
+    walkSmart(seed, (s) => {
+      const before = JSON.stringify(s);
+      const v = plain(E.view(s));
+      assert.equal(JSON.stringify(s), before, 'view で state が変わった');
+      if (s.phase !== 'year') { assert.equal(v.yearPlan, null, v.phase + ' に yearPlan がある'); return true; }
+      years += 1;
+      const yp = v.yearPlan;
+      assert.deepEqual(yp.policies.map((p) => p.label), specNames, '札は企画書の5つの名前のまま、順も同じ');
+      assert.ok(yp.policies.some((p) => p.key === yp.recommend), 'おすすめは5つのうちのどれか');
+      assert.equal(yp.recommendLabel, 'おすすめ');
+      if (yp.recommend === 'drink') assert.ok(judgeKeys.has(yp.recommendJudge), 'おすすめの審査員は12人のうちの1人');
+      else assert.equal(yp.recommendJudge, null);
+      // 札の数は増減しない。出せる操作は、おすすめ以外の方針も全部出せる（従うかは自由）
+      for (const p of yp.policies) assert.ok(v.actions.some((a) => a.type === 'policy' && a.key === p.key), p.key + ' を選べる');
+      assert.equal(JSON.stringify(E.view(s).yearPlan), JSON.stringify(yp), '同じ state なら同じ');
+      picked.set(yp.recommend, (picked.get(yp.recommend) || 0) + 1);
+      return true;
+    });
+  }
+  assert.ok(years >= 100, '年のはじめ ' + years);
+  assert.ok(picked.size >= 3, 'おすすめが毎回同じではない（状況で変わる）：' + [...picked.keys()].join(','));
+});
+
+test('おすすめ（D-016 (1)）：おすすめどおりに進めた年は、決勝に1回以上出る率が高い（手で遊ぶ人が見せ場の決勝に届くため。方針を1つに決め続ける遊び方より明らかに高い）', () => {
+  const N = 40;
+  const finalsOf = (st) => {
+    let n = 0;
+    for (const y of st.history || []) if (['final', 'third', 'runnerUp', 'won'].includes(y.reach)) n += 1;
+    return n;
+  };
+  const follow = (seed) => {
+    let s = startYear(Dopa, { seed });
+    for (let i = 0; i < 3000; i += 1) {
+      const acts = E.actions(s);
+      if (!acts.length) break;
+      let a;
+      if (s.phase === 'year') {
+        const yp = E.view(s).yearPlan;
+        a = acts.find((x) => x.type === 'policy' && x.key === yp.recommend && (x.judge || null) === (yp.recommendJudge || null)) || acts[0];
+      } else a = smartPick(s);
+      s = act(Dopa, s, a).state;
+    }
+    return s;
+  };
+  const fixed = (seed) => {
+    let s = startYear(Dopa, { seed });
+    for (let i = 0; i < 3000; i += 1) {
+      const acts = E.actions(s);
+      if (!acts.length) break;
+      let a = acts[acts.length - 1];
+      if (s.phase === 'year') a = acts.find((x) => x.type === 'policy' && x.key === 'underground') || acts[0];
+      else if (s.phase === 'fork' || s.phase === 'lineup' || s.phase === 'yearEnd') a = smartPick(s);
+      s = act(Dopa, s, a).state;
+    }
+    return s;
+  };
+  let followHit = 0;
+  let fixedHit = 0;
+  for (let seed = 1; seed <= N; seed += 1) {
+    const f = follow(seed);
+    const x = fixed(seed);
+    assert.equal(f.phase, 'result', '最後まで進む');
+    if (finalsOf(f) >= 1) followHit += 1;
+    if (finalsOf(x) >= 1) fixedHit += 1;
+  }
+  assert.ok(followHit / N >= 0.75, 'おすすめに従って決勝に1回以上出た率 ' + followHit + '/' + N);
+  assert.ok(followHit > fixedHit, '1つの方針に決め続けるより高い：' + followHit + ' > ' + fixedHit);
+});
+
+// ---- D-016 (2) 決勝の内訳（縁 +◯・好み +3／−3） ------------------------------------------------
+function scoredFinalStates(max) {
+  const out = [];
+  for (let seed = 1; seed <= 120 && out.length < max; seed += 1) {
+    walkSmart(seed, (s) => {
+      if (s.phase === 'final' && s.season.final.scores && s.season.final.scores.me) { out.push(plain(s)); return false; }
+      return true;
+    });
+  }
+  return out;
+}
+
+test('決勝の内訳（D-016 (2)・企画書8節）：自分の7人の点に affinity がある。縁0・好みなしなら縁も好みも出ない。好きな芸風は「好み+3」、苦手は「苦手−3」。縁は0〜+15の範囲で、縁と相性の合計は +7 を超えない。相手の組には付かない', () => {
+  const list = scoredFinalStates(3);
+  assert.ok(list.length >= 2, '自分の点が出た決勝 ' + list.length);
+  const label = (it) => it.label.replace(/\s+/g, '');
+  for (const s0 of list) {
+    const me = (s) => plain(E.view(s)).final.me;
+    // 縁0・好き嫌いなし
+    const base = plain(s0);
+    for (const j of base.judges) { j.bond = 0; j.likeStyle = null; j.dislikeStyle = null; }
+    for (const sc of me(base).scores) {
+      assert.equal(sc.affinity.items.find((x) => x.key === 'bond'), undefined, '縁0なら縁の項は出ない');
+      assert.equal(sc.affinity.items.find((x) => x.key === 'style'), undefined, '好き嫌いなしなら好みの項は出ない');
+      assert.ok(sc.affinity.bond === 0 && sc.affinity.style === 0);
+    }
+    // 好きな芸風：+3、苦手：−3
+    const like = plain(base);
+    for (const j of like.judges) j.likeStyle = like.combo.style;
+    for (const sc of me(like).scores) {
+      assert.equal(sc.affinity.style, 3, '好きな芸風は +3（企画書8節）');
+      assert.match(label(sc.affinity.items.find((x) => x.key === 'style')), /好み[+＋]3/);
+    }
+    const dis = plain(base);
+    for (const j of dis.judges) j.dislikeStyle = dis.combo.style;
+    for (const sc of me(dis).scores) {
+      assert.equal(sc.affinity.style, -3, '苦手な芸風は −3（企画書8節）');
+      assert.match(label(sc.affinity.items.find((x) => x.key === 'style')), /苦手[−-]3/);
+    }
+    // 縁：伸びるほど増え（単調）、満額でも 0〜15、合計は +7 まで
+    let prev = -1;
+    for (const b of [0, 10, 25, 45, 70, 100]) {
+      const t = plain(base);
+      for (const j of t.judges) j.bond = b;
+      const sc = me(t).scores[0];
+      assert.ok(sc.affinity.bond >= prev - 1e-9, '縁が増えると縁の点は減らない：' + b);
+      prev = sc.affinity.bond;
+      assert.ok(sc.affinity.bond >= 0 && sc.affinity.bond <= 15, '縁は0〜+15：' + sc.affinity.bond);
+      assert.ok(sc.affinity.total <= 7 + 1e-9, '縁・好み・破天荒の合計は最大 +7：' + sc.affinity.total);
+      assert.ok(Math.abs(sc.affinity.bond + sc.affinity.style + sc.affinity.chaos - sc.affinity.total) < 1e-9);
+    }
+    assert.ok(prev > 0, '縁100なら縁の点が付く');
+    const full = plain(base);
+    for (const j of full.judges) j.bond = 100;
+    const fm = me(full);
+    assert.match(label(fm.scores[0].affinity.items.find((x) => x.key === 'bond')), /縁[+＋]\d+/);
+    // 点そのもの（7人）は 70〜99
+    for (const sc of fm.scores) assert.ok(sc.score >= 70 && sc.score <= 99, '審査員の点は 70〜99：' + sc.score);
+    // 相手の組には affinity を付けない
+    for (const o of me(s0) && plain(E.view(s0)).final.order) if (!o.me && o.scores) for (const sc of o.scores) assert.equal(sc.affinity, undefined);
+  }
+});
+
+// ---- D-017 (a)(b) 名前の上の語と二つ名 ----------------------------------------------------------
+test('名前の上の語（D-016 追加 (a)・D-017 (a)・企画書13節）：語は上30×下20。はじめの40組と自分で同じ上の語は2組まで、名前はどれも違い、すべて「上の語＋下の語」。10年のあいだ、いる組の名前は重ならず、同じ上の語は3組までにとどまる', () => {
+  const upper = config.names.upper;
+  const lower = config.names.lower;
+  assert.equal(upper.length, 30, '企画書13節：上30語');
+  assert.equal(lower.length, 20, '企画書13節：下20語');
+  const upperOf = (name) => upper.filter((u) => name.startsWith(u)).sort((a, b) => b.length - a.length)[0];
+  let worst = 0;
+  for (let seed = 1; seed <= 25; seed += 1) {
+    const s0 = startYear(Dopa, { seed });
+    const names0 = [s0.combo.name].concat(s0.rivals.map((r) => r.name));
+    assert.equal(new Set(names0).size, names0.length, 'seed ' + seed + ' 名前の重なり');
+    const count0 = {};
+    for (const n of names0) {
+      const u = upperOf(n);
+      assert.ok(u && lower.includes(n.slice(u.length)), '上の語＋下の語の形：' + n);
+      count0[u] = (count0[u] || 0) + 1;
+    }
+    for (const k of Object.keys(count0)) assert.ok(count0[k] <= 2, 'seed ' + seed + ' はじめ ' + k + ' ' + count0[k]);
+    if (seed <= 8) {
+      walkSmart(seed, (s) => {
+        if (s.phase !== 'yearEnd' || !s.rivals) return true;
+        const names = [s.combo.name].concat(s.rivals.map((r) => r.name));
+        assert.equal(new Set(names).size, names.length, 'seed ' + seed + ' ' + s.year + '年目 名前の重なり');
+        const count = {};
+        for (const n of names) count[upperOf(n)] = (count[upperOf(n)] || 0) + 1;
+        for (const k of Object.keys(count)) worst = Math.max(worst, count[k]);
+        return true;
+      });
+    }
+  }
+  assert.ok(worst <= 3, '10年のあいだの同じ上の語の最大 ' + worst);
+});
+
+test('二つ名は2組まで（D-016 追加 (b)・D-017 (b)）：決勝の10組（lineup・final・vote の view）で、同じ二つ名は2組まで。企画書9節の9つの名前だけが出る。自分には二つ名が付かない。表示の名前と key が1対1', () => {
+  const spec = rows(section('### 二つ名')).map((r) => r[0]);
+  assert.equal(spec.length, 9);
+  const labelOfKey = new Map(config.nicknames.map ? config.nicknames.map((n) => [n.key, n.label]) : Object.entries(config.nicknames).map(([k, n]) => [k, n.label]));
+  assert.deepEqual([...labelOfKey.values()].sort(), spec.slice().sort(), '二つ名9つが企画書9節の表と同じ');
+  let checked = 0;
+  let sawThird = false;
+  for (let seed = 1; seed <= 60; seed += 1) {
+    const seen = new Set();
+    walkSmart(seed, (s) => {
+      if (!['lineup', 'final', 'vote'].includes(s.phase) || seen.has(s.phase + s.year)) return true;
+      seen.add(s.phase + s.year);
+      const v = plain(E.view(s));
+      const entries = s.phase === 'lineup' ? v.lineup.entries : s.phase === 'final' ? v.final.order : v.vote.groups;
+      if (!entries) return true;
+      const count = {};
+      for (const e of entries) {
+        if (e.me) { assert.equal(e.nickname, null, '自分に二つ名は付かない'); continue; }
+        if (!e.nickname) continue;
+        assert.equal(e.nicknameLabel, labelOfKey.get(e.nickname), '二つ名の key と文字が合う');
+        count[e.nickname] = (count[e.nickname] || 0) + 1;
+      }
+      for (const k of Object.keys(count)) { assert.ok(count[k] <= 2, 'seed ' + seed + ' ' + s.year + '年目 ' + s.phase + ' ' + k + ' ' + count[k]); }
+      if (s.phase === 'lineup') { checked += 1; if (Object.keys(count).length >= 4) sawThird = true; }
+      return true;
+    });
+  }
+  assert.ok(checked >= 40, '確かめた決勝の顔ぶれ ' + checked);
+  assert.ok(sawThird, '二つ名がばらけている（4種以上の顔ぶれがある）');
+});
+
+// ---- 審査員の名前の出し方（企画書7節・ユーザーの希望：名前に肩書きか補足） ----------------------------------
+test('審査員の名前の出し方（企画書7節）：12人の名前・肩書き・どんな人かが企画書の表のとおり。view の display は「名前（肩書き）」で、judgeBook に補足の中身（どんな人か・好み・縁・今年の審査員か）がある。年末・決勝・年表の文に出る審査員の名前にも肩書きが付く', () => {
+  const spec = rows(section('### 12人（名前・肩書き・どんな人か）')).map((r) => ({ name: r[0].replace(/（.*?）/g, '').trim(), title: r[1], about: r[2] }));
+  assert.equal(spec.length, 12);
+  const s = startYear(Dopa, { seed: 4 });
+  const v = plain(E.view(s));
+  assert.deepEqual(v.judges.map((j) => j.name), spec.map((x) => x.name));
+  v.judges.forEach((j, i) => { assert.equal(j.title, spec[i].title); assert.equal(j.display, spec[i].name + '（' + spec[i].title + '）'); });
+  const book = plain(E.judgeBook(s));
+  assert.equal(book.length, 12);
+  book.forEach((c, i) => {
+    assert.equal(c.name, spec[i].name);
+    assert.equal(c.about, spec[i].about, 'どんな人かは企画書のとおり');
+    for (const k of ['bond', 'panel']) assert.ok(k in c, '補足に ' + k);
+    assert.ok(typeof c.display === 'string' && c.display.includes('（' + spec[i].title + '）'));
+  });
+  // 画面に出る文の中の名前：肩書きなしの「フルネームだけ」が、肩書き付きの display の外に出ていない（年末・分かれ道・年表・ニュース）
+  const full = spec.map((x) => x.name);
+  const bareIn = (text, where) => {
+    for (const n of full) {
+      let at = text.indexOf(n);
+      while (at >= 0) {
+        const after = text.slice(at + n.length, at + n.length + 1);
+        assert.ok(after === '（', where + ' に肩書きなしの名前：' + text);
+        at = text.indexOf(n, at + 1);
+      }
+    }
+  };
+  for (let seed = 1; seed <= 12; seed += 1) {
+    walkSmart(seed, (st) => {
+      const vv = plain(E.view(st));
+      if (vv.phase === 'fork' && vv.fork) bareIn(JSON.stringify(vv.fork.text || vv.fork.title || ''), 'fork');
+      if (vv.phase === 'yearEnd') {
+        bareIn(JSON.stringify(vv.yearEnd.news.map((n) => n.text)), 'ニュース');
+        for (const b of vv.yearEnd.bonds) assert.match(b.judgeDisplay, /（.+）$/);
+      }
+      return true;
+    });
+  }
+});
+
+// ---- 画面の保存の流れ（UI の約束・企画書12節・api.md 8節・D-015・Q-13・Q-19）。src/ui の app.js と storage.js を本物のまま動かす ------
+// 画面の描画だけを何もしない関数に差し替え、保存・再開・結果・v1 の引き継ぎの流れ（ui.loadSaved・persist・newGame・act・resume・runSummary）を確かめる
+function openApp(storage, opts) {
+  const o = opts || {};
+  const attrs = {};
+  const fake = () => {
+    const node = {
+      attrs: {}, children: [], className: '', textContent: '',
+      setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
+      removeAttribute(k) { delete this.attrs[k]; }, addEventListener() {}, removeEventListener() {},
+      appendChild(c) { this.children.push(c); return c; }, removeChild() {}, querySelectorAll() { return []; }, querySelector() { return null; },
+      classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+    };
+    return node;
+  };
+  const root = fake();
+  const html = fake();
+  const document = {
+    getElementById: (id) => (id === 'app' ? root : null),
+    createElement: fake, createTextNode: (t) => ({ text: t }), documentElement: html, body: fake(), readyState: 'complete',
+  };
+  const sandbox = { console, document, URLSearchParams, location: { search: o.search || '' }, setTimeout: () => 0, clearTimeout() {}, localStorage: storage };
+  sandbox.globalThis = sandbox;
+  const ctx = vm.createContext(sandbox);
+  for (const f of JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'engine', 'order.json'), 'utf8'))) vm.runInContext(fs.readFileSync(path.join(ROOT, 'src', 'engine', f), 'utf8'), ctx, { filename: f });
+  // 描画は何もしない（どの画面名でも）
+  sandbox.Dopa.ui = { screens: new Proxy({}, { get: () => () => {} }) };
+  for (const f of ['storage.js', 'app.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'src', 'ui', f), 'utf8'), ctx, { filename: 'src/ui/' + f });
+  const D = sandbox.Dopa;
+  D.ui.render();
+  return { D, ui: D.ui, root, html, errors: attrs };
+}
+
+// 書き込みの記録つきの localStorage
+function memStorage(initial) {
+  const mem = Object.assign({}, initial || {});
+  const log = { sets: [], removes: [], gets: [] };
+  return {
+    mem, log,
+    getItem: (k) => { log.gets.push(k); return k in mem ? mem[k] : null; },
+    setItem: (k, v) => { log.sets.push(k); mem[k] = String(v); },
+    removeItem: (k) => { log.removes.push(k); delete mem[k]; },
+  };
+}
+
+// 画面から出せる操作を1つずつ出して、stopAt(view) が true になるまで進める（かしこい選び方）
+function playUi(app, stopAt, limit) {
+  for (let i = 0; i < (limit || 4000); i += 1) {
+    const st = app.ui.app.state;
+    if (!st) return false;
+    if (stopAt(app.ui.app.view)) return true;
+    const a = app.D.sim.choose(st, 'smart', () => 0);
+    if (!a) return false;
+    app.ui.act(a);
+  }
+  return false;
+}
+
+test('続きから（企画書12節・api.md 8節）：区切り（view.checkpoint）で保存し、開き直すと「続きから」が出て、同じ局面から続けられる（view・actions が同じ）。モードは保存しない（D-015 (4)）', () => {
+  const store = memStorage();
+  const a = openApp(store);
+  assert.equal(a.ui.runSummary(), null, 'はじめは続きからがない');
+  a.ui.newGame();
+  a.ui.act({ type: 'commit' });
+  assert.ok(playUi(a, (v) => v.phase === 'stage' && v.checkpoint), '準々決勝の区切りまで');
+  const raw = store.mem['dopamanzai.v2'];
+  assert.ok(raw, 'v2 が書かれた');
+  const saved = JSON.parse(raw);
+  assert.equal(saved.format, 2);
+  assert.ok(saved.run && saved.run.state, '途中のプレイが入っている');
+  assert.ok(!('mode' in saved.profile) && !/"modeSetting"/.test(raw), 'モードの選択は保存しない');
+  const viewNow = JSON.stringify(plain(a.ui.app.view));
+  const actionsNow = JSON.stringify(plain(a.D.engine.actions(a.ui.app.state)));
+  // 開き直し
+  const b = openApp(store);
+  const info = b.ui.runSummary();
+  assert.ok(info, '続きからが出る');
+  assert.equal(info.name, a.ui.app.state.combo.name);
+  b.ui.resume();
+  assert.equal(b.ui.app.view.phase, 'stage');
+  assert.equal(JSON.stringify(plain(b.ui.app.view)), viewNow, '同じ局面（view）');
+  assert.equal(JSON.stringify(plain(b.D.engine.actions(b.ui.app.state))), actionsNow, '同じ操作');
+  // 新しく結成すると、途中のプレイは消える（Q-13）
+  const c = openApp(store);
+  c.ui.newGame();
+  assert.equal(JSON.parse(store.mem['dopamanzai.v2']).run, null, '新しく結成したら途中のプレイを消して書く');
+});
+
+test('結果に入ったら「続きから」が消え、名鑑に1組足される（D-015 (3)・企画書10節）。そのまま閉じても、開き直しても、同じプレイをやり直せない。名鑑と図鑑は残る', () => {
+  for (const seed of [11, 12]) {
+    const store = memStorage();
+    const a = openApp(Object.assign(store, {}), { search: '' });
+    a.ui.app.seed = seed;
+    a.ui.newGame();
+    a.ui.act({ type: 'commit' });
+    // 結果の1つ前の区切りでいったん閉じて開き直しても、続きから最後まで行ける
+    assert.ok(playUi(a, (v) => v.phase === 'yearEnd' && v.year >= 2), '2年目の年末まで');
+    assert.ok(JSON.parse(store.mem['dopamanzai.v2']).run, '途中は続きがある');
+    const b = openApp(store);
+    assert.ok(b.ui.runSummary());
+    b.ui.resume();
+    assert.ok(playUi(b, (v) => v.phase === 'result'), '結果まで');
+    const afterResult = JSON.parse(store.mem['dopamanzai.v2']);
+    assert.equal(afterResult.run, null, '結果に入った時点で続きからを消す');
+    assert.equal(afterResult.profile.records.length, 1, '名鑑に1組');
+    assert.equal(afterResult.profile.played, 1);
+    // 結果の画面のまま閉じたことにして開き直す（finish を出していない）
+    const c = openApp(store);
+    assert.equal(c.ui.runSummary(), null, '結果のあとに続きからは出ない');
+    assert.equal(JSON.parse(store.mem['dopamanzai.v2']).profile.records.length, 1, '二重に足さない');
+    // 結果を閉じるとタイトルへ。名鑑は残る
+    b.ui.act({ type: 'finish' });
+    assert.equal(b.ui.app.state, null);
+    const d = openApp(store);
+    assert.equal(d.ui.runSummary(), null);
+    const book = plain(d.D.save.book(d.ui.app.profile));
+    assert.equal(book.records.length, 1);
+    assert.ok(book.endingsSeen >= 1, 'エンディングの図鑑に残る');
+  }
+});
+
+test('0.1 の v1 の引き継ぎ（Q-19・api.md 8節）：開いたとき1回だけ「0.1 の大会」に写す。v1 は読むだけで、書かない・消さない。2回目以降は写し直さない。v2 に書いたものに v1 の文字列は混ざらない', () => {
+  const v1 = v1Text(4);
+  const store = memStorage({ 'dopamanzai.v1': v1 });
+  const a = openApp(store);
+  assert.equal(a.ui.app.profile.legacy.records.length, 4);
+  assert.equal(a.ui.app.profile.played, 0, '0.2 の回数と合算しない');
+  assert.ok(!store.log.sets.includes('dopamanzai.v1') && !store.log.removes.length, 'v1 に書かない・消さない');
+  assert.equal(store.mem['dopamanzai.v1'], v1, 'v1 はそのまま');
+  assert.ok(store.mem['dopamanzai.v2'], 'v2 に引き継ぎの印を書いた');
+  assert.ok(!store.mem['dopamanzai.v2'].includes('夜明けの0') || JSON.parse(store.mem['dopamanzai.v2']).profile.legacy, 'v1 は profile.legacy に入る');
+  const writes = store.log.sets.length;
+  // v1 が増えていても、2回目は引き継がない
+  store.mem['dopamanzai.v1'] = v1Text(9);
+  const b = openApp(store);
+  assert.equal(b.ui.app.profile.legacy.records.length, 4, '1回だけ');
+  assert.equal(store.log.sets.length, writes, '変わらないので書き直さない');
+  // 0.2 を1回遊んで名鑑ができても、legacy は別枠のまま
+  b.ui.newGame();
+  b.ui.act({ type: 'commit' });
+  assert.ok(playUi(b, (v) => v.phase === 'result'));
+  const after = JSON.parse(store.mem['dopamanzai.v2']);
+  assert.equal(after.profile.legacy.records.length, 4);
+  assert.equal(after.profile.records.length, 1);
+  assert.equal(store.mem['dopamanzai.v1'], v1Text(9), '最後まで v1 には触れない');
+});
+
+test('確認用の URL（?seed・?screen・?preset・?selftest）は保存を読まず書かない（企画書12節・api.md 8節）。同じ端末に保存があっても影響されず、保存も変えない', () => {
+  const v2 = Dopa.save.serialize({ profile: Dopa.save.add(Dopa.save.empty(), finishedState(1)).profile, run: null });
+  for (const search of ['?seed=7', '?screen=title', '?screen=year&preset=drink', '?selftest']) {
+    const store = memStorage({ 'dopamanzai.v2': v2, 'dopamanzai.v1': v1Text(2) });
+    const before = JSON.stringify(store.mem);
+    let app;
+    try {
+      app = openApp(store, { search });
+    } catch (e) {
+      // ?screen=・?preset= は、見本の画面を描く（描画を差し替えているので例外にならない）。例外は不合格
+      assert.fail(search + ' で開けない：' + e.message);
+    }
+    if (search === '?seed=7') {
+      app.ui.newGame();
+      app.ui.act({ type: 'commit' });
+      assert.ok(playUi(app, (v) => v.phase === 'result'), '?seed= でも最後まで遊べる');
+    }
+    assert.deepEqual(store.log.sets, [], search + ' は書かない');
+    assert.deepEqual(store.log.removes, [], search + ' は消さない');
+    assert.ok(!store.log.gets.includes('dopamanzai.v2') && !store.log.gets.includes('dopamanzai.v1'), search + ' は保存を読まない');
+    assert.equal(JSON.stringify(store.mem), before, search + ' で保存が変わらない');
+  }
+});
+
+test('localStorage が使えなくても遊べる（CLAUDE.md・企画書12節）：取得・読み・書きのどれが例外でも、結成から結果まで通れ、続きからは出ない。壊れた保存（型違い・途中で切れた文字列）で開いても例外で落ちない', () => {
+  const boom = () => { throw new Error('SecurityError'); };
+  const getter = {};
+  Object.defineProperty(getter, 'x', { get: boom });
+  const cases = {
+    'なし': undefined,
+    'getItem が例外': { getItem: boom, setItem: boom, removeItem: boom },
+    '書くときだけ例外（容量超え）': { getItem: () => null, setItem: boom, removeItem: boom },
+  };
+  for (const [name, st] of Object.entries(cases)) {
+    let a;
+    assert.doesNotThrow(() => { a = openApp(st); }, name + ' で開く');
+    assert.equal(a.ui.runSummary(), null, name);
+    a.ui.newGame();
+    a.ui.act({ type: 'commit' });
+    assert.ok(playUi(a, (v) => v.phase === 'result'), name + ' でも結果まで遊べる');
+    assert.doesNotThrow(() => a.ui.act({ type: 'finish' }), name);
+  }
+  // 壊れた保存
+  const good = Dopa.save.serialize({ profile: Dopa.save.empty(), run: Dopa.save.suspend(Presets.make('stage', null).state) });
+  const broken = {
+    '途中で切れた': good.slice(0, Math.floor(good.length / 2)),
+    '版が違う': JSON.stringify({ format: 99, profile: {}, run: {} }),
+    '型違いの run': JSON.stringify({ format: 2, profile: {}, run: { format: 1, v: 1, state: { phase: 'fork' } } }),
+    '配列': '[]',
+    '文字列': '"x"',
+  };
+  for (const [name, text] of Object.entries(broken)) {
+    const store = memStorage({ 'dopamanzai.v2': text });
+    let a;
+    assert.doesNotThrow(() => { a = openApp(store); }, name + ' で開く');
+    // 続きからが出てしまっても、押して落ちない（落ちたら run を捨ててタイトルへ。D-012 (2)）
+    if (a.ui.runSummary()) assert.doesNotThrow(() => a.ui.resume(), name + ' の続きから');
+    assert.doesNotThrow(() => { a.ui.newGame(); a.ui.act({ type: 'commit' }); }, name + ' から結成');
+  }
+});
+
+// ---- 静的：localStorage は storage.js の try/catch の中だけ ----------------------------------------
+test('localStorage に触るのは src/ui/storage.js の try/catch の中だけ（CLAUDE.md）。ほかの画面のファイルは localStorage・sessionStorage を直接使わない', () => {
+  const dir = path.join(ROOT, 'src', 'ui');
+  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.js'))) {
+    const code = fs.readFileSync(path.join(dir, f), 'utf8').replace(/\/\/.*$/gm, '');
+    if (f === 'storage.js' || f.startsWith('selftest')) continue; // 自己テストは「確認用の URL で保存に触らない」を確かめる側（検査用の1枚にだけ入る）
+    assert.ok(!/localStorage|sessionStorage|indexedDB/.test(code), f + ' が直接 Storage を使っている');
+  }
+  const code = fs.readFileSync(path.join(dir, 'storage.js'), 'utf8').replace(/\/\/.*$/gm, '');
+  // localStorage への参照のたびに、その前に try { がある（読みも書きも）
+  const uses = [...code.matchAll(/globalThis\.localStorage/g)].map((m) => m.index);
+  assert.ok(uses.length >= 2);
+  for (const at of uses) assert.ok(/try\s*\{[^}]*$/.test(code.slice(Math.max(0, at - 160), at)), 'try の外で localStorage を使っている：' + code.slice(at - 60, at + 40));
+  assert.equal((code.match(/\bcatch\b/g) || []).length >= 2, true);
+});

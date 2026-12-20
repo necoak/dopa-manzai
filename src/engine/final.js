@@ -464,6 +464,30 @@
   // view（乱数を引かない）
   // =========================================================================
 
+  // 決勝の10組の二つ名（D-016 の追加 (b)）：10組の並び（finalists の順）で、同じ二つ名が config.final.nicknameSame 組を超えたら、
+  // 超えた組には nicknamePriority の次に当てはまるもの（まだ nicknameSame 組に達していないもの）を付け、なければ二つ名なし。
+  // 組の id → { key, label } か null。乱数を引かない
+  function finalNicknames(state) {
+    const F = state.season.final;
+    const limit = C().final.nicknameSame;
+    const out = {};
+    const count = {};
+    for (const id of F.finalists) {
+      const r = id === ME ? null : K().rivalById(state, id);
+      if (!r) continue;
+      let pick = null;
+      for (const h of Dopa.contest.nicknameHits(state, r)) {
+        if ((count[h.key] || 0) < limit) {
+          pick = h;
+          break;
+        }
+      }
+      if (pick) count[pick.key] = (count[pick.key] || 0) + 1;
+      out[id] = pick;
+    }
+    return out;
+  }
+
   // 組の見せ方（contest の組の形に、決勝の回数・敗者復活の印を足す）
   function entryOf(state, id) {
     const t = C().text;
@@ -476,6 +500,11 @@
       if (r) finals = r.finals;
     }
     if (id === ME) v.name = state.combo.name;
+    const nick = finalNicknames(state)[id];
+    if (nick !== undefined) {
+      v.nickname = nick ? nick.key : null;
+      v.nicknameLabel = nick ? nick.label : null;
+    }
     return Object.assign(v, {
       finals,
       finalsLabel: finals ? K().finalsLabel(finals) : null,
@@ -608,6 +637,24 @@
     };
   }
 
+  function signedInt(n) {
+    const v = Math.round(n);
+    return (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v);
+  }
+  // 自分の組の審査員ごとの縁と相性の内訳（D-016 (2)）。breakdown の parts から、上限 affinityMax で切ったあとに実際に効いた分。
+  // 切った分は縁から引く（芸風の相性と破天荒の相性は合わせても上限に届かないので、切るのは縁だけで足りる）。
+  // bond＋style＋chaos＝affinity（parts.affinity。点の式に入った値）。items は四捨五入して0でない項の見せ方
+  function affinityView(parts) {
+    const t = C().text.finalText;
+    const cut = parts.style + parts.bond + parts.chaos - parts.affinity;
+    const bond = parts.bond - cut;
+    const items = [];
+    if (Math.round(bond) !== 0) items.push({ key: 'bond', value: bond, label: U().fill(t.affinityBond, { n: signedInt(bond) }) });
+    if (parts.style !== 0) items.push({ key: 'style', value: parts.style, label: U().fill(parts.style > 0 ? t.affinityLike : t.affinityDislike, { n: signedInt(parts.style) }) });
+    if (Math.round(parts.chaos) !== 0) items.push({ key: 'chaos', value: parts.chaos, label: U().fill(t.affinityChaos, { n: signedInt(parts.chaos) }) });
+    return { bond, style: parts.style, chaos: parts.chaos, total: parts.affinity, capped: cut > 0, items };
+  }
+
   final.finalView = function (state) {
     if (state.phase !== 'final' || !state.season || !state.season.final || !state.season.final.order) return null;
     const config = C();
@@ -624,6 +671,11 @@
     else {
       const third = st[top - 1];
       gapText = U().fill(t.toTop, { top, n: third.total - mine.total });
+    }
+    // 自分の組の7人の点に、縁と相性の内訳を足す（D-016 (2)。相手の組には足さない）
+    if (mine.scores) {
+      const bd = final.breakdown(state, ME);
+      mine.scores = mine.scores.map((s, i) => Object.assign({}, s, { affinity: affinityView(bd[i].parts) }));
     }
     return {
       year: state.year,
@@ -725,6 +777,10 @@
     return panelJudges(state).map((j, i) => Object.assign({ judge: j.key }, R().finalScore(g, j, { delta: tier.delta, slot, u: us[i] })));
   };
   final.expectedTotal = expectedTotal;
+  // sim とテストが読む：決勝の10組の二つ名（同じ二つ名を nicknameSame 組までにしたあと。D-016 の追加 (b)）
+  final.nicknames = function (state) {
+    return state.season && state.season.final ? finalNicknames(state) : null;
+  };
 
   final.ME = ME;
   Dopa.final = final;
