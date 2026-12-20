@@ -6304,3 +6304,42 @@ test('localStorage に触るのは src/ui/storage.js の try/catch の中だけ�
   for (const at of uses) assert.ok(/try\s*\{[^}]*$/.test(code.slice(Math.max(0, at - 160), at)), 'try の外で localStorage を使っている：' + code.slice(at - 60, at + 40));
   assert.equal((code.match(/\bcatch\b/g) || []).length >= 2, true);
 });
+
+// ---- T-431：企画書1節の「1年で押すのは、ふつう3〜6回」と「1プレイ約10分」の見積もり ----------------------
+test('1プレイの長さ（企画書1節・T-431）：かしこい選び方で、1年に押す操作（方針・披露・出番順・続ける・解散。企画書の括弧のもの）は平均3〜6回、年表の止まりと披露・次へを足した全部の操作は平均12回以下、1年の最大は25回以下、1プレイ（10年）は150回以下', () => {
+  const DECISIONS = ['policy', 'perform', 'order', 'continue', 'disband']; // 企画書1節の括弧：方針、準々決勝（披露）、決勝のネタの順番と披露、続けるか。分かれ道（choose）と「次へ」は、これに足される
+  let years = 0;
+  let decisions = 0;
+  let all = 0;
+  let maxYear = 0;
+  let maxPlay = 0;
+  const N = 200;
+  for (let seed = 1; seed <= N; seed += 1) {
+    const pick = lcg(seed);
+    let s = E.create({ seed, mode: 'normal' });
+    const perYear = {};
+    let total = 0;
+    for (let i = 0; i < 5000 && s.phase !== 'result'; i += 1) {
+      const a = Dopa.sim.choose(s, 'smart', pick);
+      assert.ok(a, `seed ${seed}：出せる操作がない（${s.phase}）`);
+      if (a.type !== 'roll' && a.type !== 'commit' && s.year) {
+        perYear[s.year] = (perYear[s.year] || 0) + 1;
+        total += 1;
+        all += 1;
+        if (DECISIONS.includes(a.type)) decisions += 1;
+      }
+      s = E.apply(s, a).state;
+    }
+    assert.equal(s.phase, 'result', `seed ${seed}：結果に着く`);
+    years += Object.keys(perYear).length;
+    maxYear = Math.max(maxYear, ...Object.values(perYear));
+    maxPlay = Math.max(maxPlay, total);
+  }
+  const perYearDecisions = decisions / years;
+  const perYearAll = all / years;
+  // 測った値（T-431。200プレイ）：括弧のもの 約4.7回／年、分かれ道と次へを足した全部 約9.4回／年、1年の最大 17回、1プレイの最大は maxPlay
+  assert.ok(perYearDecisions >= 3 && perYearDecisions <= 6, `括弧の操作は平均 ${perYearDecisions.toFixed(2)} 回／年（企画書：ふつう3〜6回）`);
+  assert.ok(perYearAll <= 12, `全部の操作は平均 ${perYearAll.toFixed(2)} 回／年`);
+  assert.ok(maxYear <= 25, `1年の最大 ${maxYear} 回`);
+  assert.ok(maxPlay <= 150, `1プレイの最大 ${maxPlay} 回`);
+});
