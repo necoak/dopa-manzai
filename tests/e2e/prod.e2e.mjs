@@ -1,7 +1,7 @@
 // 本番の1枚（dist/index.html）を、結成から結果まで開いて確かめる（T-431 の完了条件4。持ち主：e2e。D-013 の期限のため qa が足した）
 // ほかの e2e は自己テスト入りの検査用の1枚（index.test.html）を開く。ここは自己テストの入っていない本番の1枚を開く。
 // - 3通りの終わり方（10年の満了・解散・事件で引退）を結成から結果まで通して遊べる（seed 1・1・3。play.e2e.mjs と同じシード）
-// - タイトルに「実在の大会・団体・人物とは関係ありません」と ver 0.2 が出て、?selftest が動かない
+// - タイトルに「実在の大会・団体・人物とは関係ありません」と ver（meta の版）が出て、?selftest が動かない
 // - 結果のコピーの文面に URL もハッシュタグもない
 // - 続きから：区切りで閉じて開き直すと「続きから」が出て、同じ局面に戻る
 // - v1（0.1）の名鑑がある状態で開くと「0.1 の大会」が別枠で出て、v1 は消えない
@@ -144,11 +144,14 @@ test('prod title', async ({ app, browser }) => {
       runSelfTest: typeof globalThis.Dopa.ui.runSelfTest,
       hasResultNode: !!document.getElementById('selftest-result'),
       urls: /https?:\/\//.test(document.documentElement.outerHTML),
+      metaVersion: (document.querySelector('meta[name="dopa-version"]') || {}).content || null,
     };
   });
   expect(t.screen).toBe('title');
   expect(t.text).toContain('実在の大会・団体・人物とは関係ありません');
-  expect(t.text).toContain('ver 0.2');
+  // 版は G-09 の meta（config.version が正）から読む。1.0 で直書きをやめた（D-028）
+  expect(t.metaVersion).toMatch(/^\d+\.\d+(\.\d+)?$/);
+  expect(t.text).toContain('ver ' + t.metaVersion);
   expect(t.selftest, '本番の1枚で ?selftest が動いている').toBeNull();
   expect(t.runSelfTest).toBe('undefined');
   expect(t.hasResultNode).toBe(false);

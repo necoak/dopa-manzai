@@ -79,6 +79,7 @@
     sel: null, // 選びかけの状態（year の方針と審査員、book のタブと組）
     back: null, // judges・名鑑から戻る先（'title' か 'play'）
     prevView: null, // ひとつ前の view（決勝の演出で、披露の前の暫定の上位3組を出すのに使う）
+    site: null, // 公開先の見分けの上書き（見本の ui.site。'series' / 'moved'。G-10）。なければ location.hostname で決める
   });
 
   // ---- 道具 ----
@@ -434,6 +435,7 @@
     }
     app.run = null;
     app.sel = null;
+    app.site = null;
     ui.persist();
     enter(r.state, r.events);
   };
@@ -453,6 +455,7 @@
     }
     if (!state) return abandon();
     app.sel = null;
+    app.site = null;
     enter(state, []);
   };
 
@@ -631,6 +634,7 @@
     app.run = m.run || null;
     var u = m.ui || {};
     app.popup = u.popup || null;
+    app.site = u.site || null;
     app.overlay = null;
     app.sel = u.policy ? { policy: u.policy, judge: null } : u.tab ? { tab: u.tab, record: u.record || 0 } : null;
     app.prevView = null;

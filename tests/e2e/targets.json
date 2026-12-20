@@ -8,6 +8,14 @@
   "preset": "returning"
  },
  {
+  "screen": "title",
+  "preset": "series-link"
+ },
+ {
+  "screen": "title",
+  "preset": "moved"
+ },
+ {
   "screen": "gacha",
   "preset": null
  },

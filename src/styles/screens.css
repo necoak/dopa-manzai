@@ -360,6 +360,9 @@
   font-size: var(--fs-min);
   color: var(--ink-weak);
 }
+/* 公開先の小さな1行（G-10）。関係ない旨の行と同じ字の大きさ。主ボタンより目立たせない（太字・主ボタンの色・枠なし） */
+.title .site-line { font-size: var(--fs-min); color: var(--ink-weak); text-align: center; margin: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.title .site-line .series-link { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 8px; color: var(--ink-weak); font-weight: 400; text-decoration: underline; }
 .title .actions { margin-top: 0; }
 .screen button.primary .pl { display: block; }
 .screen button.primary .ps {

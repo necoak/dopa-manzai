@@ -310,7 +310,7 @@ T-414 で決めたイベント（起きた順に並ぶ。`prefsRevealed`・`trai
 
 全部の phase で、少なくとも次がある（名前は埋めるタスクが決める）。
 
-- `phase`、`version`（`'0.2'`）、`title`、`tournament`（`'笑い納め杯'`）、`mode`・`modeLabel`
+- `phase`、`version`（`config.version` そのまま。1.0 からは `'1.0'`。版の上げ方は10.1節）、`title`、`tournament`（`'笑い納め杯'`）、`mode`・`modeLabel`
 - `year`（1〜10）と、その見せ方（「3年目」）、いまの月（年表の途中なら）
 - コンビ：名前、芸風、素質の星、2人（役・見た目・持ち味（名前・色・効果の短い説明））
 - 能力6つ `{ key, label, value, rank, delta }`（ランクは G〜S）
@@ -585,6 +585,15 @@ record = { id, no, name, style, mode, reason, year, winYear, best, finals, endin
 | `?selftest` | 画面内の自己テストを走らせる |
 | `?name=long` | コンビ名を長い見本にする（名前の折れの確認） |
 
+### 公開先の見分け（G-10。T-503。UI の仕事）
+
+- タイトルの下のほうの小さな1行は、`location.hostname` から UI が決める。エンジンは関わらない（state・view に入れない）
+- 見分けと文言は UI の1か所（例：`src/ui/` の `SITE` の表と `Dopa.ui.siteKind(hostname)`）にまとめる。`siteKind` は純粋な関数で、`'series'`（`.pages.dev` で終わる）／`'moved'`（`.github.io` で終わる）／`null`（それ以外：ファイル・`localhost`・`127.0.0.1`・空文字）を返す
+- `'series'`：リンク「ドパシリーズのほかのゲーム」、`href="../"` ちょうど（相対。`http(s)://` を入れない）。目印 `data-series-link`
+- `'moved'`：リンクにしない文だけ「新しい場所で遊べます：dopa-games.pages.dev（ここで遊んだ名鑑は引き継がれません）」。目印 `data-moved`（`<a>` を使わない）
+- `null`：何も出さない（目印も置かない）
+- 見本の上書き：`Dopa.presets.make` の戻り値の `ui.site`（`'series'` / `'moved'`）があれば、`location.hostname` の代わりにそれを使う（9.6節の `title:series-link`・`title:moved`）
+
 ## 9.5 バランス検証の入口（T-416 で埋めた。`choose` は T-415 で置いた）
 
 ```js
@@ -638,7 +647,7 @@ Dopa.presets.make(screen, preset) -> { seed, state, events, view, profile } | nu
 
 T-415 で決めたこと：
 
-- 戻り値：`{ seed, state, events, view, profile, run, runInfo, book, judgeBook, ui }`。`state`・`view` はその局面（`title`・`book` は null）。`profile` はその画面で使う保存の形（プレイ中の画面は空の profile）、`run`・`runInfo` は続きから（`title:returning` だけ。ほかは null）、`book` は `Dopa.save.book(profile)`、`judgeBook` は `judgeBook(state)`（state がなければ名簿の形）。`ui` は画面の選びかけの状態の目安（`judges:popup`・`year:popup` は `{ popup: 審査員の key }`、`year:drink` は `{ policy: 'drink' }`、`book:endings` は `{ tab: 'endings' }`、`book:history` は `{ tab: 'history', record: 名鑑の添字 }`。ほかは null）
+- 戻り値：`{ seed, state, events, view, profile, run, runInfo, book, judgeBook, ui }`。`state`・`view` はその局面（`title`・`book` は null）。`profile` はその画面で使う保存の形（プレイ中の画面は空の profile）、`run`・`runInfo` は続きから（`title:returning` だけ。ほかは null）、`book` は `Dopa.save.book(profile)`、`judgeBook` は `judgeBook(state)`（state がなければ名簿の形）。`ui` は画面の選びかけの状態の目安（`judges:popup`・`year:popup` は `{ popup: 審査員の key }`、`year:drink` は `{ policy: 'drink' }`、`book:endings` は `{ tab: 'endings' }`、`book:history` は `{ tab: 'history', record: 名鑑の添字 }`、`title:series-link` は `{ site: 'series' }`、`title:moved` は `{ site: 'moved' }`（9節「公開先の見分け」。T-501）。ほかは null）
 - シードは 1 から順にためす（1つの見本で最大400）。遊び方は「かしこい」で、局面によって「攻め」（`year:danger`・`incident`・`incident:retire`・`ending:retire`）や、決まった操作（`judges` は1〜3年目に名簿のいちばん上の審査員と飲み歩く、`result` は決勝に出たあとの5年目以降の年末で解散する）を使う。`book`・`title:returning` の名鑑は、決まったプレイ9つ（解散・攻め・かしこい・優勝を含む）を足し、0.1 の見本の保存（架空の名前の3組）を引き継いだもの
 - 見せ場：`final` は自分の番の前で先に3組以上が披露（暫定の上位3組と「暫定3位の点」）、`vote:win` は票が割れて（自分は5票以下）優勝、`title:returning` は6年目の分かれ道で止めた run、`judges` は3年目の年末（今年の審査員の印・縁のある人・好みが見えた人と「？」の人）、`result` は決勝に出たあとの解散（毒舌の解放の知らせ）
 - 時間：Node で全部（D-021 で40）を作って約1〜2秒（いちばん重い `title:returning`・`book` の名鑑の見本で約0.3秒）。作ったものはエンジンの中で覚えておき、2回目からは写しを返す
@@ -647,6 +656,8 @@ T-415 で決めたこと：
 | --- | --- | --- |
 | `title` | （なし） | 初めて（profile は空。続きからなし） |
 | `title` | `returning` | 続きからあり（6年目の途中の run）、名鑑と図鑑に記録あり |
+| `title` | `series-link` | 初めて（`title` と同じ）で、公開先の見分けを `'series'` に上書き（`ui: { site: 'series' }`）。シリーズのリンクが出る（G-10・T-501） |
+| `title` | `moved` | 初めて（`title` と同じ）で、公開先の見分けを `'moved'` に上書き（`ui: { site: 'moved' }`）。引っ越しの案内の文が出る（G-10・T-501） |
 | `book` | （なし） | 空 |
 | `book` | `some` | 名鑑（8組以上、優勝1回以上、0.1 から引き継いだ記録を含む） |
 | `book` | `endings` | エンディングの図鑑（見たもの＋「？」と条件のヒント）と持ち味の図鑑 |
@@ -686,9 +697,16 @@ T-415 で決めたこと：
 | `result` | （なし） | 優勝しないで終わった結果 |
 | `result` | `win` | 優勝して終わった結果（芸風の解放、新しいエンディングの知らせ） |
 
-- 全40の局面（15画面＋見本25。T-415 の37に、T-416 で `year:popup` と `ending:disband` を、D-021 (5) で `year:busy` を足した。D-011 (4)）。表の並びは `Dopa.presets.list()` の並びと同じ（D-012 (3)・T-416）。画面の担当は、足りないと分かった見本を足してよい（報告に書く）
+- 全42の局面（15画面＋見本27。T-415 の37に、T-416 で `year:popup` と `ending:disband` を、D-021 (5) で `year:busy` を、T-501（G-10）で `title:series-link`・`title:moved` を足した。D-011 (4)）。表の並びは `Dopa.presets.list()` の並びと同じ（D-012 (3)・T-416）。画面の担当は、足りないと分かった見本を足してよい（報告に書く）
 - `events` は、その局面に入った操作のイベント（演出の見本に使ってよい。見本は動きを止めた見た目にする）
 
 ## 10. 変えるとき
 
 この約束を変えるときは、PM の承認が要ります（`CLAUDE.md`）。変えたら、この文書と `docs/decisions.md` の両方を直してから、エンジンとUIの担当に伝えます。骨組みの節（3〜8節・9.5節）を埋めるのは、変えることに当たりません（埋めたタスクのコミットに入れ、検証の qa が約束と実装が合うかを見る）。
+
+### 10.1 版の上げ方（G-09。D-U9。T-501・T-502）
+
+- 版の正は `src/engine/config.js` の `version`（形は `0.2` か `0.2.1`。1.0 からは `1.0`・`1.0.1`・`1.1`）。不具合・文言・小さな調整は3つめ、新しい遊び・画面・バランスの大きな変更は2つめを上げる。1つめ（1.0 など）はユーザーが決める
+- 上げるのは main に入れるとき（公開するとき）だけで、1回の取り込みで1回。作業ブランチの途中では上げない
+- `docs/game-design.md` の「バージョン」の欄と `docs/changelog.md`（新しい順。`## 1.0（2026-12-20）` の下に遊ぶ人に分かる言葉で1〜3行）を合わせる（PO）
+- `tools/build.mjs` は `dist/index.html`（と `dist/index.test.html`）の `<head>` に `<meta name="dopa-version" content="（config.version）">` を1つ書き入れる。ハブ（necoak/dopa-games）の公開の仕組みがこれを読む

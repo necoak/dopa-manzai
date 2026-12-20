@@ -10,10 +10,12 @@ const { plain } = require('../helpers/play.js');
 const Dopa = loadEngine();
 const config = plain(Dopa.config);
 
-// docs/api.md 9.6節の表の40（screen, preset。D-021 (5) で year:busy）。並びは Dopa.presets.list() と同じ（D-012 (3)）
+// docs/api.md 9.6節の表の42（screen, preset。D-021 (5) で year:busy、T-501 で title:series-link・title:moved）。並びは Dopa.presets.list() と同じ（D-012 (3)）
 const TABLE = [
   ['title', null],
   ['title', 'returning'],
+  ['title', 'series-link'], // G-10・T-501
+  ['title', 'moved'], // G-10・T-501
   ['gacha', null],
   ['gacha', 'rich'],
   ['judges', null],
@@ -61,12 +63,12 @@ function make(screen, preset) {
   return made.get(id);
 }
 
-test('見本の一覧：docs/api.md 9.6節の40（15画面＋見本25。D-021 (5) で year:busy）と同じ並び', () => {
+test('見本の一覧：docs/api.md 9.6節の42（15画面＋見本27。T-501 で title:series-link・title:moved）と同じ並び', () => {
   assert.deepEqual(
     plain(Dopa.presets.list()).map((p) => [p.screen, p.preset]).sort(),
     TABLE.slice().sort(),
   );
-  assert.equal(TABLE.length, 40);
+  assert.equal(TABLE.length, 42);
   assert.equal(new Set(TABLE.map((t) => t[0])).size, 15);
   assert.equal(Dopa.presets.make('title', 'nope'), null, '知らない見本は null');
   assert.equal(Dopa.presets.make('nope', null), null);
@@ -98,6 +100,16 @@ test('見本39：どれも null でなく、形がそろい、何度呼んでも
 test('見本の見せ場（タイトル・結成ガチャ・審査員・年のはじめ・年表）', () => {
   assert.equal(make('title', null).run, null);
   assert.equal(make('title', null).profile.records.length, 0);
+  assert.equal(make('title', null).ui, null);
+  // 公開先の見分けの上書き（G-10・T-501）：局面は title（なし）と同じで、ui.site だけが違う
+  for (const [preset, site] of [['series-link', 'series'], ['moved', 'moved']]) {
+    const m = make('title', preset);
+    assert.deepEqual(m.ui, { site }, 'title:' + preset + ' の ui');
+    assert.equal(m.state, null);
+    assert.equal(m.run, null);
+    assert.equal(m.profile.records.length, 0);
+    assert.deepEqual({ ...m, ui: null }, make('title', null), 'title:' + preset + ' は ui のほか title と同じ');
+  }
   const ret = make('title', 'returning');
   assert.ok(ret.run && ret.runInfo && ret.runInfo.year === 6 && ret.runInfo.phase === 'fork', '6年目の途中（分かれ道）の続きから');
   assert.ok(Dopa.save.resume(ret.run), '続きから読める');

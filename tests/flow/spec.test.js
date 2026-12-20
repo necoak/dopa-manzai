@@ -589,7 +589,7 @@ test('view の項目とイベント rolled・formed・yearStarted の項目が�
   let s = E.apply(E.create({ seed: 4 }), { type: 'roll' });
   const v = plain(E.view(s.state));
   for (const k of ['phase', 'version', 'title', 'tournament', 'mode', 'modeLabel', 'year', 'yearLabel', 'years', 'month', 'combo', 'abilities', 'gauges', 'judges', 'actions', 'checkpoint', 'gacha', 'yearPlan', 'history']) assert.ok(k in v, 'view.' + k);
-  assert.equal(v.version, '0.2.1'); // D-021 (6)
+  assert.equal(v.version, '1.0'); // D-U9（1.0。0.2.1 は D-021 (6)）
   assert.equal(v.tournament, '笑い納め杯');
   assert.equal(v.years, 10);
   assert.equal(v.year, 0);
@@ -5072,7 +5072,7 @@ test('結果：実績（優勝の年／最高の到達／決勝の回数／終�
     assert.equal(r.won ? 'won' : r.best, best >= 0 ? REACH_RANK[best] : null, '最高の到達：seed ' + g.seed);
     const lines = r.copyText.split('\n');
     assert.equal(lines.length, 5, 'コピーの文面は5行：seed ' + g.seed);
-    assert.equal(lines[0], 'ドパ漫 ver 0.2.1「笑い納め杯」'); // D-021 (6)
+    assert.equal(lines[0], 'ドパ漫 ver ' + Dopa.config.version + '「笑い納め杯」'); // D-021 (6)。版は config.version（1.0 から。D-U9）
     assert.equal(lines[1], r.name + '（' + r.styleLabel + '・' + r.modeLabel + '）');
     assert.equal(lines[2], [r.achievement, r.finalsLabel, r.reasonLabel].join('／'));
     assert.equal(lines[4], 'その後：' + r.ending.title);
@@ -5416,13 +5416,13 @@ function presetTable() {
   });
 }
 
-test('見本：api.md 9.6節の表と1対1（39。D-011 (4)・D-012 (3)）。どれも null でなく、画面に合う局面（phase）で、view・actions が作れる。知らない見本は null', () => {
+test('見本：api.md 9.6節の表と1対1（42。D-011 (4)・D-012 (3)・T-501）。どれも null でなく、画面に合う局面（phase）で、view・actions が作れる。知らない見本は null', () => {
   const table = presetTable();
-  assert.equal(table.length, 40, '表の見本の数 ' + table.length + '（T-415 の37に year:popup と ending:disband、D-021 (5) で year:busy を足した40）');
+  assert.equal(table.length, 42, '表の見本の数 ' + table.length + '（T-415 の37に year:popup と ending:disband、D-021 (5) で year:busy を足した40、T-501（G-10）で title:series-link と title:moved を足した42）');
   // D-012 (3)：表の並びは Dopa.presets.list() の並びと同じ
   const keyOf = (t) => t.screen + ':' + t.preset;
   assert.deepEqual(plain(Presets.list()).map(keyOf), table.map(keyOf), 'list() と表が同じ並び（D-012 (3)）');
-  for (const k of ['year:popup', 'ending:disband']) assert.ok(table.map(keyOf).includes(k), '表に ' + k + ' がある（D-011 (4)）');
+  for (const k of ['year:popup', 'ending:disband', 'title:series-link', 'title:moved']) assert.ok(table.map(keyOf).includes(k), '表に ' + k + ' がある（D-011 (4)・T-501）');
   assert.equal(plain(Presets.list()).length, table.length);
   assert.equal(new Set(table.map((t) => t.screen + ':' + t.preset)).size, table.length);
   for (const t of table) {
@@ -6364,4 +6364,216 @@ test('1プレイの長さ（企画書1節・T-431）：かしこい選び方で�
   assert.ok(perYearAll <= 12, `全部の操作は平均 ${perYearAll.toFixed(2)} 回／年`);
   assert.ok(maxYear <= 25, `1年の最大 ${maxYear} 回`);
   assert.ok(maxPlay <= 150, `1プレイの最大 ${maxPlay} 回`);
+});
+
+// ---- 1.0（D-U9）：G-09 版の上げ方（api.md 10.1節）-----------------------------------------------------
+// 期待は T-505 の完了条件と api.md 10.1節から。changelog・企画書・dist の meta は、ほかの担当（PO・dev-ui）が作る。
+// 版の正は src/engine/config.js の version（形は 0.2 か 0.2.1。1.0 からは 1.0・1.0.1・1.1）。
+const VERSION_RE = /^\d+\.\d+(\.\d+)?$/;
+const verParts = (v) => v.split('.').map(Number).concat([0, 0, 0]).slice(0, 3);
+const verCmp = (a, b) => { const x = verParts(a); const y = verParts(b); for (let i = 0; i < 3; i += 1) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+
+test('G-09 版の形：config.version と view.version は /^\\d+\\.\\d+(\\.\\d+)?$/ で、1.0（D-U9）。view.version は config.version そのまま', () => {
+  assert.match(Dopa.config.version, VERSION_RE);
+  assert.equal(Dopa.config.version, '1.0', 'D-U9：1.0 として出す');
+  const v = E.view(E.create({ seed: 1 }));
+  assert.equal(v.version, Dopa.config.version);
+  assert.match(v.version, VERSION_RE);
+  // 形のよしあし（正規表現そのものの確かめ。1.0 は 1.0.0 と書かない約束）
+  for (const ok of ['0.1', '0.2.1', '1.0', '1.0.1', '1.1', '10.20.30']) assert.match(ok, VERSION_RE, ok);
+  for (const ng of ['1', '1.', '.1', '1.0.', '1.0.0.0', 'v1.0', '1.0-beta', '1.a', '']) assert.doesNotMatch(ng, VERSION_RE, ng);
+});
+
+test('G-09 docs/changelog.md：先頭の見出しの版が config.version と一致。新しい順で、版は重ならず、日付は新しい方が先。各版は遊ぶ人向けの1〜3行', () => {
+  const file = path.join(ROOT, 'docs', 'changelog.md');
+  assert.ok(fs.existsSync(file), 'docs/changelog.md がある');
+  const lines = fs.readFileSync(file, 'utf8').split('\n');
+  const heads = [];
+  lines.forEach((l, i) => {
+    if (!l.startsWith('## ')) return;
+    const m = l.match(/^## (\d+\.\d+(?:\.\d+)?)（(\d{4})-(\d{2})-(\d{2})）\s*$/);
+    assert.ok(m, '見出しの形は「## 1.0（2026-12-20）」：' + l);
+    assert.match(m[1], VERSION_RE);
+    heads.push({ version: m[1], date: `${m[2]}-${m[3]}-${m[4]}`, line: i });
+  });
+  assert.ok(heads.length >= 1, '版の見出しが1つ以上');
+  assert.equal(heads[0].version, Dopa.config.version, '先頭の見出しの版が config.version と一致');
+  assert.equal(new Set(heads.map((h) => h.version)).size, heads.length, '同じ版の見出しが重ならない');
+  for (let i = 1; i < heads.length; i += 1) {
+    assert.ok(verCmp(heads[i - 1].version, heads[i].version) > 0, `新しい順（${heads[i - 1].version} のあとに ${heads[i].version}）`);
+    assert.ok(heads[i - 1].date >= heads[i].date, `日付も新しい順（${heads[i - 1].date} ≥ ${heads[i].date}）`);
+  }
+  // 日付は実在する日
+  for (const h of heads) assert.equal(new Date(h.date + 'T00:00:00Z').toISOString().slice(0, 10), h.date, '実在する日付：' + h.date);
+  // 各版の本文は1〜3行（空行は数えない）。箇条書き（- ）
+  heads.forEach((h, i) => {
+    const end = i + 1 < heads.length ? heads[i + 1].line : lines.length;
+    const body = lines.slice(h.line + 1, end).filter((l) => l.trim() !== '');
+    assert.ok(body.length >= 1 && body.length <= 3, `${h.version} の本文は1〜3行（いま ${body.length} 行）`);
+    for (const l of body) assert.match(l, /^- \S/, `${h.version} は箇条書き：${l}`);
+  });
+  // 先頭の版（今回の公開）は、遊ぶ人に分かる言葉で書く（内部の用語・番号を出さない）
+  const topEnd = heads.length > 1 ? heads[1].line : lines.length;
+  const top = lines.slice(heads[0].line + 1, topEnd).join('\n');
+  assert.ok(!/\b[DTQ]-?\d{2,3}\b|dist\/|config\.js|api\.md|e2e|selftest|view\./.test(top), '先頭の版に内部の番号・ファイル名・用語を出さない：' + top);
+  // 外部への参照を入れない
+  assert.ok(!/https?:\/\//.test(lines.join('\n')), 'changelog に http(s):// を入れない');
+});
+
+test('G-09 docs/game-design.md：バージョンの欄が config.version と一致し、タイトル画面の「ver 版」の説明も同じ版', () => {
+  const m = md.match(/^バージョン：(\d+\.\d+(?:\.\d+)?)/m);
+  assert.ok(m, '企画書に「バージョン：」の欄がある');
+  assert.match(m[1], VERSION_RE);
+  assert.equal(m[1], Dopa.config.version, '企画書の欄の版が config.version と一致');
+  const line = md.split('\n').find((l) => l.startsWith('バージョン：'));
+  assert.ok(line.includes(`ver ${Dopa.config.version}`), '「ver ' + Dopa.config.version + '」の説明が同じ版：' + line);
+  assert.equal(md.match(/^バージョン：/gm).length, 1, 'バージョンの欄は1つ');
+});
+
+test('G-09 dist：dist/index.html と dist/index.test.html の <head> に <meta name="dopa-version"> がちょうど1つで、content が config.version と一致（ビルドしたあとで確かめる）', () => {
+  for (const name of ['index.html', 'index.test.html']) {
+    const file = path.join(ROOT, 'dist', name);
+    assert.ok(fs.existsSync(file), `dist/${name} がある（node tools/build.mjs）`);
+    const html = fs.readFileSync(file, 'utf8');
+    const metas = [...html.matchAll(/<meta\b[^>]*>/gi)].map((x) => x[0]).filter((t) => /\bname\s*=\s*["']?dopa-version["']?/i.test(t));
+    assert.equal(metas.length, 1, `${name}：dopa-version の meta はちょうど1つ（いま ${metas.length}）`);
+    const content = metas[0].match(/\bcontent\s*=\s*"([^"]*)"/i);
+    assert.ok(content, `${name}：content が二重引用符で書かれている：${metas[0]}`);
+    assert.equal(content[1], Dopa.config.version, `${name}：content が config.version と一致`);
+    assert.match(content[1], VERSION_RE);
+    // <head> の中にある
+    const headEnd = html.search(/<\/head>/i);
+    assert.ok(headEnd > 0, `${name}：</head> がある`);
+    assert.ok(html.indexOf(metas[0]) < headEnd, `${name}：meta が <head> の中にある`);
+    assert.ok(html.search(/<head\b/i) < html.indexOf(metas[0]), `${name}：meta が <head> の開きのあとにある`);
+    // 外部への参照を入れていない（http(s):// を書き入れない）
+    assert.ok(!/https?:\/\//.test(metas[0]));
+  }
+  // 版の直書きを src に持ち込まない（正は config.js だけ。api.md 10.1節）
+  const src = fs.readFileSync(path.join(ROOT, 'src', 'index.html'), 'utf8');
+  assert.ok(!/name\s*=\s*["']?dopa-version/i.test(src) || /{{|<!--/.test(src), 'src/index.html に版を直書きしない（目印だけ）');
+  assert.ok(!src.includes(`content="${Dopa.config.version}"`), 'src/index.html に版を直書きしない');
+});
+
+// ---- 1.0（D-U9）：G-10 ランディングページへのリンク（api.md 9節「公開先の見分け」・9.6節）-----------------
+test('G-10 見本 title:series-link・title:moved：表の title:returning のすぐあとに並び、title（なし）と同じ局面で、ui.site だけが違う。Dopa.presets.list() は42件', () => {
+  const list = plain(Presets.list()).map((t) => t.screen + ':' + t.preset);
+  assert.equal(list.length, 42);
+  const at = list.indexOf('title:returning');
+  assert.ok(at >= 0);
+  assert.deepEqual(list.slice(at + 1, at + 3), ['title:series-link', 'title:moved'], 'title:returning のすぐあと');
+  assert.deepEqual(list.slice(0, 2), ['title:null', 'title:returning']);
+  const base = plain(Presets.make('title'));
+  assert.equal(base.ui, null, 'ふつうの title は ui なし（見分けは location.hostname で決める）');
+  for (const [preset, site] of [['series-link', 'series'], ['moved', 'moved']]) {
+    const m = plain(Presets.make('title', preset));
+    assert.ok(m, 'title:' + preset + ' が作れる');
+    assert.deepEqual(m.ui, { site }, 'ui は { site: ' + site + ' } だけ');
+    assert.equal(m.seed, null);
+    assert.equal(m.state, null);
+    assert.equal(m.view, null);
+    assert.equal(m.run, null);
+    assert.equal(m.runInfo, null);
+    // ui 以外は title（なし）と同じ
+    const rest = Object.assign({}, m); delete rest.ui;
+    const baseRest = Object.assign({}, base); delete baseRest.ui;
+    assert.deepEqual(rest, baseRest, 'title:' + preset + ' は ui 以外が title と同じ');
+    // 続きからが出る title:returning とは別（初めての title と同じ）
+    assert.deepEqual(m.profile, base.profile);
+  }
+  // 見本の名前の取り違え・ほかの見本に site が付いていない
+  for (const t of Presets.list()) {
+    const m = Presets.make(t.screen, t.preset);
+    const key = t.screen + ':' + t.preset;
+    if (key === 'title:series-link' || key === 'title:moved') continue;
+    assert.ok(!(m.ui && 'site' in plain(m.ui)), key + ' に ui.site は付かない');
+  }
+  assert.equal(Presets.make('title', 'nowhere'), null);
+});
+
+// UI の見分け（Dopa.ui.siteKind）を、DOM なしで読み込んで確かめる。置き場所は dev-ui が決める（api.md：「例：SITE の表と Dopa.ui.siteKind」）。
+// src/ui/ の自己テスト以外のファイルを順に読み込む。画面の中身は描かない
+function loadUiForSite() {
+  const noop = () => {};
+  const fake = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : k === 'length' ? 0 : fake()), apply: () => fake(), set: () => true });
+  const sandbox = { console, URLSearchParams, setTimeout: () => 0, clearTimeout: noop, document: fake(), location: { search: '', hostname: '' }, localStorage: undefined };
+  sandbox.globalThis = sandbox;
+  const ctx = vm.createContext(sandbox);
+  for (const f of JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'engine', 'order.json'), 'utf8'))) vm.runInContext(fs.readFileSync(path.join(ROOT, 'src', 'engine', f), 'utf8'), ctx, { filename: f });
+  const files = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'ui', 'order.json'), 'utf8')).filter((f) => !/^selftest/.test(f) && f !== 'boot.js');
+  for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, 'src', 'ui', f), 'utf8'), ctx, { filename: 'src/ui/' + f });
+  return { D: sandbox.Dopa, files };
+}
+const uiSource = () => {
+  const files = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'ui', 'order.json'), 'utf8')).filter((f) => !/^selftest/.test(f));
+  return files.map((f) => ({ f, text: fs.readFileSync(path.join(ROOT, 'src', 'ui', f), 'utf8') }));
+};
+
+test('G-10 siteKind の表：.pages.dev で終わる → series、.github.io で終わる → moved、ほか（空・localhost・127.0.0.1・途中だけ一致）→ null。純粋な関数で、例外を投げない', () => {
+  const { D } = loadUiForSite();
+  assert.equal(typeof D.ui.siteKind, 'function', 'Dopa.ui.siteKind(hostname) がある（api.md 9節「公開先の見分け」）');
+  const kind = D.ui.siteKind;
+  const table = [
+    ['dopa-games.pages.dev', 'series'],
+    ['dopa-manzai.pages.dev', 'series'],
+    ['abc123.dopa-games.pages.dev', 'series'],
+    ['necoak.github.io', 'moved'],
+    ['someone.github.io', 'moved'],
+    ['', null],
+    ['localhost', null],
+    ['127.0.0.1', null],
+    ['0.0.0.0', null],
+    ['192.168.0.5', null],
+    ['necoak.github.io.example', null],
+    ['dopa-games.pages.dev.example.com', null],
+    ['example.com', null],
+    ['pages.dev.example', null],
+    ['github.io.example.com', null],
+    ['notpages.dev', null],
+    ['evilgithub.io', null],
+  ];
+  for (const [host, expect] of table) assert.equal(kind(host), expect, JSON.stringify(host));
+  // 同じ入力で同じ答え（純粋）、戻り値の型は 'series' | 'moved' | null だけ
+  for (const [host] of table) { assert.equal(kind(host), kind(host)); assert.ok([null, 'series', 'moved'].includes(kind(host))); }
+  assert.doesNotThrow(() => { kind(undefined); kind(null); }, '空の入力でも例外を投げない');
+  assert.equal(kind(undefined), null);
+  assert.equal(kind(null), null);
+});
+
+test('G-10 文言と見分けの文字は1か所：リンクの文・引っ越しの案内・.pages.dev・.github.io・"../" は、自己テスト以外の src/ui/ の1つのファイルだけに書く。href は相対（http(s):// を入れない）', () => {
+  const src = uiSource();
+  const LINK = 'ドパシリーズのほかのゲーム';
+  const MOVED = '新しい場所で遊べます：dopa-games.pages.dev（ここで遊んだ名鑑は引き継がれません）';
+  const where = (needle) => src.filter((s) => s.text.includes(needle)).map((s) => s.f);
+  for (const [name, needle] of [['リンクの文', LINK], ['引っ越しの案内の文', MOVED], ['.github.io', '.github.io']]) {
+    assert.equal(where(needle).length, 1, `${name} は1つのファイルだけ：${where(needle).join('、') || 'なし'}`);
+  }
+  const pagesFiles = where('.pages.dev');
+  assert.ok(pagesFiles.length >= 1 && pagesFiles.length <= 1, '.pages.dev（見分けの文字）は1つのファイルだけ：' + pagesFiles.join('、'));
+  assert.deepEqual(where(LINK), where(MOVED), '文言は同じファイルにまとまっている');
+  assert.deepEqual(where(LINK), where('.github.io'), '文言と見分けの文字が同じファイルにある');
+  // 文言にある URL 表記は、案内の「dopa-games.pages.dev」（スキームなし）だけ。リンクの href は '../'
+  for (const s of src) assert.ok(!/https?:\/\//.test(s.text), s.f + ' に http(s):// がない');
+  assert.ok(src.some((s) => /["']\.\.\/["']/.test(s.text)), "href の '../' が書かれている");
+});
+
+test('G-10 見本の上書き：ui.site があれば location.hostname より優先、なければ location.hostname で決める（title・title:returning・プレイ中に戻ったタイトル）。UI のソースの形を確かめる（描画は自己テストと e2e の持ち場）', () => {
+  const src = uiSource().map((s) => s.text).join('\n');
+  // ui.site を読んでいる
+  assert.ok(/\bsite\b/.test(src) && /siteKind\s*\(/.test(src), 'siteKind と site を使っている');
+  assert.ok(/location\.hostname|\.hostname/.test(src), 'location.hostname で見分ける');
+  // 目印の属性（api.md：data-series-link・data-moved）
+  assert.ok(src.includes('data-series-link'), 'data-series-link');
+  assert.ok(src.includes('data-moved'), 'data-moved');
+});
+
+test('G-10 自己テスト：registerSelfTest に series-link・moved・ふつうのタイトルの3つの確かめがある（title の自己テスト。href がちょうど "../"、moved はリンクでない、ふつうの title はどちらも出ない）', () => {
+  const body = fs.readdirSync(path.join(ROOT, 'src', 'ui')).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(ROOT, 'src', 'ui', f), 'utf8')).join('\n');
+  // registerSelfTest( の呼び出しごとに切り、{ screen: 'title' } が付いたものの名前を集める
+  const chunks = body.split(/registerSelfTest\(/).slice(1);
+  const regs = chunks.filter((c) => /\{\s*screen:\s*['"]title['"]\s*\}\s*\)/.test(c)).map((c) => (c.match(/^\s*(['"`])((?:(?!\1)[\s\S])+)\1/) || [])[2] || '');
+  assert.ok(regs.some((n) => /series|ドパシリーズ|リンク/.test(n)), 'series-link の自己テスト（title）がある：' + regs.join(' / '));
+  assert.ok(regs.some((n) => /moved|引っ越し|新しい場所/.test(n)), 'moved の自己テスト（title）がある：' + regs.join(' / '));
+  assert.ok(/getAttribute\(\s*['"]href['"]\s*\)\s*[!=]==?\s*['"]\.\.\/['"]/.test(body), "href が '../' ちょうどであることを getAttribute('href') で確かめている（a.href は絶対 URL になるので使わない）");
+  assert.ok(/data-series-link/.test(body) && /data-moved/.test(body));
 });

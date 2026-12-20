@@ -112,7 +112,7 @@
   }
 
   // =========================================================================
-  // 39の局面（docs/api.md 9.6節の表の順＝この並び）
+  // 42の局面（docs/api.md 9.6節の表の順＝この並び）
   // =========================================================================
 
   const isPhase = (p) => (s) => s.phase === p;
@@ -129,6 +129,9 @@
         return f && { seed: f.seed, state: null, events: [], profile: sampleProfile(), run: Dopa.save.suspend(f.state) };
       },
     },
+    // 公開先の見分けの上書き（G-10・T-501。docs/api.md 9節「公開先の見分け」）。局面は title（なし）と同じで、ui.site だけが違う
+    { screen: 'title', preset: 'series-link', make: () => ({ seed: null, state: null, events: [], profile: Dopa.save.empty(), run: null, ui: { site: 'series' } }) },
+    { screen: 'title', preset: 'moved', make: () => ({ seed: null, state: null, events: [], profile: Dopa.save.empty(), run: null, ui: { site: 'moved' } }) },
     { screen: 'book', preset: null, make: () => ({ seed: null, state: null, events: [], profile: Dopa.save.empty() }) },
     { screen: 'book', preset: 'some', make: () => ({ seed: null, state: null, events: [], profile: sampleProfile() }) },
     { screen: 'book', preset: 'endings', make: () => ({ seed: null, state: null, events: [], profile: sampleProfile(), ui: { tab: 'endings' } }) },
@@ -318,7 +321,7 @@
   // 見本を作る。知らない見本は null。返す：{ seed, state, events, view, profile, run, runInfo, book, judgeBook, ui }
   //   state・view：その局面（title・book は null）。profile：その画面で使う保存の形（プレイ中の画面は空の profile）
   //   run・runInfo：続きから（title:returning だけ）。book：Dopa.save.book(profile)。judgeBook：審査員12人の補足（state がなければ名簿の形）
-  //   ui：画面の選びかけの状態の目安（judges:popup・year:popup の popup、year:drink の policy、book の tab・record）。なければ null
+  //   ui：画面の選びかけの状態の目安（judges:popup・year:popup の popup、year:drink の policy、book の tab・record、title:series-link・title:moved の site）。なければ null
   const cache = {};
   presets.make = function (screen, preset) {
     const id = screen + ':' + (preset === undefined || preset === null ? '' : preset);

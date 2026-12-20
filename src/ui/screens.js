@@ -91,6 +91,46 @@
   };
 
   // ---------------------------------------------------------------------
+  // 公開先の見分け（G-10。docs/api.md 9節「公開先の見分け」）。見分けの文字と文言はこの表だけに置く
+  // ---------------------------------------------------------------------
+  var SITE = {
+    series: { suffix: '.pages.dev', text: 'ドパシリーズのほかのゲーム', href: '../' }, // 相対のリンク（http(s):// を入れない）
+    moved: { suffix: '.github.io', text: '新しい場所で遊べます：dopa-games.pages.dev（ここで遊んだ名鑑は引き継がれません）' }, // リンクにしない文
+  };
+  ui.SITE = SITE;
+
+  // hostname → 'series' / 'moved' / null（純粋な関数。途中一致は null）
+  ui.siteKind = function (hostname) {
+    var h = typeof hostname === 'string' ? hostname.toLowerCase() : '';
+    var keys = Object.keys(SITE);
+    for (var i = 0; i < keys.length; i++) {
+      var suf = SITE[keys[i]].suffix;
+      if (h.length > suf.length && h.slice(-suf.length) === suf) return keys[i];
+    }
+    return null;
+  };
+
+  // いまの公開先：見本の上書き（ui.site）があればそれ、なければ location.hostname
+  function currentSite() {
+    if (app.site && SITE[app.site]) return app.site;
+    var host = '';
+    try {
+      host = (globalThis.location && globalThis.location.hostname) || '';
+    } catch (e) {
+      host = '';
+    }
+    return ui.siteKind(host);
+  }
+
+  // タイトルの下のほうの小さな1行（null のときは置かない）
+  function siteLine() {
+    var kind = currentSite();
+    if (kind === 'series') return el('p', { class: 'site-line' }, [el('a', { class: 'series-link', href: SITE.series.href, 'data-series-link': true, text: SITE.series.text })]);
+    if (kind === 'moved') return el('p', { class: 'site-line moved', 'data-moved': true, text: SITE.moved.text });
+    return null;
+  }
+
+  // ---------------------------------------------------------------------
   // title（タイトル・モード・名鑑と審査員の名簿への入口・続きから・結成する）
   // ---------------------------------------------------------------------
   R.title = function (root) {
@@ -139,6 +179,7 @@
           ]),
         ]),
         el('p', { class: 'disclaimer', text: '実在の大会・団体・人物とは関係ありません' }),
+        siteLine(),
         el('div', { class: 'actions' }, actions),
       ]),
     );
